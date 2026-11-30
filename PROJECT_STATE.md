@@ -1,8 +1,8 @@
 # Projektstand – Composition-Studio
 
-## 30.11.2026 – Studio-Eingabefeld 1.6-test4 (UNGETESTETER KANDIDAT)
+## 30.11.2026 – Studio-Eingabefeld 1.6-test4 (TESTUPDATE)
 
-Nutzer meldet fehlendes Eingabefeld in der Studioansicht. Code korrigiert die Wiederherstellung außerhalb des REAPER-Arbeitsbereichs liegender Fenster und reserviert den Eingabebereich vor der Chat-Höhe. Regressionstest für außerhalb liegende und übergroße Fenster ergänzt. Header, Laufzeit und Offline-Installer auf 1.6-test4 vorbereitet. Native Ursache noch nicht nachgewiesen; CI und reale REAPER-Prüfung offen. Main/Updatekanal bleibt 1.6-test3. Nächster Schritt: CI des Fix-PR prüfen und erst nach Erfolg Testupdate bereitstellen, dann native Sichtprüfung.
+Nutzer meldet fehlendes Eingabefeld in der Studioansicht. Code korrigiert die Wiederherstellung außerhalb des REAPER-Arbeitsbereichs liegender Fenster und reserviert den Eingabebereich vor der Chat-Höhe. Regressionstest für außerhalb liegende und übergroße Fenster ergänzt. Header, Laufzeit und Offline-Installer auf 1.6-test4 vorbereitet. CI am Kandidaten e76088609a3526314127cd49221116cd62a34e8b: vier erfolgreiche Prüfläufe (46430328796, 46430328948, 46430328738, 46430328894). PR #27 nach main gemergt (542b5c9f48efbcefc5fa1e5ee9dfa9c24473e447); Runtime-Blob auf main mit Kandidat identisch. Updatekanal liefert 1.6-test4. Native Ursache noch nicht nachgewiesen; reale REAPER-Prüfung offen. Nächster Schritt: Update installieren und Eingabefeld in beiden Ansichten prüfen.
 
 ## 27.11.2026 – Lokale KI-Integration 1.6-test3 (ENTWICKLUNGSFASSUNG)
 
