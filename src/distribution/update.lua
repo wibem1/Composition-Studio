@@ -100,7 +100,9 @@ local function poll_update()
  if not status and reaper.time_precise()<j.deadline then return end
  local fresh=read_file(j.rs); os.remove(j.rs); os.remove(j.cd)
  update_job=nil
- if (trim(status)~="200" or not fresh or not fresh:match("%-%- @version%s+")) and not j.fallback then
+ local remote_version=fresh and fresh:match("%-%- @version%s+([%w%.%-]+)") or nil
+ -- A valid but stale CDN response must not suppress the independent API check.
+ if (trim(status)~="200" or not remote_version or not version_is_newer(remote_version,VERSION)) and not j.fallback then
   update_job=fetch_update("https://api.github.com/repos/wibem1/Composition-Studio/contents/Composition%20Studio.lua?ref=main&nocache="..os.time(),true)
   if update_job then update_job.fallback=true; return end
  end

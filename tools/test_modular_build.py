@@ -27,6 +27,14 @@ for unit in manifest['units']:
 for unit in manifest['units']:
     if unit['id'] in ('music/model', 'music/memory', 'workflow/music_workspace', 'music/whole_track', 'workflow/whole_track', 'diagnostics/partial_response', 'ai/local_components'):
         legacy_runtime = legacy_runtime.replace(inline(unit), '', 1)
+# Normalize only the explicitly reviewed stale-response change; updater tests
+# exercise the new behavior independently, while all other bytes remain guarded.
+new_retry = ''' local remote_version=fresh and fresh:match("%-%- @version%s+([%w%.%-]+)") or nil
+ -- A valid but stale CDN response must not suppress the independent API check.
+ if (trim(status)~="200" or not remote_version or not version_is_newer(remote_version,VERSION)) and not j.fallback then'''
+old_retry = ' if (trim(status)~="200" or not fresh or not fresh:match("%-%- @version%s+")) and not j.fallback then'
+assert legacy_runtime.count(new_retry) == 1
+legacy_runtime = legacy_runtime.replace(new_retry, old_retry, 1)
 # Compact transport is checked separately for exact event/operation preservation.
 legacy_runtime = re.sub(r'-- BEGIN COMPACT MUSIC ([A-Z]+)\n.*?-- END COMPACT MUSIC \1\n', '', legacy_runtime, flags=re.S)
 legacy_runtime = re.sub(r'-- BEGIN WHOLE TRACK ([A-Z_]+)\n.*?-- END WHOLE TRACK \1\n', '', legacy_runtime, flags=re.S)
