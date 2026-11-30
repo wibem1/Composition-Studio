@@ -3690,12 +3690,14 @@ end)()
 -- Keep UI locals in their own function: the generated chunk has a 200-local limit.
 ;(function()
 local function wrap_text(s,limit) limit=math.max(12,math.floor(limit or 40)); local out={}; for line in (tostring(s or "").."\n"):gmatch("(.-)\n") do while #line>limit do local cut=limit; local part=line:sub(1,limit); local sp=part:match("^.*()%s+"); if sp and sp>math.floor(limit*0.55) then cut=sp end; out[#out+1]=line:sub(1,cut):gsub("%s+$",""); line=line:sub(cut+1):gsub("^%s+","") end; out[#out+1]=line end; return table.concat(out,"\n"):gsub("\n$","") end
--- One chat session, with separate native window identities for the two views.
+-- One chat session and one native window identity for both views.
 local studio_window = (function()
  local mode_key, bounds_key = "InterfaceMode", "StudioWindowBoundsV1"
  local view = {
   mode = reaper.GetExtState(EXT_SECTION,mode_key)=="studio" and "studio" or "compact",
   maximized = false,
+  compact_dock = tonumber(reaper.GetExtState(EXT_SECTION,"CompactDockID")) or 0,
+  switching = true,
  }
  local saved = reaper.GetExtState(EXT_SECTION,bounds_key)
  local x,y,w,h = saved:match("^(-?%d+) (-?%d+) (%d+) (%d+)$")
@@ -3718,6 +3720,8 @@ local studio_window = (function()
  }
  function view.toggle()
   view.mode = view.mode=="studio" and "compact" or "studio"
+  view.switching=true
+  if view.mode=="studio" then restore=view.bounds~=nil end
   reaper.SetExtState(EXT_SECTION,mode_key,view.mode,true)
  end
  function view.toggle_maximize()
@@ -3725,8 +3729,14 @@ local studio_window = (function()
   restore = not view.maximized and view.bounds~=nil
  end
  function view.prepare()
+  local switching=view.switching
+  view.switching=false
+  if switching and reaper.ImGui_SetNextWindowDockID and (view.mode=="studio" or reaper.GetExtState(EXT_SECTION,"CompactDockID")~="" or view.compact_dock~=0) then
+   reaper.ImGui_SetNextWindowDockID(ctx,view.mode=="studio" and 0 or view.compact_dock)
+  end
+  if switching and reaper.ImGui_SetNextWindowFocus then reaper.ImGui_SetNextWindowFocus(ctx) end
   if view.mode=="compact" then
-   reaper.ImGui_SetNextWindowSize(ctx,360,620,reaper.ImGui_Cond_FirstUseEver())
+   if switching and view.compact_dock==0 then reaper.ImGui_SetNextWindowSize(ctx,360,620) else reaper.ImGui_SetNextWindowSize(ctx,360,620,reaper.ImGui_Cond_FirstUseEver()) end
    reaper.ImGui_SetNextWindowSizeConstraints(ctx,360,480,10000,10000)
    return "Studio v"..VERSION.."###CompositionStudioMain",0,0
   end
@@ -3751,8 +3761,8 @@ local studio_window = (function()
     reaper.ImGui_SetNextWindowSize(ctx,cw,ch)
    end
    restore=false
-  elseif not view.bounds then
-   reaper.ImGui_SetNextWindowSize(ctx,math.min(960,math.max(minimum_w,aw)),math.min(760,math.max(minimum_h,ah)),reaper.ImGui_Cond_FirstUseEver())
+  elseif not view.bounds and switching then
+   reaper.ImGui_SetNextWindowSize(ctx,math.min(960,math.max(minimum_w,aw)),math.min(760,math.max(minimum_h,ah)))
   end
   reaper.ImGui_SetNextWindowSizeConstraints(ctx,minimum_w,minimum_h,10000,10000)
   local count=0
@@ -3763,10 +3773,17 @@ local studio_window = (function()
     count=count+1
    end
   end
-  return "Composition Studio v"..VERSION.."###CompositionStudioWorkspace",flags,count
+  return "Composition Studio v"..VERSION.."###CompositionStudioMain",flags,count
  end
  function view.remember_bounds()
-  if view.mode~="studio" or view.maximized then return end
+  if view.mode=="compact" then
+   if reaper.ImGui_GetWindowDockID then
+    local dock=reaper.ImGui_GetWindowDockID(ctx)
+    if dock~=view.compact_dock then view.compact_dock=dock; reaper.SetExtState(EXT_SECTION,"CompactDockID",tostring(dock),true) end
+   end
+   return
+  end
+  if view.maximized then return end
   local bx,by=reaper.ImGui_GetWindowPos(ctx)
   local bw,bh=reaper.ImGui_GetWindowSize(ctx)
   view.bounds={bx,by,bw,bh}
