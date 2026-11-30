@@ -1,5 +1,5 @@
 -- @description Composition Studio
--- @version 1.6-test4
+-- @version 1.6-test5
 -- @author Klangwerke
 -- @about Dockable AI chat, controlled REAPER actions and MIDI composition.
 
@@ -43,7 +43,7 @@ local workflow_core=create_workflow_core({["version"]="1.0.0",["format"]="Compos
 -- END SHARED WORKFLOW CORE
 
 local SCRIPT_NAME="Composition Studio"
-local VERSION="1.6-test4"
+local VERSION="1.6-test5"
 local EXT_SECTION="CompositionStudio"
 local COMPOSITION_ENGINE_NAME="Composition Engine"
 local COMPOSITION_ENGINE_VERSION="2.3.2"
@@ -311,7 +311,9 @@ local function poll_update()
  if not status and reaper.time_precise()<j.deadline then return end
  local fresh=read_file(j.rs); os.remove(j.rs); os.remove(j.cd)
  update_job=nil
- if (trim(status)~="200" or not fresh or not fresh:match("%-%- @version%s+")) and not j.fallback then
+ local remote_version=fresh and fresh:match("%-%- @version%s+([%w%.%-]+)") or nil
+ -- A valid but stale CDN response must not suppress the independent API check.
+ if (trim(status)~="200" or not remote_version or not version_is_newer(remote_version,VERSION)) and not j.fallback then
   update_job=fetch_update("https://api.github.com/repos/wibem1/Composition-Studio/contents/Composition%20Studio.lua?ref=main&nocache="..os.time(),true)
   if update_job then update_job.fallback=true; return end
  end
