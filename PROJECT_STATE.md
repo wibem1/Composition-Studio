@@ -1,8 +1,8 @@
 # Projektstand – Composition-Studio
 
-## 30.11.2026 – Updater 1.6-test5 (KANDIDAT, UNGETESTET)
+## 30.11.2026 – Updater 1.6-test5 (TESTUPDATE)
 
-Nutzer meldet unter macOS trotz veröffentlichtem 1.6-test4 die Meldung „Bereits aktuell: 1.6-test3“. Tatsächlicher GitHub-Raw-Download liefert bei externer Prüfung test4. Der alte Updater überspringt bei einer syntaktisch gültigen, aber nicht neueren Versionsantwort den API-Fallback. Korrektur: auch bei gleicher oder älterer Version einmal den alternativen API-Pfad prüfen; keine Downgrades. Rescue-Updater und Offline-Installer synchronisiert; Tests für gleiche/ältere Antwort und Windows-Transport ergänzt. CI und native REAPER-Prüfung offen. Main bleibt test4 bis zur Freigabe. Bereits betroffene alte Installationen benötigen gegebenenfalls einmalig den Offline-Installer.
+Nutzer meldet unter macOS trotz veröffentlichtem 1.6-test4 die Meldung „Bereits aktuell: 1.6-test3“. Tatsächlicher GitHub-Raw-Download liefert bei externer Prüfung test4. Der alte Updater überspringt bei einer syntaktisch gültigen, aber nicht neueren Versionsantwort den API-Fallback. Korrektur: auch bei gleicher oder älterer Version einmal den alternativen API-Pfad prüfen; keine Downgrades. Rescue-Updater und Offline-Installer synchronisiert; Tests für gleiche/ältere Antwort und Windows-Transport ergänzt. CI am Kandidaten 30dccdff1d78139db41512c54441b4d4c9d445e9: vier Prüfläufe erfolgreich (46431811816, 46431811818, 46431811812, 46431811906). PR #28 nach main gemergt (00658af76af2632592c7665632492e6106571df5). Native REAPER-Prüfung offen. Updatekanal liefert test5. Bereits betroffene alte Installationen benötigen gegebenenfalls einmalig den Offline-Installer.
 
 ## 30.11.2026 – Studio-Eingabefeld 1.6-test4 (TESTUPDATE)
 
