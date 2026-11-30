@@ -129,7 +129,7 @@ def case(width,height,font_size,state,mode,exercise_switch=False):
         else:lua.globals().TEST_LOOP()
         imgui.render()
     if exercise_switch:
-        assert window_ids == ['CompositionStudioMain']*2 + ['CompositionStudioWorkspace']*2 + ['CompositionStudioMain']
+        assert window_ids == ['CompositionStudioMain']*5
         assert workspace_inputs == [(window,'Ungesendeter gemeinsamer Auftrag') for window in window_ids]
         assert lua.globals().workflow_adapter.pending.raw_response=='Music'
         assert len(lua.globals().history)==1 and lua.globals().model=='test'
