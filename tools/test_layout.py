@@ -48,6 +48,9 @@ def case(width,height,font_size,state,mode,exercise_switch=False):
     switch_requested=False
     window_ids=[]
     workspace_inputs=[]
+    capture_calls=[]
+    focus_calls=[]
+    last_request=False
     def record(name):
         a=imgui.get_item_rect_min();b=imgui.get_item_rect_max()
         rectangles[name]=(a.x,a.y,b.x,b.y)
@@ -68,6 +71,8 @@ def case(width,height,font_size,state,mode,exercise_switch=False):
         pressed=imgui.button(name,(w,h));record(name)
         return pressed or (switch_requested and name in ('Studioansicht','Kompaktansicht'))
     def multiline(_,name,text,w,h,flags):
+        nonlocal last_request
+        last_request=name=='##request'
         if name=='##request': workspace_inputs.append((window_ids[-1],text))
         changed,text=imgui.input_text_multiline(name,text,(w,h),flags)
         record(name)
@@ -91,6 +96,10 @@ def case(width,height,font_size,state,mode,exercise_switch=False):
         'Col_WindowBg':lambda:imgui.Col_.window_bg,
         'Col_Text':lambda:imgui.Col_.text,
         'Begin':begin,'End':end,'BeginChild':child,'EndChild':lambda _:imgui.end_child(),
+        'IsItemClicked':lambda *_:last_request and state=='focus',
+        'IsItemActive':lambda *_:last_request and state=='active',
+        'SetKeyboardFocusHere':lambda _,offset:focus_calls.append(offset),
+        'SetNextFrameWantCaptureKeyboard':lambda _,value:capture_calls.append(value),
         'GetContentRegionAvail':lambda _:tuple(imgui.get_content_region_avail()),
         'GetStyleVar':lambda *_:tuple(imgui.get_style().item_spacing),
         'GetFrameHeight':lambda _:imgui.get_frame_height(),
@@ -120,7 +129,7 @@ def case(width,height,font_size,state,mode,exercise_switch=False):
         else:lua.globals().TEST_LOOP()
         imgui.render()
     if exercise_switch:
-        assert window_ids == ['CompositionStudioMain']*2 + ['CompositionStudioWorkspace']*2 + ['CompositionStudioMain']
+        assert window_ids == ['CompositionStudioMain']*5
         assert workspace_inputs == [(window,'Ungesendeter gemeinsamer Auftrag') for window in window_ids]
         assert lua.globals().workflow_adapter.pending.raw_response=='Music'
         assert len(lua.globals().history)==1 and lua.globals().model=='test'
@@ -130,6 +139,8 @@ def case(width,height,font_size,state,mode,exercise_switch=False):
         x,y,right,bottom=rectangles[name]
         assert x>=0 and y>=0 and right<=width-7 and bottom<=height-7,(width,height,font_size,state,name,rectangles[name])
     assert scroll[-1]==(0,0),(width,height,font_size,state,'outer window scrolls',scroll[-1])
+    assert bool(capture_calls)==(mode=='studio' and state in ('focus','active'))
+    assert bool(focus_calls)==(mode=='studio' and state=='focus')
     imgui.destroy_context(context)
 
 for size in [(360,480),(360,620),(480,620),(800,900)]:
@@ -139,6 +150,8 @@ for size in [(460,480),(640,620),(960,760)]:
     for font in (10,14,20,26):
         for state in ('empty','proposal','history','updating'):case(*size,font,state,'studio')
 case(800,900,14,'proposal','compact',exercise_switch=True)
+for mode in ('studio','compact'):
+    for state in ('focus','active'):case(800,900,14,state,mode)
 print('PASS 112 real Dear ImGui layouts plus both mode switches; chat footer and Apply visible')
 
 # Exercise persisted bounds and maximize/restore using the production window code
@@ -184,10 +197,14 @@ assert window.mode=='studio'
 assert window.prepare()[1]==1 and calls=={'pos':(20,90),'size':(820,640)}
 dragging=True
 window.remember_bounds()
+calls.clear()
+assert window.prepare()[1]==1 and calls=={}, 'Drag must not reapply geometry'
 assert not writes
 dragging=False
 window.remember_bounds()
 window.remember_bounds()
+calls.clear()
+assert window.prepare()[1]==1 and calls=={}, 'Idle frames must not reapply geometry'
 assert writes==[('StudioWindowBoundsV1','-240 100 840 660')]
 window.toggle_maximize()
 assert window.prepare()[1]==7 and calls=={'pos':(20,30),'size':(1200,800)}
@@ -205,3 +222,36 @@ settings['StudioWindowBoundsV1']='100 100 2000 1600'
 calls.clear()
 assert load_window().prepare()[1]==1 and calls=={'pos':(20,30),'size':(1200,800)}
 print('PASS saved view and geometry, drag persistence, maximize and restore, invalid settings fallback')
+
+# One native identity must dock/undock only at transitions, not every frame.
+settings.clear()
+settings.update(InterfaceMode='compact',CompactDockID='-3')
+runtime=LuaRuntime(unpack_returned_tuples=True)
+runtime.globals().ctx=1
+runtime.globals().EXT_SECTION='test'
+runtime.globals().VERSION='test'
+runtime.globals().open=True
+dock_calls=[]; window_focus=[]
+runtime.globals().reaper=runtime.table_from({
+    'GetExtState':read_setting,'SetExtState':write_setting,
+    'ImGui_SetNextWindowDockID':lambda _,dock:dock_calls.append(dock),
+    'ImGui_GetWindowDockID':lambda _:-3,
+    'ImGui_SetNextWindowFocus':lambda _:window_focus.append(True),
+    'ImGui_GetMainViewport':lambda _:1,
+    'ImGui_Viewport_GetWorkPos':lambda _:(20,30),
+    'ImGui_Viewport_GetWorkSize':lambda _:(1200,800),
+    'ImGui_SetNextWindowPos':lambda *_:None,
+    'ImGui_SetNextWindowSize':lambda *_:None,
+    'ImGui_SetNextWindowSizeConstraints':lambda *_:None,
+    'ImGui_Cond_FirstUseEver':lambda:4,
+    'ImGui_WindowFlags_NoDocking':lambda:1,
+})
+window=runtime.execute(window_code+'\nreturn studio_window')
+for mode in ('compact','studio','compact'):
+    assert window.mode==mode
+    for _ in range(3):
+        assert window.prepare()[0].endswith('###CompositionStudioMain')
+    if mode=='compact':window.remember_bounds()
+    window.toggle()
+assert dock_calls==[-3,0,-3] and len(window_focus)==3
+print('PASS one native identity, one-shot docking and focus transitions')
