@@ -52,17 +52,17 @@ local studio_window = (function()
    reaper.ImGui_SetNextWindowPos(ctx,ax,ay)
    reaper.ImGui_SetNextWindowSize(ctx,aw,ah)
    flags=flags|reaper.ImGui_WindowFlags_NoMove()|reaper.ImGui_WindowFlags_NoResize()
-  elseif view.bounds then
+  elseif restore and view.bounds then
    local bx,by,bw,bh=table.unpack(view.bounds)
    local cw,ch=math.min(aw,math.max(minimum_w,bw)),math.min(ah,math.max(minimum_h,bh))
    local cx,cy=math.max(ax,math.min(bx,ax+aw-cw)),math.max(ay,math.min(by,ay+ah-ch))
-   -- Recover saved or resized windows whose footer falls outside the work area.
-   if restore or cx~=bx or cy~=by or cw~=bw or ch~=bh then
+   -- Recover saved bounds once, never reposition a live dragged window.
+   if restore then
     reaper.ImGui_SetNextWindowPos(ctx,cx,cy)
     reaper.ImGui_SetNextWindowSize(ctx,cw,ch)
    end
    restore=false
-  else
+  elseif not view.bounds then
    reaper.ImGui_SetNextWindowSize(ctx,math.min(960,math.max(minimum_w,aw)),math.min(760,math.max(minimum_h,ah)),reaper.ImGui_Cond_FirstUseEver())
   end
   reaper.ImGui_SetNextWindowSizeConstraints(ctx,minimum_w,minimum_h,10000,10000)
@@ -273,6 +273,13 @@ local input_flags=0
 if type(reaper.ImGui_InputTextFlags_NoHorizontalScroll)=="function" then input_flags=input_flags|reaper.ImGui_InputTextFlags_NoHorizontalScroll() end
 local changed,v=reaper.ImGui_InputTextMultiline(ctx,"##request",input,w,ih,input_flags)
 if changed then input=v end
+-- Only the studio request editor may explicitly capture global shortcuts.
+if is_studio then
+ local clicked=reaper.ImGui_IsItemClicked and reaper.ImGui_IsItemClicked(ctx,0)
+ local active=reaper.ImGui_IsItemActive and reaper.ImGui_IsItemActive(ctx)
+ if clicked and not active and reaper.ImGui_SetKeyboardFocusHere then reaper.ImGui_SetKeyboardFocusHere(ctx,-1) end
+ if (clicked or active) and reaper.ImGui_SetNextFrameWantCaptureKeyboard then reaper.ImGui_SetNextFrameWantCaptureKeyboard(ctx,true) end
+end
 input=text_context_menu("##request_context",input,true)
 local gap=math.max(4,math.floor(6*scale))
 local bw=math.max(1,(w-gap)/2)
