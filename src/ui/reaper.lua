@@ -44,7 +44,7 @@ local studio_window = (function()
   local viewport = reaper.ImGui_GetMainViewport(ctx)
   local ax,ay = reaper.ImGui_Viewport_GetWorkPos(viewport)
   local aw,ah = reaper.ImGui_Viewport_GetWorkSize(viewport)
-  local minimum_w,minimum_h = 460,480
+  local minimum_w,minimum_h = math.min(460,aw),math.min(480,ah)
   view.can_maximize = aw>=minimum_w and ah>=minimum_h
   if not view.can_maximize and view.maximized then view.toggle_maximize() end
   local flags = reaper.ImGui_WindowFlags_NoDocking()
@@ -52,10 +52,15 @@ local studio_window = (function()
    reaper.ImGui_SetNextWindowPos(ctx,ax,ay)
    reaper.ImGui_SetNextWindowSize(ctx,aw,ah)
    flags=flags|reaper.ImGui_WindowFlags_NoMove()|reaper.ImGui_WindowFlags_NoResize()
-  elseif restore then
+  elseif view.bounds then
    local bx,by,bw,bh=table.unpack(view.bounds)
-   reaper.ImGui_SetNextWindowPos(ctx,bx,by)
-   reaper.ImGui_SetNextWindowSize(ctx,bw,bh)
+   local cw,ch=math.min(aw,math.max(minimum_w,bw)),math.min(ah,math.max(minimum_h,bh))
+   local cx,cy=math.max(ax,math.min(bx,ax+aw-cw)),math.max(ay,math.min(by,ay+ah-ch))
+   -- Recover saved or resized windows whose footer falls outside the work area.
+   if restore or cx~=bx or cy~=by or cw~=bw or ch~=bh then
+    reaper.ImGui_SetNextWindowPos(ctx,cx,cy)
+    reaper.ImGui_SetNextWindowSize(ctx,cw,ch)
+   end
    restore=false
   else
    reaper.ImGui_SetNextWindowSize(ctx,math.min(960,math.max(minimum_w,aw)),math.min(760,math.max(minimum_h,ah)),reaper.ImGui_Cond_FirstUseEver())
@@ -245,8 +250,10 @@ local scale=font_size/14
 local _,spacing=reaper.ImGui_GetStyleVar(ctx,reaper.ImGui_StyleVar_ItemSpacing())
 spacing=spacing or 4
 local bh=math.max(reaper.ImGui_GetFrameHeight(ctx),math.min(math.floor(34*scale+0.5),math.floor(h/5)))
-local ih=math.min(math.floor(112*scale+0.5),math.max(bh*2,math.floor(h*0.32)))
-local ch=math.max(1,h-ih-bh*2-spacing*5-2)
+-- Reserve the footer before sizing the conversation; shrink the editor before hiding it.
+local footer_rows=2*bh+spacing*5+2
+local ih=math.max(1,math.min(math.floor(112*scale+0.5),math.max(bh*2,math.floor(h*0.32)),math.max(1,h-footer_rows-1)))
+local ch=math.max(1,h-ih-footer_rows)
 local child_visible=reaper.ImGui_BeginChild(ctx,"##chat",w,ch,reaper.ImGui_ChildFlags_Borders())
 if child_visible then
  reaper.ImGui_TextWrapped(ctx,string.format("%d MIDI | %d Spur(en)",#items,#tracks))
