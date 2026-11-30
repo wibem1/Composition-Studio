@@ -42,7 +42,7 @@ end
 
 local fresh=[====[
 -- @description Composition Studio
--- @version 1.6-test3
+-- @version 1.6-test4
 -- @author Klangwerke
 -- @about Dockable AI chat, controlled REAPER actions and MIDI composition.
 
@@ -86,7 +86,7 @@ local workflow_core=create_workflow_core({["version"]="1.0.0",["format"]="Compos
 -- END SHARED WORKFLOW CORE
 
 local SCRIPT_NAME="Composition Studio"
-local VERSION="1.6-test3"
+local VERSION="1.6-test4"
 local EXT_SECTION="CompositionStudio"
 local COMPOSITION_ENGINE_NAME="Composition Engine"
 local COMPOSITION_ENGINE_VERSION="2.3.2"
@@ -1553,7 +1553,66 @@ local function set_lily_exe()
  local old=reaper.GetExtState(EXT_SECTION,LILYPOND_PATH_KEY) or ""
  local ok,p=reaper.GetUserInputs("LilyPond",1,"Pfad zu lilypond.exe:",old)
  if not ok then return end
- p=trim(p):gsub('^"',''):gsub('"$','')
+ p=trim(p):gsub('^"',''):gsub('"]====]
+local function complete_update(status,fresh)
+ local rv=fresh and fresh:match("%-%- @version%s+([%w%.%-]+)") or nil
+ if status~="200" or not fresh or #fresh<1000 then
+  update_status="Update fehlgeschlagen (HTTP "..tostring(status)..")."
+  busy=false
+  return
+ end
+ if not rv or not fresh:find('local SCRIPT_NAME="Composition Studio"',1,true) then
+  update_status="Update abgebrochen: heruntergeladene Datei ist ungültig."
+  busy=false
+  return
+ end
+ if rv==VERSION then
+  update_status="Bereits aktuell: "..VERSION
+  busy=false
+  return
+ end
+ if not version_is_newer(rv,VERSION) then
+  update_status="Kein neueres Update verfügbar. Lokal: "..VERSION..", GitHub: "..rv
+  busy=false
+  return
+ end
+
+ local compiled,syntax_error=load(fresh,"@Composition Studio update","t")
+ if not compiled then
+  update_status="Update abgebrochen: Lua-Syntaxfehler: "..tostring(syntax_error)
+  busy=false
+  return
+ end
+
+ local previous=read_file(SCRIPT_PATH)
+ local staged=SCRIPT_PATH..".pending"
+ if not previous or not write_file(SCRIPT_PATH..".backup",previous) or not write_file(staged,fresh) or read_file(staged)~=fresh then
+  os.remove(staged); update_status="Update konnte nicht sicher vorbereitet werden."; busy=false; return
+ end
+ -- Windows cannot rename over an existing file; retain the original until staging passes.
+ local rollback=SCRIPT_PATH..".rollback"
+ os.remove(rollback)
+ local moved=os.rename(SCRIPT_PATH,rollback)
+ local installed=moved and os.rename(staged,SCRIPT_PATH)
+ if not installed then
+  if moved then os.rename(rollback,SCRIPT_PATH) end
+  os.remove(staged); update_status="Update fehlgeschlagen; Rückfallkopie: "..SCRIPT_PATH..".backup"; busy=false; return
+ end
+ os.remove(rollback)
+ update_status="Version "..rv.." wurde installiert. Bitte Composition Studio erneut öffnen."
+ busy=false
+ reaper.SetExtState(EXT_SECTION,WINDOW_STATE_KEY,"0",true)
+end
+
+local previous=SCRIPT_PATH~="" and read_file(SCRIPT_PATH) or nil
+if not previous or not previous:find('local SCRIPT_NAME="Composition Studio"',1,true) then
+ message("Die registrierte Studio-Datei wurde nicht gefunden. Bitte Composition Studio einmal starten und wieder schließen.");return
+end
+VERSION=previous:match("%-%- @version%s+([%w%.%-]+)") or "0.0.0"
+local ok,err=pcall(complete_update,"200",fresh)
+if not ok then message("Installation abgebrochen: "..tostring(err));return end
+message(update_status)
+,'')
  if not reaper.file_exists(p) then update_status="LilyPond nicht gefunden: "..p; return end
  reaper.SetExtState(EXT_SECTION,LILYPOND_PATH_KEY,p,true)
  update_status="LilyPond-Pfad gespeichert."
@@ -3731,7 +3790,7 @@ local studio_window = (function()
   local viewport = reaper.ImGui_GetMainViewport(ctx)
   local ax,ay = reaper.ImGui_Viewport_GetWorkPos(viewport)
   local aw,ah = reaper.ImGui_Viewport_GetWorkSize(viewport)
-  local minimum_w,minimum_h = 460,480
+  local minimum_w,minimum_h = math.min(460,aw),math.min(480,ah)
   view.can_maximize = aw>=minimum_w and ah>=minimum_h
   if not view.can_maximize and view.maximized then view.toggle_maximize() end
   local flags = reaper.ImGui_WindowFlags_NoDocking()
@@ -3739,10 +3798,15 @@ local studio_window = (function()
    reaper.ImGui_SetNextWindowPos(ctx,ax,ay)
    reaper.ImGui_SetNextWindowSize(ctx,aw,ah)
    flags=flags|reaper.ImGui_WindowFlags_NoMove()|reaper.ImGui_WindowFlags_NoResize()
-  elseif restore then
+  elseif view.bounds then
    local bx,by,bw,bh=table.unpack(view.bounds)
-   reaper.ImGui_SetNextWindowPos(ctx,bx,by)
-   reaper.ImGui_SetNextWindowSize(ctx,bw,bh)
+   local cw,ch=math.min(aw,math.max(minimum_w,bw)),math.min(ah,math.max(minimum_h,bh))
+   local cx,cy=math.max(ax,math.min(bx,ax+aw-cw)),math.max(ay,math.min(by,ay+ah-ch))
+   -- Recover saved or resized windows whose footer falls outside the work area.
+   if restore or cx~=bx or cy~=by or cw~=bw or ch~=bh then
+    reaper.ImGui_SetNextWindowPos(ctx,cx,cy)
+    reaper.ImGui_SetNextWindowSize(ctx,cw,ch)
+   end
    restore=false
   else
    reaper.ImGui_SetNextWindowSize(ctx,math.min(960,math.max(minimum_w,aw)),math.min(760,math.max(minimum_h,ah)),reaper.ImGui_Cond_FirstUseEver())
@@ -3932,8 +3996,10 @@ local scale=font_size/14
 local _,spacing=reaper.ImGui_GetStyleVar(ctx,reaper.ImGui_StyleVar_ItemSpacing())
 spacing=spacing or 4
 local bh=math.max(reaper.ImGui_GetFrameHeight(ctx),math.min(math.floor(34*scale+0.5),math.floor(h/5)))
-local ih=math.min(math.floor(112*scale+0.5),math.max(bh*2,math.floor(h*0.32)))
-local ch=math.max(1,h-ih-bh*2-spacing*5-2)
+-- Reserve the footer before sizing the conversation; shrink the editor before hiding it.
+local footer_rows=2*bh+spacing*5+2
+local ih=math.max(1,math.min(math.floor(112*scale+0.5),math.max(bh*2,math.floor(h*0.32)),math.max(1,h-footer_rows-1)))
+local ch=math.max(1,h-ih-footer_rows)
 local child_visible=reaper.ImGui_BeginChild(ctx,"##chat",w,ch,reaper.ImGui_ChildFlags_Borders())
 if child_visible then
  reaper.ImGui_TextWrapped(ctx,string.format("%d MIDI | %d Spur(en)",#items,#tracks))
