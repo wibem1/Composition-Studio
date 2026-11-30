@@ -181,7 +181,7 @@ def load_window():
 
 window=load_window()
 assert window.mode=='studio'
-assert window.prepare()[1]==1 and calls=={'pos':(-120,90),'size':(820,640)}
+assert window.prepare()[1]==1 and calls=={'pos':(20,90),'size':(820,640)}
 dragging=True
 window.remember_bounds()
 assert not writes
@@ -194,11 +194,14 @@ assert window.prepare()[1]==7 and calls=={'pos':(20,30),'size':(1200,800)}
 window.remember_bounds()
 assert len(writes)==1
 window.toggle_maximize()
-assert window.prepare()[1]==1 and calls=={'pos':(-240,100),'size':(840,660)}
+assert window.prepare()[1]==1 and calls=={'pos':(20,100),'size':(840,660)}
 window=load_window()
 assert window.mode=='studio' and not window.maximized
-assert window.prepare()[1]==1 and calls=={'pos':(-240,100),'size':(840,660)}
+assert window.prepare()[1]==1 and calls=={'pos':(20,100),'size':(840,660)}
 settings['StudioWindowBoundsV1']='invalid'
 calls.clear()
 assert load_window().prepare()[1]==1 and calls=={'size':(960,760)}
+settings['StudioWindowBoundsV1']='100 100 2000 1600'
+calls.clear()
+assert load_window().prepare()[1]==1 and calls=={'pos':(20,30),'size':(1200,800)}
 print('PASS saved view and geometry, drag persistence, maximize and restore, invalid settings fallback')

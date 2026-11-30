@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 30.11.2026 – Studio-Eingabefeld 1.6-test4 (UNGETESTETER KANDIDAT)
+
+Nutzer meldet fehlendes Eingabefeld in der Studioansicht. Code korrigiert die Wiederherstellung außerhalb des REAPER-Arbeitsbereichs liegender Fenster und reserviert den Eingabebereich vor der Chat-Höhe. Regressionstest für außerhalb liegende und übergroße Fenster ergänzt. Header, Laufzeit und Offline-Installer auf 1.6-test4 vorbereitet. Native Ursache noch nicht nachgewiesen; CI und reale REAPER-Prüfung offen. Main/Updatekanal bleibt 1.6-test3. Nächster Schritt: CI des Fix-PR prüfen und erst nach Erfolg Testupdate bereitstellen, dann native Sichtprüfung.
+
 ## 27.11.2026 – Lokale KI-Integration 1.6-test3 (ENTWICKLUNGSFASSUNG)
 
 [PR #26](https://github.com/wibem1/Composition-Studio/pull/26) wurde als Commit `71431658f1b4569e8c00381782dc8ca2226403cd` nach `main` übernommen; der Entwicklungsbranch [feat/local-ai-manager-ddsp-1.6.0](https://github.com/wibem1/Composition-Studio/tree/feat/local-ai-manager-ddsp-1.6.0) enthält den geprüften Code-Commit `640f6102646f3da4a9f5609e59405ca18e5e9e1b`. Composition Studio startet Python und den manuell ausgewählten MIDI-DDSP-Worker direkt; AI Music Studio und sein Server werden nicht benötigt. MIDI-Originale bleiben unverändert. Ein bestätigtes WAV wird auf eine neue REAPER-Spur importiert. Fehlgeschlagene/abgebrochene Renderdateien werden entfernt. Die KI-Komponentenansicht exportiert auf ausdrücklichen Klick eine JSON-Diagnose über den REAPER-Dateidialog.
