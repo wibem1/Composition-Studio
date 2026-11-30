@@ -48,6 +48,7 @@ def case(width,height,font_size,state,mode,exercise_switch=False):
     switch_requested=False
     window_ids=[]
     workspace_inputs=[]
+    cursor_colors=[]
     capture_calls=[]
     focus_calls=[]
     last_request=False
@@ -73,7 +74,9 @@ def case(width,height,font_size,state,mode,exercise_switch=False):
     def multiline(_,name,text,w,h,flags):
         nonlocal last_request
         last_request=name=='##request'
-        if name=='##request': workspace_inputs.append((window_ids[-1],text))
+        if name=='##request':
+            workspace_inputs.append((window_ids[-1],text))
+            cursor_colors.append(tuple(imgui.get_style().color_(imgui.Col_.input_text_cursor)))
         changed,text=imgui.input_text_multiline(name,text,(w,h),flags)
         record(name)
         return changed,text
@@ -95,6 +98,11 @@ def case(width,height,font_size,state,mode,exercise_switch=False):
         'WindowFlags_NoResize':lambda:imgui.WindowFlags_.no_resize,
         'Col_WindowBg':lambda:imgui.Col_.window_bg,
         'Col_Text':lambda:imgui.Col_.text,
+        'Col_InputTextCursor':lambda:imgui.Col_.input_text_cursor,
+        'Col_Border':lambda:imgui.Col_.border,
+        'StyleVar_FrameBorderSize':lambda:imgui.StyleVar_.frame_border_size,
+        'PushStyleVar':lambda _,idx,value:imgui.push_style_var(idx,value),
+        'PopStyleVar':lambda _,count:imgui.pop_style_var(count),
         'Begin':begin,'End':end,'BeginChild':child,'EndChild':lambda _:imgui.end_child(),
         'IsItemClicked':lambda *_:last_request and state=='focus',
         'IsItemActive':lambda *_:last_request and state=='active',
@@ -139,6 +147,8 @@ def case(width,height,font_size,state,mode,exercise_switch=False):
         x,y,right,bottom=rectangles[name]
         assert x>=0 and y>=0 and right<=width-7 and bottom<=height-7,(width,height,font_size,state,name,rectangles[name])
     assert scroll[-1]==(0,0),(width,height,font_size,state,'outer window scrolls',scroll[-1])
+    if mode=='studio':
+        assert all(max(c[:3])<0.25 and c[3]>0.99 for c in cursor_colors),cursor_colors
     assert bool(capture_calls)==(mode=='studio' and state in ('focus','active'))
     assert bool(focus_calls)==(mode=='studio' and state=='focus')
     imgui.destroy_context(context)
