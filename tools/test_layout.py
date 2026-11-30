@@ -222,3 +222,36 @@ settings['StudioWindowBoundsV1']='100 100 2000 1600'
 calls.clear()
 assert load_window().prepare()[1]==1 and calls=={'pos':(20,30),'size':(1200,800)}
 print('PASS saved view and geometry, drag persistence, maximize and restore, invalid settings fallback')
+
+# One native identity must dock/undock only at transitions, not every frame.
+settings.clear()
+settings.update(InterfaceMode='compact',CompactDockID='-3')
+runtime=LuaRuntime(unpack_returned_tuples=True)
+runtime.globals().ctx=1
+runtime.globals().EXT_SECTION='test'
+runtime.globals().VERSION='test'
+runtime.globals().open=True
+dock_calls=[]; window_focus=[]
+runtime.globals().reaper=runtime.table_from({
+    'GetExtState':read_setting,'SetExtState':write_setting,
+    'ImGui_SetNextWindowDockID':lambda _,dock:dock_calls.append(dock),
+    'ImGui_GetWindowDockID':lambda _:-3,
+    'ImGui_SetNextWindowFocus':lambda _:window_focus.append(True),
+    'ImGui_GetMainViewport':lambda _:1,
+    'ImGui_Viewport_GetWorkPos':lambda _:(20,30),
+    'ImGui_Viewport_GetWorkSize':lambda _:(1200,800),
+    'ImGui_SetNextWindowPos':lambda *_:None,
+    'ImGui_SetNextWindowSize':lambda *_:None,
+    'ImGui_SetNextWindowSizeConstraints':lambda *_:None,
+    'ImGui_Cond_FirstUseEver':lambda:4,
+    'ImGui_WindowFlags_NoDocking':lambda:1,
+})
+window=runtime.execute(window_code+'\nreturn studio_window')
+for mode in ('compact','studio','compact'):
+    assert window.mode==mode
+    for _ in range(3):
+        assert window.prepare()[0].endswith('###CompositionStudioMain')
+    if mode=='compact':window.remember_bounds()
+    window.toggle()
+assert dock_calls==[-3,0,-3] and len(window_focus)==3
+print('PASS one native identity, one-shot docking and focus transitions')
