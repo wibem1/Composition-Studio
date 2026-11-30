@@ -1,8 +1,8 @@
 # Projektstand – Composition-Studio
 
-## 30.11.2026 – Eingabecursor 1.6-test7 (UNGETESTETER KANDIDAT)
+## 30.11.2026 – Eingabecursor 1.6-test7 (TESTUPDATE)
 
-Nutzer bestätigt unter macOS test6: direkte Tastatureingabe funktioniert; kein Flackern mehr beim Verschieben. Eingabecursor jedoch weiß und kaum sichtbar. Studio-Palette erhält dunklen InputTextCursor (optionale ReaImGui-API), kontrastreiche Textauswahl und Rahmen des Auftragsfeldes. Fokus, Fenstergeometrie und Kompaktansicht bleiben unverändert. CI und visuelle Abnahme offen; main bleibt test6. Nächster Schritt: Tests und Testupdate.
+Nutzer bestätigt unter macOS test6: direkte Tastatureingabe funktioniert; kein Flackern mehr beim Verschieben. Eingabecursor jedoch weiß und kaum sichtbar. Studio-Palette erhält dunklen InputTextCursor (optionale ReaImGui-API), kontrastreiche Textauswahl und Rahmen des Auftragsfeldes. Fokus, Fenstergeometrie und Kompaktansicht bleiben unverändert. Vier Regressionen am Kandidaten 1cc4c3953983896370e5b59d27a5006f18033cb4 erfolgreich (46434510552, 46434510808, 46434510496, 46434510541). Lua-Syntax unter Ubuntu erfolgreich; macOS-Job abgebrochen (46434461738). Auf ausdrücklichen Nutzerauftrag als Testupdate veröffentlicht: PR #30, Merge 45d414d20efc1a7a6bc4e324fd797b4bee8c1843. Runtime und Download auf main identisch zum Kandidaten. Native visuelle Abnahme und macOS-Syntaxjob offen. Nächster Schritt: Cursor in REAPER prüfen.
 
 ## 30.11.2026 – Studio-Fokus und Fensterbewegung 1.6-test6 (TESTUPDATE)
 
