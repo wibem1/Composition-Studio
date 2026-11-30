@@ -42,7 +42,7 @@ end
 
 local fresh=[====[
 -- @description Composition Studio
--- @version 1.6-test6
+-- @version 1.6-test7
 -- @author Klangwerke
 -- @about Dockable AI chat, controlled REAPER actions and MIDI composition.
 
@@ -86,7 +86,7 @@ local workflow_core=create_workflow_core({["version"]="1.0.0",["format"]="Compos
 -- END SHARED WORKFLOW CORE
 
 local SCRIPT_NAME="Composition Studio"
-local VERSION="1.6-test6"
+local VERSION="1.6-test7"
 local EXT_SECTION="CompositionStudio"
 local COMPOSITION_ENGINE_NAME="Composition Engine"
 local COMPOSITION_ENGINE_VERSION="2.3.2"
@@ -3716,7 +3716,7 @@ local studio_window = (function()
   Separator=0xA8B6C6FF, ScrollbarBg=0xEDF2F8FF, ScrollbarGrab=0x8EA4BAFF,
   ScrollbarGrabHovered=0x718DA8FF, ScrollbarGrabActive=0x5D7C9AFF,
   ResizeGrip=0x93AAC4C0, ResizeGripHovered=0x6489B4E0, ResizeGripActive=0x3F6795FF,
-  TextSelectedBg=0x86B6E5A0, NavHighlight=0x346CA5FF, NavCursor=0x346CA5FF,
+  InputTextCursor=0x18263AFF, TextSelectedBg=0x86B6E5FF, NavHighlight=0x346CA5FF, NavCursor=0x346CA5FF,
  }
  function view.toggle()
   view.mode = view.mode=="studio" and "compact" or "studio"
@@ -3977,7 +3977,14 @@ if child_visible then
 end
 local input_flags=0
 if type(reaper.ImGui_InputTextFlags_NoHorizontalScroll)=="function" then input_flags=input_flags|reaper.ImGui_InputTextFlags_NoHorizontalScroll() end
+local editor_style=0
+if is_studio and reaper.ImGui_Col_Border and reaper.ImGui_StyleVar_FrameBorderSize and reaper.ImGui_PushStyleVar and reaper.ImGui_PopStyleVar then
+ reaper.ImGui_PushStyleColor(ctx,reaper.ImGui_Col_Border(),0x526477FF)
+ reaper.ImGui_PushStyleVar(ctx,reaper.ImGui_StyleVar_FrameBorderSize(),1)
+ editor_style=1
+end
 local changed,v=reaper.ImGui_InputTextMultiline(ctx,"##request",input,w,ih,input_flags)
+if editor_style==1 then reaper.ImGui_PopStyleVar(ctx,1); reaper.ImGui_PopStyleColor(ctx,1) end
 if changed then input=v end
 -- Only the studio request editor may explicitly capture global shortcuts.
 if is_studio then
