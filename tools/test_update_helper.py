@@ -27,7 +27,7 @@ def case(name,statuses=('200',),payload=fresh,installed=old,cancel=False,rename_
     tokens=list(lexer);out=Path(tokens[tokens.index('-o')+1]);pending=tokens[tokens.index('>')+1]
    status=statuses[min(len(calls),len(statuses)-1)];calls.append(ps if windows else shell_script)
    if not cancel:
-    out.write_text(payload);Path(pending.removesuffix('.pending')).write_text(status)
+    out.write_text(payload[min(len(calls)-1,len(payload)-1)] if isinstance(payload,tuple) else payload);Path(pending.removesuffix('.pending')).write_text(status)
    return ''
   api=r.table_from({'GetExtState':lambda *_:str(target),'GetOS':lambda:'Win64' if windows else 'Linux','GetResourcePath':lambda:str(folder),
    'RecursiveCreateDirectory':lambda path,*_:Path(path).mkdir(exist_ok=True),
@@ -42,11 +42,11 @@ def case(name,statuses=('200',),payload=fresh,installed=old,cancel=False,rename_
    if not deferred:break
    deferred.pop(0)()
   assert not deferred,(name,"unexpected waiting")
-  changed=name in ('install','fallback','windows-install','windows-fallback')
+  changed=name in ('install','fallback','windows-install','windows-fallback','stale-cache','older-cache','windows-stale-cache')
   assert target.read_text()==(fresh if changed else installed),(name,messages)
   if changed:assert Path(str(target)+'.backup').read_text()==installed
-  if name=='fallback':assert len(calls)==2 and 'api.github.com' in calls[1]
-  if name=='windows-fallback':assert len(calls)==2
+  if name in ('fallback','stale-cache','older-cache'):assert len(calls)==2 and 'api.github.com' in calls[1]
+  if name in ('windows-fallback','windows-stale-cache','already-current'):assert len(calls)==2
   if name=='cancel':assert any('abgebrochen' in x for x in messages)
   else:assert messages,(name,'No visible completion message')
   assert not Path(str(target)+'.pending').exists()
@@ -55,7 +55,10 @@ for kwargs in [dict(name='install'),dict(name='fallback',statuses=('503','200'))
  dict(name='windows-install',windows=True),dict(name='windows-fallback',windows=True,statuses=('503','200')),
  dict(name='http-error',statuses=('503',)),dict(name='invalid-body',payload='<html>'+('x'*1500)),
  dict(name='syntax-error',payload=fresh+'\nlocal ='),dict(name='cancel',cancel=True),
- dict(name='rename-failure',rename_failure=True),dict(name='already-current',installed=fresh)]:case(**kwargs)
+ dict(name='rename-failure',rename_failure=True),dict(name='already-current',installed=fresh),
+ dict(name='stale-cache',installed=old,payload=(old,fresh)),
+ dict(name='older-cache',installed=old,payload=(old.replace('1.0.75','1.0.74'),fresh)),
+ dict(name='windows-stale-cache',windows=True,installed=old,payload=(old,fresh))]:case(**kwargs)
 # No registered Studio path must leave everything untouched and give an explicit message.
 r=LuaRuntime();messages=[];r.globals().reaper=r.table_from({'GetExtState':lambda *_:'','ShowMessageBox':lambda text,*_:messages.append(text)})
 r.execute(helper);assert messages and 'nicht gefunden' in messages[0]
