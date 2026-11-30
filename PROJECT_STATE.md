@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 30.11.2026 – Eingabecursor 1.6-test7 (UNGETESTETER KANDIDAT)
+
+Nutzer bestätigt unter macOS test6: direkte Tastatureingabe funktioniert; kein Flackern mehr beim Verschieben. Eingabecursor jedoch weiß und kaum sichtbar. Studio-Palette erhält dunklen InputTextCursor (optionale ReaImGui-API), kontrastreiche Textauswahl und Rahmen des Auftragsfeldes. Fokus, Fenstergeometrie und Kompaktansicht bleiben unverändert. CI und visuelle Abnahme offen; main bleibt test6. Nächster Schritt: Tests und Testupdate.
+
 ## 30.11.2026 – Studio-Fokus und Fensterbewegung 1.6-test6 (TESTUPDATE)
 
 Nutzer bestätigt test5: Eingabefeld sichtbar, Tastatur nur in Kompaktansicht funktionsfähig; Studiofenster flackert beim Verschieben. Positionskorrektur nur bei Wiederherstellung gespeicherter Geometrie, nicht bei laufender Bewegung. Studio-Auftragsfeld fordert bei Klick/aktivem Editor die Tastaturweiterleitung von ReaImGui an, bei fehlender Aktivierung gezielt Fokus setzen; APIs optional. Zusätzlicher Nutzerbefund: Eingabe im kleinen Fenster erscheint im großen. Beide Modi verwenden deshalb nun dieselbe native Fenster-ID (bisherige Kompakt-ID); Dock-ID der Kompaktansicht wird beim Umschalten gesichert/wiederhergestellt. Fokus beim Umschalten nur einmal anfordern. Native Prüfung des Dockings und der Tastatur bleibt offen. Regressionen für Geometrie ohne wiederholtes Setzen und bedingte Capture-/Fokusaufrufe ergänzt. CI am Kandidaten 6d3d71ff7373ba7469018c762ed869572e973777: vier Prüfläufe erfolgreich (46433702918, 46433703016, 46433702948, 46433703060); Syntaxprüfung des Runtime-Commits bf3be012b5a77d3c55b06418a3988b9b9cf7b79c erfolgreich. PR #29 nach main gemergt (df4c1843b6d227d3fcd4189215e84d9d43014835). Updatekanal liefert test6; Runtime auf main und Download identisch zum Kandidaten. Native macOS-Ursache nicht bewiesen; REAPER-Abnahme offen. Nächster Schritt: native Eingabe-/Drag-Prüfung und Rückkehr zur Kompaktansicht.
