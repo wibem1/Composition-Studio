@@ -1,8 +1,12 @@
 # Projektstand – Composition-Studio
 
-## 05.12.2026 – Mix Intelligence 0.3.0-test2 (KANDIDAT)
+## 05.12.2026 – Mix Intelligence 0.3.0-test2 (TESTVERSION VERÖFFENTLICHT)
 
-Projektinhaber präzisiert das Ziel: ein brauchbarer Gesamtmix aller ausgewählten Spuren. Neue Optimierung bewertet wiederkehrende spektrale Überdeckung zwischen allen gewählten Spuren. Standardmäßig ist jede Spur für Korrekturen freigegeben. Die Kontrollmessung bewertet den gesamten gewählten Mix und verwirft Varianten, die messbare neue Konflikte erzeugen. Installer-Freigabe nur nach GitHub Actions mit nativer Vier-Spur-Regression. Der native Erstlauf [47545525858](https://github.com/wibem1/Composition-Studio/actions/runs/47545525858) verwarf die Vorschläge am Pegel-/EQ-Prüfgate. Test2 begrenzt die kombinierte Absenkung schon bei der Erzeugung der Kandidaten und ergänzt Messdetails. Musikalische Beurteilung anhand des Synthwave-Projekts steht aus.
+[GitHub-Prerelease](https://github.com/wibem1/Composition-Studio/releases/tag/mix-intelligence-0.3.0-test2), Commit `68966526737da84677b0baa40630203e38a7338f`. [Installer](https://github.com/wibem1/Composition-Studio/releases/download/mix-intelligence-0.3.0-test2/Mix-Intelligence-0.3.0-test2-Installer.lua), SHA-256 `efc1fb75754a42fb06d7cb41bea9913f8eee3acb4b54190cfbad07bcc54c1a26`. Alle ausgewählten Spuren sind standardmäßig bearbeitbar. Die Analyse ermittelt wiederkehrende einseitige Überdeckung im Zusammenspiel der Spuren, begrenzt EQ und Ausgangspegel gemeinsam und bewertet Kontrollmessungen nach Konflikten im gesamten ausgewählten Mix plus Master-Pegel. Spurschutz optional. Ohne Zeitmarkierung wird ein Ausschnitt von bis zu zwölf Sekunden am Projektcursor gewählt. Bestehende Composition-Studio-Laufzeit und ihr Updatekanal bleiben unberührt.
+
+[GitHub Actions 47545675038](https://github.com/wibem1/Composition-Studio/actions/runs/47545675038) bestanden: vier Offline-Suiten und REAPER 7.86 unter Linux. Vier synthetische Spuren, zwei unabhängige Überlagerungen, zwei Variantenmessungen, 30 Originalfenster, 1,48 dB A/B-Abgleich im Fixture, Installation, optionaler Schutz, Verwerfen, Übernahme und Undo. Test1 blieb wegen der kombinierten Absenkung unveröffentlicht. Test2 begrenzt EQ plus Trim konsistent. Die Tests belegen technische Funktion. Klangqualität, Bedienung und Skalierung auf Windows/macOS sowie Verhalten bei echten Instrumentenspuren stehen zur Abnahme aus.
+
+Nächster Schritt: vier Spuren der Synthwave-Produktion gemeinsam analysieren und den vollständigen Mix im lautheitsangepassten A/B-Vergleich abhören.
 
 ## 05.12.2026 – Mix Intelligence 0.2.0-test5 (TESTVERSION VERÖFFENTLICHT)
 

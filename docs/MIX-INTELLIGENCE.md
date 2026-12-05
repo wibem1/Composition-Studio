@@ -1,6 +1,6 @@
 # Mix Intelligence – Entwicklungsauftrag
 
-Stand 05.12.2026: [eigenständige veröffentlichte Testversion 0.2.0-test5](https://github.com/wibem1/Composition-Studio/releases/tag/mix-intelligence-0.2.0-test5). Installation, Bedienung und Einsatzgrenzen stehen in der [Testversions-Anleitung](../experiments/mix-intelligence/README.md). Zielversion der bestehenden Roadmap: 1.10.0.
+Stand 05.12.2026: [eigenständige veröffentlichte Testversion 0.3.0-test2](https://github.com/wibem1/Composition-Studio/releases/tag/mix-intelligence-0.3.0-test2). Installation, Bedienung und Einsatzgrenzen stehen in der [Testversions-Anleitung](../experiments/mix-intelligence/README.md). Zielversion der bestehenden Roadmap: 1.10.0.
 
 ## Ziel
 Automatische, reversible Verbesserung des Zusammenspiels echter Instrumentensignale in REAPER. Der Nutzer wählt alle Spuren des Mixes und startet die gemeinsame Optimierung. Spurschutz bleibt optional. Keine Änderung der MIDI-Komposition. Synthwave mit Ultra-Lead, Pad, Bass, Drums ist der erste musikalische Abnahmefall.
@@ -21,4 +21,4 @@ Cockos JSFX und ReaEQ sind native Bausteine (https://www.reaper.fm/sdk/js/js.php
 3. Ein gebündelter Hörtest mit Synthwave: künstlich Überlagerungen von Pad und Lead sowie von Bass und Kick im Gesamtmix, Original und Korrektur lautheitsangepasst vergleichen. Verbesserung der Verständlichkeit ohne Verlust von Drive und Klangcharakter; Nutzer entscheidet. Keine objektive Garantie musikalischer Verbesserung.
 
 ## Nächster Schritt
-Nach dem [bestandenen nativen REAPER-Test](https://github.com/wibem1/Composition-Studio/actions/runs/47533349422) den musikalischen A/B-Hörtest mit geschütztem Ultra-Lead durchführen. Eine spätere Integration in Composition Studio hat eigene Abnahmekriterien.
+Nach dem [bestandenen nativen REAPER-Test](https://github.com/wibem1/Composition-Studio/actions/runs/47545675038) den musikalischen A/B-Hörtest mit allen ausgewählten Spuren durchführen. Eine spätere Integration in Composition Studio hat eigene Abnahmekriterien.
