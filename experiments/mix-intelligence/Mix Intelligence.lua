@@ -1,4 +1,4 @@
--- Mix Intelligence 0.1.4-dev; experimental, use only on a copy.
+-- Mix Intelligence 0.1.5-dev; experimental, use only on a copy.
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])")
 local core=dofile(dir.."core.lua")
@@ -6,7 +6,7 @@ local receiver=dofile(dir.."receiver.lua")
 local controller=dofile(dir.."controller.lua")
 local verify=dofile(dir.."verify.lua")
 local NS="MixIntelligencePrototype"
-local function msg(s) R.ShowMessageBox(s,"Mix Intelligence 0.1.4-dev",0) end
+local function msg(s) R.ShowMessageBox(s,"Mix Intelligence 0.1.5-dev",0) end
 if R.GetExtState(NS,"lock")~="" then msg("Andere Sitzung aktiv. REAPER ggf. neu starten."); return end
 if R.GetPlayState()~=0 or R.GetSetRepeat(-1)~=0 then msg("Transport stoppen und Wiederholung ausschalten."); return end
 local project=R.EnumProjects(-1,"")
@@ -42,6 +42,7 @@ local function cleanup()
 end
 R.atexit(cleanup)
 local stage="baseline"
+local run_pressed,stage_label=false,nil
 local starttime,lastpos
 local function begin()
  R.SetEditCurPos2(project,a,false,false)
@@ -50,15 +51,17 @@ local function begin()
 end
 local function must(ok,value) if not ok then error(value or "Fehler") end return value end
 local function run()
+ if R.EnumProjects(-1,"")~=project then error("Projekt gewechselt") end
+ if R.GetExtState(NS,"lock")~=tostring(token) then error("Sitzung verloren") end
  if stage=="preview" then
    local ch=gfx.getchar()
    if ch<0 or ch==27 then cleanup(); gfx.quit(); return false end
    local clicked=gfx.mouse_cap&1==1
    if clicked and not run_pressed then
-     if gfx.mouse_y>80 and gfx.mouse_y<120 then
+     if gfx.mouse_y>80 and gfx.mouse_y<120 and gfx.mouse_x>=4 and gfx.mouse_x<420 then
        if gfx.mouse_x<140 then must(c:ab(false)); stage_label="Original (nicht lautheitsangepasst)"
        elseif gfx.mouse_x<280 then must(c:ab(true)); stage_label="Korrektur (nicht lautheitsangepasst)"
-       else stop(); must(c:commit()); cleanup(); gfx.quit(); return false end
+       else R.OnStopButtonEx(project); must(c:commit()); cleanup(); gfx.quit(); return false end
      end
    end
    run_pressed=clicked
@@ -90,7 +93,7 @@ local function run()
  else
    local result=must(c:verify_finish(verify.compare))
    if not result.accepted then msg(result.report); cleanup(); return false end
-   stage="preview"; gfx.init("Mix Intelligence 0.1.4-dev",650,150)
+   stage="preview"; gfx.init("Mix Intelligence 0.1.5-dev",650,150)
  end
  return true
 end
