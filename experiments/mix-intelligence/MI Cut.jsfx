@@ -1,0 +1,26 @@
+desc:Mix Intelligence Cut (0.1.2-dev)
+slider1:250<63,8000,1>Frequency (Hz)
+slider2:0<-3,0,0.01>Gain (dB)
+slider3:1<0.7,2,0.01>Q
+@init
+z1l=z2l=z1r=z2r=0;
+oldsr=0;
+function coefficients() local(w,c,alpha,A,a0) (
+  w=2*$pi*min(slider1,srate*0.45)/srate;
+  c=cos(w); alpha=sin(w)/(2*slider3);
+  A=10^(slider2/40);
+  a0=1+alpha/A;
+  b0=(1+alpha*A)/a0; b1=-2*c/a0; b2=(1-alpha*A)/a0;
+  a1=-2*c/a0; a2=(1-alpha/A)/a0;
+  oldsr=srate;
+);
+@slider
+coefficients();
+@block
+oldsr!=srate ? coefficients();
+@sample
+// Transposed direct form II, independently for L and R.
+l=spl0; r=spl1;
+yl=b0*l+z1l; z1l=b1*l-a1*yl+z2l; z2l=b2*l-a2*yl;
+yr=b0*r+z1r; z1r=b1*r-a1*yr+z2r; z2r=b2*r-a2*yr;
+spl0=yl; spl1=yr;
