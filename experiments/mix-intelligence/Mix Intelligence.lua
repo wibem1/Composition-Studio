@@ -1,4 +1,4 @@
--- Mix Intelligence 0.2.0-test4
+-- Mix Intelligence 0.2.0-test5
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])")
 local core=dofile(dir.."core.lua")

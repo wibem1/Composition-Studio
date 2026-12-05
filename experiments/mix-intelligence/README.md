@@ -1,10 +1,10 @@
-# Mix Intelligence 0.2.0-test4
+# Mix Intelligence 0.2.0-test5
 
 Eigenständiges ReaScript für REAPER 7. Die Testversion bearbeitet EQ und Pegel ausgewählter Spuren und bietet einen lautheitsangepassten Hörvergleich. Die Verarbeitung läuft offline.
 
 ## Installieren und aktualisieren
 
-1. Im GitHub-Prerelease **Mix-Intelligence-0.2.0-test4-Installer.lua** herunterladen.
+1. Im GitHub-Prerelease **Mix-Intelligence-0.2.0-test5-Installer.lua** herunterladen.
 2. In REAPER **Actions → Show action list → New action → Load ReaScript** öffnen und den Installer auswählen. Den Installer ausführen und bestätigen.
 3. In der Aktionsliste **Mix Intelligence** starten. Bei Updates die laufende Mix-Intelligence-Sitzung schließen und den Installer der neuen Version ausführen. **Update** im Fenster verweist auf die Downloads. Ältere Effektdateien bleiben für gespeicherte Projekte verfügbar.
 

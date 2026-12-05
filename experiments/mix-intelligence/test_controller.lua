@@ -22,6 +22,8 @@ local function fixture()
   function R.EnumProjects() return R.current end
   function R.GetProjectStateChangeCount() return R.rev end
   function R.GetTrackNumSends() return 0 end
+  function R.CountTrackMediaItems() return 0 end
+  function R.TrackFX_GetNumParams() return 0 end
   function R.CountTrackEnvelopes() return 0 end
   function R.GetParentTrack() end
   function R.GetSetRepeat() return 0 end
@@ -100,7 +102,10 @@ R.bad_param=true; assert(not c:prepare()); clean()
 c,R,clean=fixture()
 R.bad_add=true; assert(not c:prepare()); clean()
 c,R,clean=fixture()
-assert(c:prepare()); R.rev=R.rev+1; assert(not c:poll(1)); clean()
+local lead
+c,R,clean,lead=fixture()
+assert(c:prepare()); R.rev=R.rev+1; assert(c:poll(1))
+lead.fx[1].enabled=false; R.rev=R.rev+1; assert(not c:poll(1)); clean()
 c,R,clean=fixture()
 assert(c:prepare()); R.current={}; assert(not c:poll(1)); clean()
 c,R,clean=fixture()

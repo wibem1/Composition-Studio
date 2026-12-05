@@ -1,5 +1,5 @@
-local M={version="0.2.0-test4", master_id="@master"}
-local JS="JS: Mix Intelligence/0.2.0-test4/"
+local M={version="0.2.0-test5", master_id="@master"}
+local JS="JS: Mix Intelligence/0.2.0-test5/"
 local GMEM="CompositionStudio_MixIntelligence_020"
 
 function M.new(R,core,receiver,project,tracks,protected,token,first,last)
@@ -52,6 +52,57 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
     R.UpdateArrange()
     return ok
   end
+  local function mix_state()
+    local state,own={},{}
+    local function append(...)
+      for i=1,select("#",...) do state[#state+1]=tostring(select(i,...)) end
+    end
+    for _,x in ipairs(self.owned) do own[x.guid]=true end
+    append(R.Master_GetPlayRate(project),R.CountTracks(project))
+    for i=-1,R.CountTracks(project)-1 do
+      local ptr=i==-1 and master.ptr or R.GetTrack(project,i)
+      append(R.GetTrackGUID(ptr))
+      for _,key in ipairs({"I_NCHAN","I_FOLDERDEPTH","I_SOLO","I_FXEN","I_AUTOMODE",
+        "B_MUTE","B_PHASE","B_MAINSEND","D_VOL","D_PAN","D_WIDTH","D_DUALPANL","D_DUALPANR","I_PANMODE"}) do
+        append(R.GetMediaTrackInfo_Value(ptr,key))
+      end
+      for _,category in ipairs({0,1}) do
+        local count=R.GetTrackNumSends(ptr,category)
+        append(count)
+        for send=0,count-1 do
+          for _,key in ipairs({"P_DESTTRACK","B_MUTE","B_PHASE","D_VOL","D_PAN","I_SENDMODE",
+            "I_SRCCHAN","I_DSTCHAN","I_MIDIFLAGS"}) do
+            append(R.GetTrackSendInfo_Value(ptr,category,send,key))
+          end
+        end
+      end
+      for index=0,R.TrackFX_GetCount(ptr)-1 do
+        local guid=R.TrackFX_GetFXGUID(ptr,index)
+        if not own[guid] then
+          append(guid,R.TrackFX_GetEnabled(ptr,index),R.TrackFX_GetOffline(ptr,index))
+          for param=0,R.TrackFX_GetNumParams(ptr,index)-1 do append((R.TrackFX_GetParam(ptr,index,param))) end
+        end
+      end
+      for index=0,R.CountTrackEnvelopes(ptr)-1 do
+        local env=R.GetTrackEnvelope(ptr,index)
+        local ok,chunk=R.GetEnvelopeStateChunk(env,"",false)
+        check(ok,"Automationszustand konnte nicht gelesen werden.")
+        append((chunk:gsub("[\r\n]VIS [^\r\n]+",""):gsub("[\r\n]LANEHEIGHT [^\r\n]+","")))
+      end
+      if i>=0 then
+        for index=0,R.CountTrackMediaItems(ptr)-1 do
+          local item=R.GetTrackMediaItem(ptr,index)
+          local pos=R.GetMediaItemInfo_Value(item,"D_POSITION")
+          if pos<last+0.3 and pos+R.GetMediaItemInfo_Value(item,"D_LENGTH")>first-0.4 then
+            local ok,chunk=R.GetItemStateChunk(item,"",false)
+            check(ok,"Item-Zustand konnte nicht gelesen werden.")
+            append((chunk:gsub("[\r\n]SEL [^\r\n]+","")))
+          end
+        end
+      end
+    end
+    return table.concat(state,"\0")
+  end
   local function check_automation(t)
     local mode=get(t,"I_AUTOMODE")
     check(mode==0 or mode==1,"Schreibenden Automationsmodus ausschalten: "..t.id)
@@ -66,7 +117,10 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
   end
   local function guard()
     check(R.EnumProjects(-1,"")==project,"Das REAPER-Projekt wurde gewechselt.")
-    check(not self.revision or R.GetProjectStateChangeCount(project)==self.revision,"Das Projekt wurde während der Sitzung geändert.")
+    if self.revision and R.GetProjectStateChangeCount(project)~=self.revision then
+      check(mix_state()==self.original,"Der Mix oder das Audiomaterial wurde während der Sitzung geändert.")
+      remember()
+    end
     check(R.GetGlobalAutomationOverride()==-1,"Globalen Automationsmodus deaktivieren.")
     check(R.GetSetRepeat(-1)==0 and R.Master_GetPlayRate(project)==1,"Wiederholung ausschalten und Abspielrate auf 1 setzen.")
     for i=0,R.CountTracks(project)-1 do
@@ -158,6 +212,7 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
       master.gain=get(master,"D_VOL")
       measured[#measured+1]=master
       guard()
+      self.original=mix_state()
       R.gmem_attach(GMEM)
       meters()
     end)
