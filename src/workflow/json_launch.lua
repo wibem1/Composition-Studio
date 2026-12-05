@@ -1,5 +1,7 @@
 local function launch_new_json(request,key,data)
- data=data or {request=request,full={},music_tracks={}}
+ data=data or {request=request}
+ -- A new JSON score must never inherit controller selection bindings.
+ data.full={};data.music_tracks={};data.workflow_guard=nil;data.is_new=true
  if composition_mode=="concept" then
   local p=concept_prompt(request)
   diag_set("composition_mode","Konzeption + Komposition")
