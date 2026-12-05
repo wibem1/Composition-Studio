@@ -1,0 +1,23 @@
+name: Mix Intelligence offline checks
+on:
+  push:
+    branches: [feat/mix-intelligence-prototype-0.1.0]
+    paths:
+      - 'experiments/mix-intelligence/**'
+      - '.github/workflows/mix-intelligence-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lua:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - name: Syntax
+        run: find experiments/mix-intelligence -name '*.lua' -print0 | xargs -0 -n1 luac5.4 -p
+      - name: Offline cases
+        run: |
+          lua5.4 experiments/mix-intelligence/test_core.lua
+          lua5.4 experiments/mix-intelligence/test_receiver.lua
+          lua5.4 experiments/mix-intelligence/test_verify.lua
