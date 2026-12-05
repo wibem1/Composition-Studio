@@ -1,20 +1,24 @@
--- Mix Intelligence 0.1.0-dev: isolated decision core, not a released REAPER action.
-local M = {version="0.1.0-dev", centers={63,125,250,500,1000,2000,4000,8000}}
+local M = {centers={63,125,250,500,1000,2000,4000,8000}}
 local function finite(x) return type(x)=="number" and x==x and x>=0 and x<math.huge end
 -- Rows are synchronized linear power measurements, post FX, with identical band definitions.
 -- Protected reference is explicit; only competing tracks may receive a cut.
 function M.plan(frames, reference, targets)
+  local protected=type(reference)=="table" and reference or {[reference]=true}
   if type(frames)~="table" or #frames<8 then return nil,"insufficient frames" end
   local result={}
   for _,id in ipairs(targets) do
-    if id~=reference then
+    if not protected[id] then
       local sums,counts={},{}
       for k=1,#M.centers do sums[k]=0; counts[k]=0 end
       for _,f in ipairs(frames) do
-        local a,c=f[reference],f[id]
-        if not a or not c then return nil,"missing synchronized measurement" end
+        local c=f[id]
+        if not c then return nil,"missing synchronized measurement" end
         for k=1,#M.centers do
-          local x,y=a[k],c[k]
+          local x,y=0,c[k]
+          for ref in pairs(protected) do
+            if not f[ref] or not finite(f[ref][k]) then return nil,"invalid reference" end
+            x=math.max(x,f[ref][k])
+          end
           if not finite(x) or not finite(y) then return nil,"invalid power" end
           -- Absolute silence floor and relative activity gate. No division at silence.
           if x>1e-8 and y>1e-8 then
@@ -31,9 +35,9 @@ function M.plan(frames, reference, targets)
           best,bestscore=k,score
         end
       end
-      -- One conservative correction per target, no gain boosts.
+      -- One band per target, plus a bounded output trim for dominant competitors.
       if best and bestscore>=0.5 then
-        result[#result+1]={id=id,hz=M.centers[best],gain_db=-math.min(3,bestscore),q=1.0}
+        result[#result+1]={id=id,hz=M.centers[best],gain_db=-math.min(3,bestscore),q=1.0, trim_db=-math.max(0, math.min(1, (bestscore-0.8)*0.55))}
       end
     end
   end

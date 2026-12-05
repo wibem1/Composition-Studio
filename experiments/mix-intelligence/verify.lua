@@ -1,32 +1,77 @@
 local M={}
-function M.compare(before,after,reference,plan)
-  if #plan==0 then return false,"Keine Korrektur erforderlich" end
-  local index=1
-  local pairs={}
+local function db(a,b) return 10*math.log((a+1e-12)/(b+1e-12),10) end
+
+-- Gated K-weighted program level, using the synchronized 100 ms windows.
+-- This is an A/B estimate, not the standardized overlapping 400 ms LUFS-I meter.
+local function loudness(values)
+  local sum,n=0,0
+  for _,v in ipairs(values) do if v>1.17e-7 then sum=sum+v; n=n+1 end end
+  if n==0 then return nil end
+  local gate=math.max(1.17e-7,sum/n*0.1)
+  sum,n=0,0
+  for _,v in ipairs(values) do if v>=gate then sum=sum+v; n=n+1 end end
+  return sum/n
+end
+
+function M.compare(before,after,protected,plan,centers,master)
+  local rows,paired={},{}
+  for _,b in ipairs(after) do rows[b.window]=b end
   for _,a in ipairs(before) do
-    while after[index] and after[index].time<a.time-0.015 do index=index+1 end
-    local b=after[index]
-    if b and math.abs(b.time-a.time)<=0.015 then pairs[#pairs+1]={a,b}; index=index+1 end
+    if rows[a.window] then paired[#paired+1]={a,rows[a.window]} end
   end
-  if #pairs<8 or #pairs<0.7*math.max(#before,#after) then return false,"Messfenster nicht vergleichbar" end
-  local function db(a,b) return 10*math.log((a+1e-12)/(b+1e-12),10) end
-  local centers={63,125,250,500,1000,2000,4000,8000}
-  for _,p in ipairs(plan) do
-    local k; for i,hz in ipairs(centers) do if hz==p.hz then k=i end end
-    if not k or p.id==reference then return false,"Ungueltige Korrektur" end
-    local a,b,ra,rb,pa,pb,n=0,0,0,0,0,0,0
-    for _,pair in ipairs(pairs) do
-      local x,y=pair[1],pair[2]
-      if x[reference][k]>1e-8 and x[p.id][k]>1e-8 then
-        a=a+x[p.id][k]; b=b+y[p.id][k]
-        ra=ra+x[reference][k]; rb=rb+y[reference][k]
-        pa=pa+x.power[p.id]; pb=pb+y.power[p.id]; n=n+1
+  if #paired<8 or #paired<0.85*math.max(#before,#after) then
+    return nil,"Zu wenige übereinstimmende Messfenster."
+  end
+
+  local original,modified={},{}
+  local peak_before,peak_after=0,0
+  for _,p in ipairs(paired) do
+    local a,b=p[1],p[2]
+    original[#original+1]=a.weighted
+    modified[#modified+1]=b.weighted
+    peak_before=math.max(peak_before,a.peaks[master])
+    peak_after=math.max(peak_after,b.peaks[master])
+  end
+  local la,lb=loudness(original),loudness(modified)
+  if not la or not lb then return nil,"Zu wenig Signal am Master." end
+  local match=db(la,lb)
+  if math.abs(match)>4 or peak_after>math.max(0.99,peak_before*1.005) then
+    return nil,"Pegelabweichung oder Spitzenpegel am Master zu hoch."
+  end
+  for id in pairs(protected) do
+    for band=0,#centers do
+      local x,y=0,0
+      for _,p in ipairs(paired) do
+        x=x+(band==0 and p[1].power[id] or p[1][id][band])
+        y=y+(band==0 and p[2].power[id] or p[2][id][band])
+      end
+      if math.max(x,y)>1e-7 and math.abs(db(y,x))>0.8 then
+        return nil,"Geschützte Spur ist zwischen den Messungen zu stark abgewichen."
       end
     end
-    if n<4 or math.abs(db(rb,ra))>0.6 or db(b,a)>-0.2 or db(pb,pa)<-3.1 or db(pb,pa)>0.6 then
-      return false,"Korrektur nicht ausreichend oder Messung instabil"
-    end
   end
-  return true,"Spektrale Absenkung nachgewiesen; musikalische Abnahme erforderlich"
+  local score=0
+  for _,cut in ipairs(plan) do
+    local k; for i,hz in ipairs(centers) do if hz==cut.hz then k=i end end
+    if not k or protected[cut.id] then return nil,"Ungültige Korrektur." end
+    local a,b,pa,pb,n=0,0,0,0,0
+    for _,p in ipairs(paired) do
+      local x,y=p[1],p[2]
+      local overlaps=false
+      for id in pairs(protected) do overlaps=overlaps or x[id][k]>1e-8 end
+      if overlaps and x[cut.id][k]>1e-8 then
+        a=a+x[cut.id][k]; b=b+y[cut.id][k]
+        pa=pa+x.power[cut.id]; pb=pb+y.power[cut.id]; n=n+1
+      end
+    end
+    local reduction=-db(b,a)
+    local loss=-db(pb,pa)
+    if n<4 or reduction<0.2 or loss>3.5 or loss< -0.5 then
+      return nil,"Zu geringe Bandabsenkung oder instabile Pegel."
+    end
+    score=score+reduction-math.max(0,loss)*0.55
+  end
+  if #plan==0 or score<=0 then return nil,"Keine geeignete Korrektur." end
+  return {score=score,match=match}
 end
 return M

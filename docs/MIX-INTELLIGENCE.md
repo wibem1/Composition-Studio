@@ -1,6 +1,6 @@
 # Mix Intelligence – Entwicklungsauftrag
 
-Status: geplant, 05.12.2026. Zielversion der bestehenden Roadmap: 1.10.0; erste isolierte Testfassung erst nach Prüfung eindeutig versionieren.
+Stand 05.12.2026: eigenständiger Testkandidat 0.2.0-test1. Installation, Bedienung und Einsatzgrenzen stehen in der [Testversions-Anleitung](../experiments/mix-intelligence/README.md). Zielversion der bestehenden Roadmap: 1.10.0.
 
 ## Ziel
 Automatische, reversible Verbesserung des Zusammenspiels echter Instrumentensignale in REAPER. Der Nutzer formuliert Klangziel, wählt geschützte Spuren und startet Optimierung; keine bloße Empfehlung. Keine Änderung der MIDI-Komposition. Synthwave mit Ultra-Lead, Pad, Bass, Drums ist der erste musikalische Abnahmefall.
@@ -21,4 +21,4 @@ Cockos JSFX und ReaEQ sind native Bausteine (https://www.reaper.fm/sdk/js/js.php
 3. Ein gebündelter Hörtest mit Synthwave: künstlich überladenes Pad gegen geschützten Ultra-Lead, Original und Korrektur lautheitsangepasst vergleichen. Verbesserung der Verständlichkeit ohne Verlust von Drive und Klangcharakter; Nutzer entscheidet. Keine objektive Garantie musikalischer Verbesserung.
 
 ## Nächster Schritt
-Isolierter Prototyp auf separatem Entwicklungsbranch, Messpfad und begrenzte Korrektur mit realen REAPER-Signalen nachweisen. Erst danach Integration in Studio, Update-/Layoutregressionen und Testveröffentlichung. Bestehende 1.6-test8-Fassung bleibt unberührt.
+Den nativen CI-Nachweis und den eigenständigen Installer prüfen. Danach den musikalischen A/B-Hörtest mit geschütztem Ultra-Lead durchführen. Eine spätere Integration in Composition Studio hat eigene Abnahmekriterien.

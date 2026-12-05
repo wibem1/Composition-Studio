@@ -1,4 +1,4 @@
-name: Mix Intelligence offline checks
+name: Mix Intelligence verification
 on:
   push:
     branches: [feat/mix-intelligence-prototype-0.1.0]
@@ -9,15 +9,94 @@ on:
 permissions:
   contents: read
 jobs:
-  lua:
-    runs-on: ubuntu-latest
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        shell: bash
+    env:
+      MI_SOURCE: experiments/mix-intelligence
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y lua5.4
-      - name: Syntax
-        run: find experiments/mix-intelligence -name '*.lua' -print0 | xargs -0 -n1 luac5.4 -p
-      - name: Offline cases
+      - run: sudo apt-get update && sudo apt-get install -y lua5.4 xvfb xauth libgtk-3-0t64 libasound2t64
+      - name: Lua syntax and offline cases
         run: |
-          lua5.4 experiments/mix-intelligence/test_core.lua
-          lua5.4 experiments/mix-intelligence/test_receiver.lua
-          lua5.4 experiments/mix-intelligence/test_verify.lua
+          find "$MI_SOURCE" -name '*.lua' -print0 | xargs -0 -n1 luac5.4 -p
+          for test in core receiver verify controller; do lua5.4 "$MI_SOURCE/test_$test.lua"; done
+      - name: Build installer
+        run: |
+          version="$(sed -n 's/^local M={version="\([^"]*\)".*/\1/p' "$MI_SOURCE/controller.lua")"
+          test -n "$version"
+          mkdir -p "$RUNNER_TEMP/mi-distribution"
+          package="$RUNNER_TEMP/mi-distribution/Mix-Intelligence-$version-Installer.lua"
+          python "$MI_SOURCE/build_package.py" "$package"
+          luac5.4 -p "$package"
+          (cd "$(dirname "$package")" && sha256sum "$(basename "$package")" > SHA256SUMS)
+          printf 'MI_PACKAGE=%s\nMI_VERSION=%s\n' "$package" "$version" >> "$GITHUB_ENV"
+      - name: Native REAPER, installation and audio regression
+        run: |
+          sandbox="$RUNNER_TEMP/mi-reaper"
+          mkdir -p "$sandbox/config"
+          curl --retry 2 -fsSL "https://www.reaper.fm/files/7.x/reaper786_linux_x86_64.tar.xz" -o "$sandbox/reaper.tar.xz"
+          printf '%s  %s\n' c2f9d8616bd1dc6175993b82451e1c6e352c6761e7ae6d72400a3f3dfb03bedb "$sandbox/reaper.tar.xz" | sha256sum -c
+          tar -xJf "$sandbox/reaper.tar.xz" -C "$sandbox"
+          printf '[reaper]\naudiocfgopen=0\n[audioconfig]\naudiodev=dummy\nmode=0\n' > "$sandbox/config/reaper.ini"
+          export MI_RESULT="$sandbox/result.txt" MI_WAV_DIR="$sandbox"
+          python - <<'PY'
+          import math, os, struct, wave
+          for name, gain in (("lead", 0.075), ("pad", 0.24)):
+              with wave.open(os.path.join(os.environ["MI_WAV_DIR"], name + ".wav"), "wb") as stream:
+                  stream.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
+                  stream.writeframes(b"".join(struct.pack("<hh", n, n) for n in (
+                      round(32767 * gain * math.sin(2 * math.pi * 250 * i / 48000))
+                      for i in range(48000 * 5))))
+          PY
+          xvfb-run -a "$sandbox/reaper_linux_x86_64/REAPER/reaper" -newinst -nosplash \
+            -cfgfile "$sandbox/config/reaper.ini" "$PWD/$MI_SOURCE/test_reaper.lua" > "$sandbox/reaper.log" 2>&1 &
+          launcher=$!
+          trap 'kill "$launcher" 2>/dev/null || true' EXIT
+          for i in {1..95}; do
+            if test -s "$MI_RESULT"; then break; fi
+            sleep 1
+          done
+          cat "$sandbox/reaper.log"
+          cat "$MI_RESULT"
+          grep -qx PASS "$MI_RESULT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mix-Intelligence-${{ env.MI_VERSION }}
+          path: ${{ runner.temp }}/mi-distribution/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Mix-Intelligence-native-log
+          path: |
+            ${{ runner.temp }}/mi-reaper/result.txt
+            ${{ runner.temp }}/mi-reaper/reaper.log
+  publish:
+    if: github.ref == 'refs/heads/feat/mix-intelligence-prototype-0.1.0'
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Mix-Intelligence-0.*
+          merge-multiple: true
+      - name: Publish verified standalone prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          package="$(find . -maxdepth 1 -name 'Mix-Intelligence-*-Installer.lua')"
+          version="$(basename "$package" | sed -E 's/^Mix-Intelligence-(.*)-Installer.lua$/\1/')"
+          test -n "$version"
+          if gh release view "mix-intelligence-$version" --json tagName > /dev/null 2>&1; then exit 0; fi
+          gh release create "mix-intelligence-$version" "$package" SHA256SUMS \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Mix Intelligence $version" --notes-file experiments/mix-intelligence/README.md

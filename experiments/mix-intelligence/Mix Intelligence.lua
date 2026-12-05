@@ -1,4 +1,4 @@
--- Mix Intelligence 0.1.5-dev; experimental, use only on a copy.
+-- Mix Intelligence 0.2.0-test1
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])")
 local core=dofile(dir.."core.lua")
@@ -6,101 +6,203 @@ local receiver=dofile(dir.."receiver.lua")
 local controller=dofile(dir.."controller.lua")
 local verify=dofile(dir.."verify.lua")
 local NS="MixIntelligencePrototype"
-local function msg(s) R.ShowMessageBox(s,"Mix Intelligence 0.1.5-dev",0) end
-if R.GetExtState(NS,"lock")~="" then msg("Andere Sitzung aktiv. REAPER ggf. neu starten."); return end
-if R.GetPlayState()~=0 or R.GetSetRepeat(-1)~=0 then msg("Transport stoppen und Wiederholung ausschalten."); return end
+local TITLE="Mix Intelligence "..controller.version
+local DOWNLOAD="https://github.com/wibem1/Composition-Studio/releases?q=mix-intelligence&expanded=true"
+
+local function message(s) R.ShowMessageBox(s,TITLE,0) end
+if R.GetExtState(NS,"lock")~="" then message("Mix Intelligence läuft bereits."); return end
 local project=R.EnumProjects(-1,"")
-local a,z=R.GetSet_LoopTimeRange2(project,false,false,0,0,false)
-if z-a<3 or z-a>60 then msg("Zeitbereich von 3 bis 60 Sekunden markieren."); return end
-local tracks={}
-for i=0,R.CountSelectedTracks(project)-1 do
-  local t=R.GetSelectedTrack(project,i); tracks[#tracks+1]={ptr=t,id=R.GetTrackGUID(t)}
-end
-if #tracks<2 or #tracks>32 then msg("2 bis 32 Spuren auswaehlen; erste ausgewaehlte Spur wird geschuetzt."); return end
-local _,name=R.GetTrackName(tracks[1].ptr)
-if R.ShowMessageBox("Geschuetzte Spur: "..name.."\nZwei automatische Wiedergabedurchlaeufe. Nur Projektkopie verwenden. Starten?","Mix Intelligence",4)~=6 then return end
 local token=math.floor(R.time_precise()*1000)%1048575+1
 R.SetExtState(NS,"lock",tostring(token),false)
-local c=controller.new(R,core,receiver,project,tracks,tracks[1].id,token)
-local cursor=R.GetCursorPositionEx(project)
-local owned_play=false
-local closed=false
+
+local c,cursor,first,last
+local phase="setup"
+local tracks,protected={},{}
+local owned_play,closed,pressed=false,false,false
+local page,per_page=1,7
+local start_time,last_position,playing_since
+local audition=true
+local function active() return R.EnumProjects(-1,"")==project end
 local function stop()
- if owned_play and R.EnumProjects(-1,"")==project then R.OnStopButtonEx(project) end
- owned_play=false
+  if owned_play and R.ValidatePtr(project,"ReaProject*") then R.OnStopButtonEx(project) end
+  owned_play=false
 end
 local function cleanup()
- if closed then return end
- closed=true
- stop()
- if c.phase~="committed" then
-   local ok=c:rollback()
-   if not ok then msg("Ruecknahme unvollstaendig: eigene MI-Effekte pruefen.") end
- end
- if R.EnumProjects(-1,"")==project then R.SetEditCurPos2(project,cursor,false,false) end
- if R.GetExtState(NS,"lock")==tostring(token) then R.DeleteExtState(NS,"lock",false) end
+  if closed then return end
+  closed=true
+  stop()
+  if c and c.phase~="committed" and not c:rollback() then
+    message("Rücknahme unvollständig. Mix-Intelligence-Effekte im Projekt prüfen.")
+  end
+  if cursor and active() then R.SetEditCurPos2(project,cursor,false,false) end
+  if R.GetExtState(NS,"lock")==tostring(token) then R.DeleteExtState(NS,"lock",false) end
+  gfx.quit()
 end
 R.atexit(cleanup)
-local stage="baseline"
-local run_pressed,stage_label=false,nil
-local starttime,lastpos
+
+local function must(ok,value)
+  if not ok then error(value or "Mix Intelligence wurde angehalten.",0) end
+  return value
+end
 local function begin()
- R.SetEditCurPos2(project,a,false,false)
- R.OnPlayButtonEx(project)
- owned_play=true; starttime=R.time_precise(); lastpos=nil
+  R.SetEditCurPos2(project,math.max(0,first-0.35),false,false)
+  R.OnPlayButtonEx(project)
+  owned_play=true
+  start_time=R.time_precise()
+  last_position,playing_since=nil,nil
 end
-local function must(ok,value) if not ok then error(value or "Fehler") end return value end
-local function run()
- if R.EnumProjects(-1,"")~=project then error("Projekt gewechselt") end
- if R.GetExtState(NS,"lock")~=tostring(token) then error("Sitzung verloren") end
- if stage=="preview" then
-   local ch=gfx.getchar()
-   if ch<0 or ch==27 then cleanup(); gfx.quit(); return false end
-   local clicked=gfx.mouse_cap&1==1
-   if clicked and not run_pressed then
-     if gfx.mouse_y>80 and gfx.mouse_y<120 and gfx.mouse_x>=4 and gfx.mouse_x<420 then
-       if gfx.mouse_x<140 then must(c:ab(false)); stage_label="Original (nicht lautheitsangepasst)"
-       elseif gfx.mouse_x<280 then must(c:ab(true)); stage_label="Korrektur (nicht lautheitsangepasst)"
-       else R.OnStopButtonEx(project); must(c:commit()); cleanup(); gfx.quit(); return false end
-     end
-   end
-   run_pressed=clicked
-   gfx.set(0.94,0.94,0.94); gfx.rect(0,0,gfx.w,gfx.h,1)
-   gfx.set(0.12,0.12,0.12); gfx.setfont(1,"Arial",18)
-   gfx.x=12; gfx.y=12; gfx.drawstr(stage_label or "Korrektur: Prototyp")
-   gfx.x=12; gfx.y=45; gfx.drawstr("REAPER-Wiedergabe manuell starten. Schliessen = Ruecknahme.")
-   for i,label in ipairs({"Original","Korrektur","Behalten"}) do
-     gfx.set(0.82,0.86,0.9); gfx.rect((i-1)*140+4,80,132,40,1)
-     gfx.set(0.1,0.1,0.1); gfx.x=(i-1)*140+14; gfx.y=90; gfx.drawstr(label)
-   end
-   gfx.update(); return true
- end
- if R.EnumProjects(-1,"")~=project then error("Projekt gewechselt") end
- local p=R.GetPlayPositionEx(project)
- if R.GetPlayState()~=1 then
-   if R.time_precise()-starttime>1 then error("Wiedergabe unterbrochen") end
-   return true
- end
- if lastpos and (p<lastpos-0.03 or p-lastpos>0.5) then error("Wiedergabeposition gesprungen") end
- lastpos=p
- if R.time_precise()-starttime>z-a+5 then error("Zeitlimit") end
- if p<z then must(c:poll()); return true end
- stop()
- if stage=="baseline" then
-   local plan=must(c:apply())
-   if #plan==0 then msg("Keine Korrektur berechnet."); cleanup(); return false end
-   must(c:verify_start()); stage="verify"; begin()
- else
-   local result=must(c:verify_finish(verify.compare))
-   if not result.accepted then msg(result.report); cleanup(); return false end
-   stage="preview"; gfx.init("Mix Intelligence 0.1.5-dev",650,150)
- end
- return true
+local function start()
+  if R.GetPlayState()~=0 or R.GetSetRepeat(-1)~=0 then
+    message("Wiedergabe stoppen und Wiederholung ausschalten."); return
+  end
+  first,last=R.GetSet_LoopTimeRange2(project,false,false,0,0,false)
+  if first<0 or last-first<3 or last-first>60 then
+    message("Einen Zeitbereich zwischen 3 und 60 Sekunden markieren."); return
+  end
+  local n=0
+  for _ in pairs(protected) do n=n+1 end
+  if n<1 or n>=#tracks or #tracks>32 then
+    message("2 bis 32 Spuren auswählen. Mindestens eine Spur schützen und eine zur Korrektur freigeben."); return
+  end
+  if R.CountSelectedTracks(project)~=#tracks then
+    message("Die Spurauswahl hat sich geändert. Mix Intelligence neu öffnen."); return
+  end
+  for i,t in ipairs(tracks) do
+    if R.GetSelectedTrack(project,i-1)~=t.ptr then
+      message("Die Spurauswahl hat sich geändert. Mix Intelligence neu öffnen."); return
+    end
+  end
+  cursor=R.GetCursorPositionEx(project)
+  c=controller.new(R,core,receiver,project,tracks,protected,token,first,last)
+  must(c:prepare())
+  phase="measure"
+  begin()
 end
+
+local function label(x,y,s,size)
+  gfx.set(0.10,0.14,0.20)
+  gfx.setfont(1,"Arial",size or 18)
+  gfx.x,gfx.y=x,y
+  gfx.drawstr(s,0,gfx.w-16,gfx.h)
+end
+local click
+local function button(x,y,w,s,action,selected)
+  local hover=gfx.mouse_x>=x and gfx.mouse_x<x+w and gfx.mouse_y>=y and gfx.mouse_y<y+36
+  if selected then gfx.set(0.68,0.83,0.99)
+  elseif hover then gfx.set(0.81,0.88,0.96)
+  else gfx.set(0.88,0.91,0.95) end
+  gfx.rect(x,y,w,36,1)
+  label(x+9,y+7,s,17)
+  if hover and click then return action end
+end
+local function update()
+  if R.CF_ShellExecute then R.CF_ShellExecute(DOWNLOAD)
+  else message("Aktuellen Installer herunterladen und als ReaScript ausführen:\n\n"..DOWNLOAD) end
+end
+local function setup()
+  label(18,53,"Welche ausgewählten Spuren sollen geschützt bleiben?")
+  local from=(page-1)*per_page+1
+  for i=from,math.min(#tracks,from+per_page-1) do
+    local t=tracks[i]
+    local selected=protected[t.id]
+    local action=button(18,84+(i-from)*39,gfx.w-38,(selected and "✓  " or "○  ")..t.name,function()
+      protected[t.id]=not selected and true or nil
+    end,selected)
+    if action then return action end
+  end
+  if #tracks<2 then label(18,90,"Mindestens zwei Spuren auswählen und das Skript neu öffnen.") end
+  if page>1 then
+    local action=button(18,362,105,"Zurück",function() page=page-1 end)
+    if action then return action end
+  end
+  if from+per_page<=#tracks then
+    local action=button(132,362,105,"Weiter",function() page=page+1 end)
+    if action then return action end
+  end
+  label(18,416,"Zeitbereich in REAPER markieren. Für den Test eine Projektkopie öffnen.",17)
+  return button(18,451,196,"Analyse starten",start)
+    or button(225,451,145,"Update",update)
+end
+local function measure()
+  local elapsed=R.time_precise()-start_time
+  local state=R.GetPlayState()
+  local position=R.GetPlayPositionEx(project)
+  local heading=c.attempt and ("Kontrollmessung "..c.attempt.." von maximal 3") or "Original wird gemessen"
+  label(18,63,heading,22)
+  label(18,109,"Der gewählte Ausschnitt wird automatisch wiederholt.")
+  local cancel=button(18,155,145,"Abbrechen",cleanup)
+  if cancel then return cancel end
+  if state~=1 then
+    if playing_since or elapsed>1.5 then error("Wiedergabe unterbrochen.",0) end
+    return
+  end
+  playing_since=true
+  if last_position and (position<last_position-0.03 or position-last_position>0.6) then
+    error("Wiedergabeposition gesprungen.",0)
+  end
+  last_position=position
+  if elapsed>last-first+5 then error("Zeitlimit bei der Messung überschritten.",0) end
+  must(c:poll(position))
+  if position<last+0.25 then return end
+  stop()
+  local next_phase=must(c:finish(verify.compare))
+  if next_phase=="measure" then begin()
+  elseif next_phase=="preview" then phase="preview"
+  else return function() message(c.reason or "Keine geeignete Korrektur berechnet."); cleanup() end end
+end
+local function preview()
+  must(c:validate())
+  if owned_play and (R.GetPlayState()~=1 or R.GetPlayPositionEx(project)>=last) then stop() end
+  label(18,58,"A/B-Vergleich mit geschätztem Lautheitsabgleich",21)
+  label(18,105,("Pegelunterschied vor Abgleich: %.1f dB"):format(math.abs(c.best.match)))
+  label(18,142,"A oder B spielt denselben Ausschnitt ab. Die Leertaste stoppt die Wiedergabe.")
+  label(18,183,"Die Übernahme speichert die Korrektur ohne Vorschau-Pegelabgleich.")
+  label(18,217,"Das Projekt wird erst beim manuellen Speichern gespeichert.")
+  local function listen(corrected)
+    if R.GetPlayState()~=0 and not owned_play then message("Wiedergabe in REAPER stoppen."); return end
+    stop()
+    must(c:ab(corrected))
+    audition=corrected
+    R.SetEditCurPos2(project,first,false,false)
+    R.OnPlayButtonEx(project)
+    owned_play=true
+  end
+  return button(18,274,153,"A · Original",function() listen(false) end,not audition)
+    or button(181,274,153,"B · Korrektur",function() listen(true) end,audition)
+    or button(18,338,153,"Übernehmen",function()
+      stop()
+      must(c:commit())
+      cleanup()
+    end)
+    or button(181,338,153,"Verwerfen",cleanup)
+end
+
+for i=0,R.CountSelectedTracks(project)-1 do
+  local ptr=R.GetSelectedTrack(project,i)
+  local _,name=R.GetTrackName(ptr)
+  tracks[#tracks+1]={ptr=ptr,id=R.GetTrackGUID(ptr),name=name}
+end
+if tracks[1] then protected[tracks[1].id]=true end
+gfx.init(TITLE,720,510)
 local function tick()
- local ok,again=xpcall(run,debug.traceback)
- if not ok then cleanup(); msg(again); return end
- if again then R.defer(tick) end
+  local ok,err=xpcall(function()
+    if not active() then error("REAPER-Projekt gewechselt.",0) end
+    if R.GetExtState(NS,"lock")~=tostring(token) then error("Mix-Intelligence-Sitzung verloren.",0) end
+    local key=gfx.getchar()
+    if key<0 or key==27 then cleanup(); return end
+    if key==32 and phase=="preview" then stop() end
+    local down=gfx.mouse_cap&1==1
+    click,pressed=down and not pressed,down
+    gfx.set(0.97,0.98,1); gfx.rect(0,0,gfx.w,gfx.h,1)
+    label(18,13,TITLE,24)
+    local action
+    if phase=="setup" then action=setup()
+    elseif phase=="measure" then action=measure()
+    else action=preview() end
+    if not closed then gfx.update() end
+    if action then action() end
+  end,debug.traceback)
+  if not ok then cleanup(); message(err:match("^[^\n]+") or err) end
+  if not closed then R.defer(tick) end
 end
-local ok,err=xpcall(function() must(c:prepare()); begin(); R.defer(tick) end,debug.traceback)
-if not ok then cleanup(); msg(err) end
+R.defer(tick)

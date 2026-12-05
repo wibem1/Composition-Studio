@@ -1,5 +1,11 @@
 # Projektstand – Composition-Studio
 
+## 05.12.2026 – Mix Intelligence 0.2.0-test1 (KANDIDAT)
+
+Eigenständiges REAPER-Paket auf `feat/mix-intelligence-prototype-0.1.0`. Projektzeitgebundene Stereo-Messfenster, Mehrfachschutz, begrenzte EQ-/Pegelvarianten, bis zu drei Kontrollmessungen, Master-Lautheitsabgleich für A/B und GUID-Rücknahme. Installierbarer Einzeldatei-Kandidat mit Update über denselben Installer. Lua-5.4-Syntax, vier Offline-Suiten und Syntax des erzeugten Installers in Speicher geprüft. Der GitHub-Workflow prüft das erzeugte Paket zusätzlich in REAPER unter Linux und veröffentlicht es ausschließlich nach erfolgreicher nativer Regression als separaten Prerelease. Windows-/macOS-Abnahme und Hörtest im Synthwave-Projekt mit Ultra stehen aus. Bestehende Composition-Studio-Laufzeit und ihr Updatekanal bleiben außerhalb dieses Tests.
+
+Nächster Schritt: nativen GitHub-Lauf auswerten, Paket verifizieren und anschließend den musikalischen A/B-Test auf Projektkopie durchführen.
+
 ## 05.12.2026 – Mix Intelligence 0.1.5-dev (OFFLINE GETESTET)
 
 GitHub Actions [47530413444](https://github.com/wibem1/Composition-Studio/actions/runs/47530413444) am Commit `de37933bbeeac3de76d0462e8eb25284d1491855` erfolgreich: Lua-Syntax und drei Offline-Suiten (core, receiver, verify). Kein Nachweis der nativen JSFX-/REAPER-Funktion, keine Controller-/Rollback-Mocktests in diesem Lauf. Startskript enthält Projekt-/Sitzungschecks und begrenzte Preview-Klickbereiche. Nutzer verlangt Veröffentlichung; Freigabeblocker: native Prüfung, sichere Controller-Tests, Installer, fehlender Lautheitsabgleich und mehrstufige Nachoptimierung. Kein Merge oder Release. Nächster Schritt: gebündelte Controller-/Installationsprüfung und sichere native Testbereitstellung; keine Freigabe aus Offline-Erfolg allein.

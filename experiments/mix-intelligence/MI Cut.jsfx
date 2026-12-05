@@ -1,7 +1,8 @@
-desc:Mix Intelligence Cut (0.1.2-dev)
+desc:Mix Intelligence Cut (0.2.0-test1)
 slider1:250<63,8000,1>Frequency (Hz)
 slider2:0<-3,0,0.01>Gain (dB)
 slider3:1<0.7,2,0.01>Q
+slider4:0<-6,0,0.01>Output trim (dB)
 @init
 z1l=z2l=z1r=z2r=0;
 oldsr=0;
@@ -12,6 +13,7 @@ function coefficients() local(w,c,alpha,A,a0) (
   a0=1+alpha/A;
   b0=(1+alpha*A)/a0; b1=-2*c/a0; b2=(1-alpha*A)/a0;
   a1=-2*c/a0; a2=(1-alpha/A)/a0;
+  gain=10^(slider4/20);
   oldsr=srate;
 );
 @slider
@@ -23,4 +25,4 @@ oldsr!=srate ? coefficients();
 l=spl0; r=spl1;
 yl=b0*l+z1l; z1l=b1*l-a1*yl+z2l; z2l=b2*l-a2*yl;
 yr=b0*r+z1r; z1r=b1*r-a1*yr+z2r; z2r=b2*r-a2*yr;
-spl0=yl; spl1=yr;
+spl0=yl*gain; spl1=yr*gain;
