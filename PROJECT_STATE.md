@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 05.12.2026 – Mix Intelligence 0.1.5-dev (OFFLINE GETESTET)
+
+GitHub Actions [47530413444](https://github.com/wibem1/Composition-Studio/actions/runs/47530413444) am Commit `de37933bbeeac3de76d0462e8eb25284d1491855` erfolgreich: Lua-Syntax und drei Offline-Suiten (core, receiver, verify). Kein Nachweis der nativen JSFX-/REAPER-Funktion, keine Controller-/Rollback-Mocktests in diesem Lauf. Startskript enthält Projekt-/Sitzungschecks und begrenzte Preview-Klickbereiche. Nutzer verlangt Veröffentlichung; Freigabeblocker: native Prüfung, sichere Controller-Tests, Installer, fehlender Lautheitsabgleich und mehrstufige Nachoptimierung. Kein Merge oder Release. Nächster Schritt: gebündelte Controller-/Installationsprüfung und sichere native Testbereitstellung; keine Freigabe aus Offline-Erfolg allein.
+
 ## 05.12.2026 – Mix Intelligence 0.1.4-dev (UNGETESTET)
 
 Standalone-Einstieg `experiments/mix-intelligence/Mix Intelligence.lua` hinzugefügt: ausgewählte Spuren, erste Spur geschützt, zwei automatische Messdurchläufe über markierten Zeitbereich, begrenzte EQ-Korrektur, zeitlich abgeglichene Kontrollmessung, Bypass-Vorschau und explizite Übernahme oder Rücknahme. Nicht lautheitsangepasst; nur ein Korrekturversuch, keine KI-API. README mit manueller Installation und Grenzen, Vergleichstest ergänzt. Code nicht ausgeführt. Nächster Schritt: automatisierte Lua- und Controller-Tests (insbesondere Projektwechsel, FX-Erzeugungsfehler, Zustandsänderungen, Rollback), JSFX- und REAPER-Hostvalidierung, danach erst Testpaket. Kein Release, kein Merge; main unverändert.
