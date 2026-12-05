@@ -10,7 +10,7 @@ local function data(scale,lead,shift,peak,weighted)
   return rows
 end
 local function compare(a,b)
-  return v.compare(a,b,{lead=true},{{id="pad",hz=250}},core.centers,"master")
+  return v.compare(a,b,{lead=true},{{id="pad",hz=250}},core,"master",{"lead","pad"})
 end
 local result=assert(compare(data(1,1),data(.8,1)))
 assert(math.abs(result.match-0.9691)<0.001)

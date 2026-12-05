@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 05.12.2026 – Mix Intelligence 0.3.0-test1 (KANDIDAT)
+
+Projektinhaber präzisiert das Ziel: ein brauchbarer Gesamtmix aller ausgewählten Spuren. Neue Optimierung bewertet wiederkehrende spektrale Überdeckung zwischen allen gewählten Spuren. Standardmäßig ist jede Spur für Korrekturen freigegeben. Die Kontrollmessung bewertet den gesamten gewählten Mix und verwirft Varianten, die messbare neue Konflikte erzeugen. Installer-Freigabe nur nach GitHub Actions mit nativer Vier-Spur-Regression. Musikalische Beurteilung anhand des Synthwave-Projekts steht aus.
+
 ## 05.12.2026 – Mix Intelligence 0.2.0-test5 (TESTVERSION VERÖFFENTLICHT)
 
 [GitHub-Prerelease](https://github.com/wibem1/Composition-Studio/releases/tag/mix-intelligence-0.2.0-test5) aus Commit `0a6ec3c1c7aa4c2013b164765faacac87abf5f14` auf `feat/mix-intelligence-prototype-0.1.0`. Eigenständiger [ReaScript-Installer](https://github.com/wibem1/Composition-Studio/releases/download/mix-intelligence-0.2.0-test5/Mix-Intelligence-0.2.0-test5-Installer.lua) mit SHA-256 `b1489fc129aae72a2c11d26c89b0e4b702c0eb01e1a3aa8aafb10440130ef4e5`. Das bestehende Composition-Studio-Paket und sein Updatekanal wurden nicht verändert.

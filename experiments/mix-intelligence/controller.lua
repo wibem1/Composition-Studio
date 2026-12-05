@@ -1,5 +1,5 @@
-local M={version="0.2.0-test5", master_id="@master"}
-local JS="JS: Mix Intelligence/0.2.0-test5/"
+local M={version="0.3.0-test1", master_id="@master"}
+local JS="JS: Mix Intelligence/0.3.0-test1/"
 local GMEM="CompositionStudio_MixIntelligence_020"
 
 function M.new(R,core,receiver,project,tracks,protected,token,first,last)
@@ -199,7 +199,6 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
       stopped()
       check(self.phase=="new" and #tracks>=2 and #tracks<=32 and token>0 and token<=1048575 and token%1==0,"Ungültige Sitzung.")
       check(first>=0 and last-first>=3 and last-first<=60,"Einen Zeitbereich von 3 bis 60 Sekunden wählen.")
-      check(next(protected)~=nil,"Mindestens eine Spur schützen.")
       local target=false
       for i,t in ipairs(tracks) do
         check(t.id~=master.id and not by_id[t.id] and valid(t),"Ungültige oder doppelte Spurauswahl.")
@@ -259,6 +258,7 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
         check(complete,"Zu wenige synchrone Messfenster im Original.")
         self.baseline=self.collector.frames
         local ids={}; for _,t in ipairs(tracks) do ids[#ids+1]=t.id end
+        self.ids=ids
         local plan,reason=core.plan(self.baseline,protected,ids)
         check(plan,reason)
         if #plan==0 then self.phase="rejected"; return "rejected" end
@@ -267,7 +267,7 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
       else
         local result,reason
         if complete then
-          result,reason=compare(self.baseline,self.collector.frames,protected,self.plan,core.centers,master.id)
+          result,reason=compare(self.baseline,self.collector.frames,protected,self.plan,core,master.id,self.ids)
         else
           reason="Zu wenige synchrone Messfenster in der Kontrollmessung."
         end

@@ -1,4 +1,4 @@
--- Mix Intelligence 0.2.0-test5
+-- Mix Intelligence 0.3.0-test1
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])")
 local core=dofile(dir.."core.lua")
@@ -63,13 +63,19 @@ local function start()
     message("Wiedergabe stoppen und Wiederholung ausschalten."); return
   end
   first,last=R.GetSet_LoopTimeRange2(project,false,false,0,0,false)
+  if last<=first then
+    local playable_end=R.GetProjectLength(project)-0.4
+    local duration=math.min(12,playable_end)
+    first=math.max(0,math.min(R.GetCursorPositionEx(project),playable_end-duration))
+    last=first+duration
+  end
   if first<0 or last-first<3 or last-first>60 then
-    message("Einen Zeitbereich zwischen 3 und 60 Sekunden markieren."); return
+    message("Einen spielbaren Zeitbereich zwischen 3 und 60 Sekunden wählen."); return
   end
   local n=0
   for _ in pairs(protected) do n=n+1 end
-  if n<1 or n>=#tracks or #tracks>32 then
-    message("2 bis 32 Spuren auswählen. Mindestens eine Spur schützen und eine zur Korrektur freigeben."); return
+  if #tracks<2 or n>=#tracks or #tracks>32 then
+    message("2 bis 32 Spuren auswählen und mindestens eine zur Korrektur freigeben."); return
   end
   if R.CountSelectedTracks(project)~=#tracks then
     message("Die Spurauswahl hat sich geändert. Mix Intelligence neu öffnen."); return
@@ -107,7 +113,7 @@ local function update()
   else message("Aktuellen Installer herunterladen und als ReaScript ausführen:\n\n"..DOWNLOAD) end
 end
 local function setup()
-  label(18,53,"Welche ausgewählten Spuren sollen geschützt bleiben?")
+  label(18,53,"Gesamtmix analysieren · Spurschutz optional")
   local from=(page-1)*per_page+1
   for i=from,math.min(#tracks,from+per_page-1) do
     local t=tracks[i]
@@ -126,8 +132,8 @@ local function setup()
     local action=button(132,362,105,"Weiter",function() page=page+1 end)
     if action then return action end
   end
-  label(18,416,"Zeitbereich in REAPER markieren. Für den Test eine Projektkopie öffnen.",17)
-  return button(18,451,196,"Analyse starten",start)
+  label(18,416,"Optional einen Zeitbereich markieren. Sonst ab Abspielcursor messen.",17)
+  return button(18,451,196,"Mix analysieren",start)
     or button(225,451,145,"Update",update)
 end
 local function measure()
@@ -195,7 +201,6 @@ for i=0,R.CountSelectedTracks(project)-1 do
   local _,name=R.GetTrackName(ptr)
   tracks[#tracks+1]={ptr=ptr,id=R.GetTrackGUID(ptr),name=name}
 end
-if tracks[1] then protected[tracks[1].id]=true end
 gfx.init(TITLE,720,510)
 local function tick()
   local ok,err=xpcall(function()

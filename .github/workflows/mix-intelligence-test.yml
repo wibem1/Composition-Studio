@@ -56,11 +56,11 @@ jobs:
           export MI_RESULT="$sandbox/result.txt" MI_WAV_DIR="$sandbox"
           python - <<'PY'
           import math, os, struct, wave
-          for name, gain in (("lead", 0.075), ("pad", 0.24)):
+          for name, gain, hz in (("lead", 0.075, 1000), ("pad", 0.24, 1000), ("kick", 0.075, 63), ("bass", 0.24, 63)):
               with wave.open(os.path.join(os.environ["MI_WAV_DIR"], name + ".wav"), "wb") as stream:
                   stream.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
                   stream.writeframes(b"".join(struct.pack("<hh", n, n) for n in (
-                      round(32767 * gain * (0.55 if i < 48000 else 1) * math.sin(2 * math.pi * 250 * i / 48000))
+                      round(32767 * gain * (0.55 if i < 48000 else 1) * math.sin(2 * math.pi * hz * i / 48000))
                       for i in range(48000 * 5))))
           PY
           xvfb-run -a "$sandbox/reaper_linux_x86_64/REAPER/reaper" -newinst -nosplash \

@@ -3,7 +3,7 @@
 Stand 05.12.2026: [eigenständige veröffentlichte Testversion 0.2.0-test5](https://github.com/wibem1/Composition-Studio/releases/tag/mix-intelligence-0.2.0-test5). Installation, Bedienung und Einsatzgrenzen stehen in der [Testversions-Anleitung](../experiments/mix-intelligence/README.md). Zielversion der bestehenden Roadmap: 1.10.0.
 
 ## Ziel
-Automatische, reversible Verbesserung des Zusammenspiels echter Instrumentensignale in REAPER. Der Nutzer formuliert Klangziel, wählt geschützte Spuren und startet Optimierung; keine bloße Empfehlung. Keine Änderung der MIDI-Komposition. Synthwave mit Ultra-Lead, Pad, Bass, Drums ist der erste musikalische Abnahmefall.
+Automatische, reversible Verbesserung des Zusammenspiels echter Instrumentensignale in REAPER. Der Nutzer wählt alle Spuren des Mixes und startet die gemeinsame Optimierung. Spurschutz bleibt optional. Keine Änderung der MIDI-Komposition. Synthwave mit Ultra-Lead, Pad, Bass, Drums ist der erste musikalische Abnahmefall.
 
 ## Erstes Funktionspaket
 - Ausgewählte tatsächlich hörbare, nicht doppelt gezählte Instrumentenspuren analysieren; Stereoenergie getrennt statt Mono-Summe. Post-FX und Fader-/Routing-Einfluss explizit unterscheiden. Sends, Folder, Mute/Solo, Automation, Mehrkanal und Fremdprojekte bei fehlender sicherer Unterstützung ausschließen und melden.
@@ -18,7 +18,7 @@ Cockos JSFX und ReaEQ sind native Bausteine (https://www.reaper.fm/sdk/js/js.php
 ## Abnahme
 1. Synthetische Fälle: überlappende und getrennte Frequenzen, zeitlich alternierende Signale, Stille, gegenphasiges Stereo, ungleiche Pegel, geschützte Spur, fehlende Messwerte; keine Korrektur bei erwünschter/unklarer Überlagerung ohne Zielvorgabe.
 2. Mocktests: Spurwechsel, Projektwechsel, veraltete Daten, Abbruch, Fehler, Undo, keine Änderung bestehender FX/MIDI. Native REAPER-Gegenprobe zwingend, keine Freigabe aus Mocktests allein.
-3. Ein gebündelter Hörtest mit Synthwave: künstlich überladenes Pad gegen geschützten Ultra-Lead, Original und Korrektur lautheitsangepasst vergleichen. Verbesserung der Verständlichkeit ohne Verlust von Drive und Klangcharakter; Nutzer entscheidet. Keine objektive Garantie musikalischer Verbesserung.
+3. Ein gebündelter Hörtest mit Synthwave: künstlich Überlagerungen von Pad und Lead sowie von Bass und Kick im Gesamtmix, Original und Korrektur lautheitsangepasst vergleichen. Verbesserung der Verständlichkeit ohne Verlust von Drive und Klangcharakter; Nutzer entscheidet. Keine objektive Garantie musikalischer Verbesserung.
 
 ## Nächster Schritt
 Nach dem [bestandenen nativen REAPER-Test](https://github.com/wibem1/Composition-Studio/actions/runs/47533349422) den musikalischen A/B-Hörtest mit geschütztem Ultra-Lead durchführen. Eine spätere Integration in Composition Studio hat eigene Abnahmekriterien.

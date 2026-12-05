@@ -13,7 +13,8 @@ local function loudness(values)
   return sum/n
 end
 
-function M.compare(before,after,protected,plan,centers,master)
+function M.compare(before,after,protected,plan,core,master,ids)
+  local centers=core.centers
   local rows,paired={},{}
   for _,b in ipairs(after) do rows[b.window]=b end
   for _,a in ipairs(before) do
@@ -50,16 +51,26 @@ function M.compare(before,after,protected,plan,centers,master)
       end
     end
   end
+  local originals,candidates={},{}
+  for i,p in ipairs(paired) do originals[i],candidates[i]=p[1],p[2] end
+  local a_conf=core.conflicts(originals,ids)
+  local b_conf=core.conflicts(candidates,ids)
+  if not a_conf or not b_conf then return nil,"Konfliktmessung unvollständig." end
   local score=0
+  for _,id in ipairs(ids) do
+    for k,a in ipairs(a_conf[id]) do
+      local b=b_conf[id][k]
+      if b-a>0.45 then return nil,"Neue spektrale Überdeckung im Mix." end
+      score=score+(a-b)
+    end
+  end
   for _,cut in ipairs(plan) do
     local k; for i,hz in ipairs(centers) do if hz==cut.hz then k=i end end
     if not k or protected[cut.id] then return nil,"Ungültige Korrektur." end
     local a,b,pa,pb,n=0,0,0,0,0
     for _,p in ipairs(paired) do
       local x,y=p[1],p[2]
-      local overlaps=false
-      for id in pairs(protected) do overlaps=overlaps or x[id][k]>1e-8 end
-      if overlaps and x[cut.id][k]>1e-8 then
+      if x[cut.id][k]>1e-8 then
         a=a+x[cut.id][k]; b=b+y[cut.id][k]
         pa=pa+x.power[cut.id]; pb=pb+y.power[cut.id]; n=n+1
       end
@@ -69,7 +80,7 @@ function M.compare(before,after,protected,plan,centers,master)
     if n<4 or reduction<0.2 or loss>3.5 or loss< -0.5 then
       return nil,"Zu geringe Bandabsenkung oder instabile Pegel."
     end
-    score=score+reduction-math.max(0,loss)*0.55
+    score=score-math.max(0,loss)*0.30
   end
   if #plan==0 or score<=0 then return nil,"Keine geeignete Korrektur." end
   return {score=score,match=match}

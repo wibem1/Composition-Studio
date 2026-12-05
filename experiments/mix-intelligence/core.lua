@@ -1,43 +1,67 @@
-local M = {centers={63,125,250,500,1000,2000,4000,8000}}
+local M={centers={63,125,250,500,1000,2000,4000,8000}}
+local floor=1e-8
 local function finite(x) return type(x)=="number" and x==x and x>=0 and x<math.huge end
--- Rows are synchronized linear power measurements, post FX, with identical band definitions.
--- Protected reference is explicit; only competing tracks may receive a cut.
-function M.plan(frames, reference, targets)
-  local protected=type(reference)=="table" and reference or {[reference]=true}
-  if type(frames)~="table" or #frames<8 then return nil,"insufficient frames" end
-  local result={}
-  for _,id in ipairs(targets) do
-    if not protected[id] then
-      local sums,counts={},{}
-      for k=1,#M.centers do sums[k]=0; counts[k]=0 end
-      for _,f in ipairs(frames) do
-        local c=f[id]
-        if not c then return nil,"missing synchronized measurement" end
-        for k=1,#M.centers do
-          local x,y=0,c[k]
-          for ref in pairs(protected) do
-            if not f[ref] or not finite(f[ref][k]) then return nil,"invalid reference" end
-            x=math.max(x,f[ref][k])
-          end
-          if not finite(x) or not finite(y) then return nil,"invalid power" end
-          -- Absolute silence floor and relative activity gate. No division at silence.
-          if x>1e-8 and y>1e-8 then
-            counts[k]=counts[k]+1
-            local ratio=10*math.log(y/x,10)
-            if ratio>=-3 then sums[k]=sums[k]+math.min(3,math.max(0,(ratio+3)/4)) end
-          end
-        end
-      end
-      local best,bestscore=nil,0
+
+-- For each track and band, measure excess over another track whose signal
+-- has substantial energy in that band. Each window contributes at most once.
+function M.conflicts(frames,ids)
+  if type(frames)~="table" or #frames<8 then return nil,"Zu wenige Messfenster." end
+  local sums,counts,scores={},{},{}
+  for _,id in ipairs(ids) do sums[id]={}; counts[id]={}; scores[id]={} end
+  for _,frame in ipairs(frames) do
+    local peaks={}
+    for _,id in ipairs(ids) do
+      if not frame[id] then return nil,"Messspur fehlt." end
+      local peak=0
       for k=1,#M.centers do
-        local score=sums[k]/#frames
-        if counts[k]>=math.max(4,math.ceil(#frames*0.25)) and score>bestscore then
-          best,bestscore=k,score
+        local x=frame[id][k]
+        if not finite(x) then return nil,"Ungültige Audioenergie." end
+        peak=math.max(peak,x)
+      end
+      peaks[id]=peak
+    end
+    for _,id in ipairs(ids) do
+      for k=1,#M.centers do
+        local x=frame[id][k]
+        local excess=0
+        if x>floor and x>=peaks[id]*0.12 then
+          for _,other in ipairs(ids) do
+            local y=frame[other][k]
+            if other~=id and y>floor and y>=peaks[other]*0.40 and x>y*2 then
+              excess=math.max(excess,math.min(12,10*math.log(x/y,10))-3)
+            end
+          end
+        end
+        if excess>0 then
+          sums[id][k]=(sums[id][k] or 0)+excess
+          counts[id][k]=(counts[id][k] or 0)+1
         end
       end
-      -- One band per target, plus a bounded output trim for dominant competitors.
-      if best and bestscore>=0.5 then
-        result[#result+1]={id=id,hz=M.centers[best],gain_db=-math.min(3,bestscore),q=1.0, trim_db=-math.max(0, math.min(1, (bestscore-0.8)*0.55))}
+    end
+  end
+  for _,id in ipairs(ids) do
+    for k=1,#M.centers do
+      local recurrent=(counts[id][k] or 0)>=math.max(4,math.ceil(#frames*0.15))
+      scores[id][k]=recurrent and sums[id][k]/#frames or 0
+    end
+  end
+  return scores
+end
+
+function M.plan(frames,protected,ids)
+  local scores,err=M.conflicts(frames,ids)
+  if not scores then return nil,err end
+  local result={}
+  for _,id in ipairs(ids) do
+    if not protected[id] then
+      local best,best_score=nil,0
+      for k,score in ipairs(scores[id]) do
+        if score>best_score then best,best_score=k,score end
+      end
+      if best_score>=0.65 then
+        local trim=-math.min(1,math.max(0,(best_score-2)*0.20))
+        result[#result+1]={id=id,hz=M.centers[best],
+          gain_db=-math.min(3,0.65+best_score*0.28),q=1,trim_db=trim}
       end
     end
   end

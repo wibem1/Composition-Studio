@@ -29,7 +29,7 @@ local function assert_original_fx(track,guid)
 end
 local baseline_guid
 local function instantiate(token)
-  return controller.new(R,core,receiver,project,tracks,{[tracks[1].id]=true},token,0.3,3.3)
+  return controller.new(R,core,receiver,project,tracks,trial==2 and {[tracks[1].id]=true} or {},token,0.3,3.3)
 end
 
 local function play()
@@ -73,7 +73,11 @@ local function tick()
     local phase=expect(c:finish(verify.compare))
     if phase=="measure" then resume(); R.defer(tick); return end
     assert(phase=="preview",c.reason)
-    assert(#c.baseline>=26 and c.best.plan[1].id==tracks[2].id and c.best.match>0)
+    assert(#c.baseline>=26 and c.best.match>0)
+    local targets={}
+    for _,cut in ipairs(c.best.plan) do targets[cut.id]=cut end
+    assert(targets[tracks[2].id] and targets[tracks[4].id],"expected independent pad and bass corrections")
+    assert(not targets[tracks[1].id] and not targets[tracks[3].id],"unexpected corrections")
     local quiet,loud
     for _,frame in ipairs(c.baseline) do
       if frame.window==8 then quiet=frame elseif frame.window==12 then loud=frame end
@@ -91,16 +95,16 @@ local function tick()
     assert(R.TrackFX_GetEnabled(tracks[2].ptr,0))
     if trial==1 then
       assert(c:rollback())
-      assert(R.TrackFX_GetCount(tracks[2].ptr)==0 and R.TrackFX_GetCount(master)==0)
+      assert(R.TrackFX_GetCount(tracks[2].ptr)==0 and R.TrackFX_GetCount(tracks[4].ptr)==0 and R.TrackFX_GetCount(master)==0)
       trial=2; c=instantiate(538); expect(c:prepare()); resume(); R.defer(tick); return
     end
     expect(c:commit())
-    assert(R.TrackFX_GetCount(tracks[2].ptr)==1 and R.TrackFX_GetCount(master)==0)
+    assert(R.TrackFX_GetCount(tracks[2].ptr)==1 and R.TrackFX_GetCount(tracks[4].ptr)==1 and R.TrackFX_GetCount(master)==0)
     assert(R.Undo_CanUndo2(project):find("Mix Intelligence",1,true))
     R.Undo_DoUndo2(project)
-    assert(R.TrackFX_GetCount(tracks[2].ptr)==0)
+    assert(R.TrackFX_GetCount(tracks[2].ptr)==0 and R.TrackFX_GetCount(tracks[4].ptr)==0)
     assert_original_fx(tracks[1].ptr,baseline_guid)
-    write(("PASS\nREAPER %s; %d baseline windows; %d candidate passes; %.2f dB A/B trim")
+    write(("PASS\nREAPER %s; %d baseline windows; pad and bass independently corrected; %d candidate passes; %.2f dB A/B trim")
       :format(R.GetAppVersion(),#c.baseline,c.attempt,c.best.match))
   end,debug.traceback)
   if not ok then fail(err) end
@@ -124,7 +128,7 @@ local ok,err=xpcall(function()
   R.Audio_Init()
   master=R.GetMasterTrack(project)
   tracks={}
-  for i,name in ipairs({"lead","pad"}) do
+  for i,name in ipairs({"lead","pad","kick","bass"}) do
     R.InsertTrackAtIndex(i-1,true)
     local ptr=R.GetTrack(project,i-1)
     R.GetSetMediaTrackInfo_String(ptr,"P_NAME",name,true)
