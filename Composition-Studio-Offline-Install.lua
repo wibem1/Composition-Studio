@@ -1555,66 +1555,7 @@ local function set_lily_exe()
  local old=reaper.GetExtState(EXT_SECTION,LILYPOND_PATH_KEY) or ""
  local ok,p=reaper.GetUserInputs("LilyPond",1,"Pfad zu lilypond.exe:",old)
  if not ok then return end
- p=trim(p):gsub('^"',''):gsub('"]====]
-local function complete_update(status,fresh)
- local rv=fresh and fresh:match("%-%- @version%s+([%w%.%-]+)") or nil
- if status~="200" or not fresh or #fresh<1000 then
-  update_status="Update fehlgeschlagen (HTTP "..tostring(status)..")."
-  busy=false
-  return
- end
- if not rv or not fresh:find('local SCRIPT_NAME="Composition Studio"',1,true) then
-  update_status="Update abgebrochen: heruntergeladene Datei ist ungültig."
-  busy=false
-  return
- end
- if rv==VERSION then
-  update_status="Bereits aktuell: "..VERSION
-  busy=false
-  return
- end
- if not version_is_newer(rv,VERSION) then
-  update_status="Kein neueres Update verfügbar. Lokal: "..VERSION..", GitHub: "..rv
-  busy=false
-  return
- end
-
- local compiled,syntax_error=load(fresh,"@Composition Studio update","t")
- if not compiled then
-  update_status="Update abgebrochen: Lua-Syntaxfehler: "..tostring(syntax_error)
-  busy=false
-  return
- end
-
- local previous=read_file(SCRIPT_PATH)
- local staged=SCRIPT_PATH..".pending"
- if not previous or not write_file(SCRIPT_PATH..".backup",previous) or not write_file(staged,fresh) or read_file(staged)~=fresh then
-  os.remove(staged); update_status="Update konnte nicht sicher vorbereitet werden."; busy=false; return
- end
- -- Windows cannot rename over an existing file; retain the original until staging passes.
- local rollback=SCRIPT_PATH..".rollback"
- os.remove(rollback)
- local moved=os.rename(SCRIPT_PATH,rollback)
- local installed=moved and os.rename(staged,SCRIPT_PATH)
- if not installed then
-  if moved then os.rename(rollback,SCRIPT_PATH) end
-  os.remove(staged); update_status="Update fehlgeschlagen; Rückfallkopie: "..SCRIPT_PATH..".backup"; busy=false; return
- end
- os.remove(rollback)
- update_status="Version "..rv.." wurde installiert. Bitte Composition Studio erneut öffnen."
- busy=false
- reaper.SetExtState(EXT_SECTION,WINDOW_STATE_KEY,"0",true)
-end
-
-local previous=SCRIPT_PATH~="" and read_file(SCRIPT_PATH) or nil
-if not previous or not previous:find('local SCRIPT_NAME="Composition Studio"',1,true) then
- message("Die registrierte Studio-Datei wurde nicht gefunden. Bitte Composition Studio einmal starten und wieder schließen.");return
-end
-VERSION=previous:match("%-%- @version%s+([%w%.%-]+)") or "0.0.0"
-local ok,err=pcall(complete_update,"200",fresh)
-if not ok then message("Installation abgebrochen: "..tostring(err));return end
-message(update_status)
-,'')
+ p=trim(p):gsub('^"',''):gsub('"$','')
  if not reaper.file_exists(p) then update_status="LilyPond nicht gefunden: "..p; return end
  reaper.SetExtState(EXT_SECTION,LILYPOND_PATH_KEY,p,true)
  update_status="LilyPond-Pfad gespeichert."
