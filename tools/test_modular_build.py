@@ -27,6 +27,12 @@ for unit in manifest['units']:
 for unit in manifest['units']:
     if unit['id'] in ('music/model', 'music/memory', 'workflow/music_workspace', 'music/whole_track', 'workflow/whole_track', 'diagnostics/partial_response', 'ai/local_components'):
         legacy_runtime = legacy_runtime.replace(inline(unit), '', 1)
+# Restore only the deliberately changed new-score launcher for the historical
+# byte-for-byte comparison. Apply behavior is covered in test_proposal_guard.
+launcher = next(unit for unit in manifest['units'] if unit['id'] == 'workflow/json_launch')
+previous_launcher = subprocess.check_output(['git', 'show', '2210c67b0e39a230f6e7be8de7601d91cce4e516:' + launcher['path']], cwd=ROOT, text=True)
+assert legacy_runtime.count(inline(launcher)) == 1
+legacy_runtime = legacy_runtime.replace(inline(launcher), previous_launcher, 1)
 # Normalize only the explicitly reviewed stale-response change; updater tests
 # exercise the new behavior independently, while all other bytes remain guarded.
 new_retry = ''' local remote_version=fresh and fresh:match("%-%- @version%s+([%w%.%-]+)") or nil

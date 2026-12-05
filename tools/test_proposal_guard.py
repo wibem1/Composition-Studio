@@ -16,7 +16,7 @@ def setup(folder):
     code=r'''
 local EXT_SECTION="guard-test";local TITLE_KEY="title";local provider="test";local model="test"
 local busy=false;local update_status="";local work_title="";local input="";local last_made={};local swam_last_made={}
-local messages={};local diagnostics={};local saved={};local writes=0;local deleted=false;local tempo=120;local track_name="Source";local marker=false
+local messages={};local diagnostics={};local saved={};local writes=0;local applied_text;local deleted=false;local tempo=120;local track_name="Source";local marker=false
 local chunk="<ITEM\nPOSITION 1\nLENGTH 144\nSEL 1\nMUTE 0\n<SOURCE MIDI\nHASDATA 1 960 QN\nE 0 90 3c 50\nSEL 1\n>\n>\n"
 local reaper={GetResourcePath=function()return ROOT end,RecursiveCreateDirectory=function(p)MKDIR(p)end,
  GetProjExtState=function(_,_,k)return 1,saved[k] or ""end,SetProjExtState=function(_,_,k,v)saved[k]=v;return 1 end,
@@ -26,19 +26,19 @@ local reaper={GetResourcePath=function()return ROOT end,RecursiveCreateDirectory
  GetItemStateChunk=function()return true,chunk end,Master_GetTempo=function()return tempo end,
  CountTempoTimeSigMarkers=function()return marker and 1 or 0 end,GetTempoTimeSigMarker=function()return true,0,0,0,120,3,4,false end,
  CountMediaItems=function()return deleted and 0 or 1 end,GetMediaItem=function()return 1 end,
- GetActiveTake=function()return 1 end,GetMediaItem_Track=function()return 1 end}
+ GetActiveTake=function()return 1 end,GetMediaItem_Track=function()return 1 end,ShowMessageBox=function()return MAP_CHOICE or 7 end}
 local function add(_,s)messages[#messages+1]=s end
 local function diag_set(k,v)diagnostics[k]=v end
 local function item_guid()return "item1"end
 local function track_guid()return "track1"end
 local function read_file(p)local f=io.open(p,"rb");if not f then return nil end;local s=f:read("*a");f:close();return s end
 local function write_file(p,s)local f=io.open(p,"wb");if not f then return false end;f:write(s);f:close();return true end
-local function apply_composition()if CANCEL_APPLY then return nil,"Einfügen abgebrochen; der Vorschlag bleibt erhalten.","cancelled" end;writes=writes+1;return {1}end
+local function apply_composition(text)applied_text=text;if CANCEL_APPLY then return nil,"Einfügen abgebrochen; der Vorschlag bleibt erhalten.","cancelled" end;writes=writes+1;return {1}end
 local function initialize_halion_project()end
 local function launch()error("Recovery must never call a provider")end
 local function get_key()error("Recovery must not request an API key")end
 '''
-    for name in ['shared/workflow','core/text','music/json_codec','music/model','workflow/proposals','workflow/apply_review']:
+    for name in ['shared/workflow','core/text','music/json_codec','music/json_score','music/model','workflow/proposals','workflow/apply_review']:
         code+=unit(name)
     code+=old_guard
     code+=r'''
@@ -47,6 +47,11 @@ return {a=workflow_adapter,diagnostics=diagnostics,messages=messages,
   local wire="CS2|1\nT|v|revised|item1|Synth|80|0\nP|p|4|0,1,60,90\nR|v|p|1|36\nEND"
   workflow_adapter.offer("composition",wire,{request="Techno cover",full={{guid="item1"}},workflow_guard=workflow_adapter.legacy_guard()})
  end,
+ offer_new=function(bound)
+  local wire='{"title":"Neon Pulse","bpm":120,"timeSignature":[4,4],"tracks":[{"name":"Synth","notes":[[0,1,60,90]]}]}'
+  workflow_adapter.offer("engine_json",wire,{request="Neon Pulse",full=bound and {{guid="item1"}} or {},music_tracks={},workflow_guard=workflow_adapter.legacy_guard()})
+ end,
+ applied_text=function()return applied_text end,
  select=function(value)chunk=chunk:gsub("\nSEL [01]\n","\nSEL "..value.."\n",1)end,
  change=function(what)
   if what=="position" then chunk=chunk:gsub("POSITION 1","POSITION 2")
@@ -103,6 +108,28 @@ for mutation in ['position','length','pitch','velocity','nested_selection','mute
         assert api.a.pending.state=='ready' # result retained, not silently discarded
         assert '3d 50' not in api.diagnostics.apply_guard_difference
         assert 'Renamed' not in api.diagnostics.apply_guard_difference
+# Old independent JSON proposals remain usable after project changes and reload.
+for mutation in ['position','pitch','tempo','marker','name','delete']:
+    with TemporaryDirectory() as folder:
+        lua,api=setup(folder);api.offer_new(False);api.change(mutation)
+        api.a.load();api.a.apply()
+        assert api.writes()==1,mutation
+        assert api.diagnostics.apply_guard_status=='INDEPENDENT_NEW'
+        api.a.pending=api.a.records[1];api.a.apply()
+        assert api.writes()==1
+# Existing project map: keep, replace only by consent, or cancel and retry.
+for choice in [6,7,2]:
+    with TemporaryDirectory() as folder:
+        lua,api=setup(folder);api.offer_new(False);api.change('pitch')
+        lua.globals().MAP_CHOICE=choice;api.a.apply()
+        if choice==2:
+            assert api.writes()==0 and api.a.pending.state=='ready'
+            lua.globals().MAP_CHOICE=7;api.a.load();api.a.apply()
+        assert api.writes()==1
+        assert ('CSMETA|' in api.applied_text()) == (choice==6)
+with TemporaryDirectory() as folder:
+    lua,api=setup(folder);api.offer_new(True);api.change('pitch');api.a.apply()
+    assert api.writes()==0 and api.diagnostics.apply_guard_status=='SOURCE_CHANGED'
 # Only the exact native top-level SEL 0/1 is ignored; nested or unknown data stays protected.
 with TemporaryDirectory() as folder:
     lua,api=setup(folder)
