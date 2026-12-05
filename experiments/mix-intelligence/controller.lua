@@ -1,5 +1,5 @@
 -- Experimental controller. Start with transport stopped and a project copy.
-local M={version="0.1.3-dev"}
+local M={version="0.1.4-dev"}
 function M.new(R,core,receiver,project,tracks,reference,token)
   local self={owned={},tracks=tracks,phase="new",project=project}
   local function check(ok,msg) if not ok then error(msg,2) end end
@@ -88,11 +88,12 @@ function M.new(R,core,receiver,project,tracks,reference,token)
   end
   function self:poll()
     return safe(function()
-      check(self.phase=="prepared","not prepared")
+      check(self.phase=="prepared" or self.phase=="verifying","not measuring")
       guard()
       for _,x in ipairs(self.owned) do
         local idx=locate(x.track,x.guid)
-        check(idx~=nil and idx==R.TrackFX_GetCount(x.track.ptr)-1 and R.TrackFX_GetEnabled(x.track.ptr,idx) and not R.TrackFX_GetOffline(x.track.ptr,idx),"meter moved, missing or disabled")
+        check(idx~=nil and R.TrackFX_GetEnabled(x.track.ptr,idx) and not R.TrackFX_GetOffline(x.track.ptr,idx),"own FX missing or disabled")
+        if x.kind=="meter" then check(idx==R.TrackFX_GetCount(x.track.ptr)-1,"meter moved") end
       end
       if R.GetPlayState()==1 then return self.collector:poll() end
       return false
@@ -112,11 +113,59 @@ function M.new(R,core,receiver,project,tracks,reference,token)
           if t.id==p.id then add(t,"JS: Mix Intelligence/MI Cut.jsfx","cut",{p.hz,p.gain_db,p.q}) end
         end
       end
+      self.baseline=self.collector.frames; self.plan=plan
       self.phase="candidate"; R.UpdateArrange()
       return plan
     end)
   end
-  -- Candidate is deliberately not committed here: verification/A-B layer must decide.
+  function self:verify_start()
+    return safe(function()
+      check(self.phase=="candidate" and R.GetPlayState()==0,"stop before verification")
+      guard()
+      for _,t in ipairs(tracks) do
+        R.gmem_write(t.slot*32,0)
+        add(t,"JS: Mix Intelligence/MI Meter.jsfx","meter",{token,t.slot})
+      end
+      self.collector=receiver.new(R.gmem_read,token,tracks)
+      self.phase="verifying"
+    end)
+  end
+  function self:verify_finish(compare)
+    return safe(function()
+      check(self.phase=="verifying" and R.GetPlayState()==0,"stop before comparison")
+      guard()
+      local accepted,report=compare(self.baseline,self.collector.frames,reference,self.plan)
+      check(remove("meter"),"meter cleanup failed")
+      if not accepted then
+        check(remove("cut"),"correction cleanup failed")
+        self.phase="rejected"
+      else self.phase="preview" end
+      return {accepted=accepted,report=report}
+    end)
+  end
+  function self:ab(enabled)
+    return safe(function()
+      check(self.phase=="preview","no verified candidate")
+      guard()
+      for _,x in ipairs(self.owned) do
+        local idx=locate(x.track,x.guid); check(idx~=nil,"candidate missing")
+        R.TrackFX_SetEnabled(x.track.ptr,idx,enabled)
+        check(R.TrackFX_GetEnabled(x.track.ptr,idx)==enabled,"bypass failed")
+      end
+    end)
+  end
+  function self:commit()
+    return safe(function()
+      check(self.phase=="preview" and R.GetPlayState()==0,"stop before accepting")
+      guard()
+      for _,x in ipairs(self.owned) do
+        local idx=locate(x.track,x.guid); check(idx~=nil,"candidate missing")
+        R.TrackFX_SetEnabled(x.track.ptr,idx,true)
+        check(R.TrackFX_GetEnabled(x.track.ptr,idx),"enable failed")
+      end
+      self.phase="committed"
+    end)
+  end
   return self
 end
 return M
