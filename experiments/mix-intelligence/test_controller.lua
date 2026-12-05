@@ -29,7 +29,7 @@ local function fixture()
   function R.GetGlobalAutomationOverride() return -1 end
   function R.GetPlayState() return R.playing or 0 end
   function R.GetMediaTrackInfo_Value(_,name)
-    return ({I_NCHAN=2,B_MAINSEND=1,D_WIDTH=1,B_FXEN=1,D_VOL=1})[name] or 0
+    return ({I_NCHAN=2,B_MAINSEND=1,D_WIDTH=1,I_FXEN=1,D_VOL=1})[name] or 0
   end
   function R.TrackFX_GetCount(t) return #t.fx end
   function R.TrackFX_AddByName(t,name)

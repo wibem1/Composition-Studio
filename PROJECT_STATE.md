@@ -1,10 +1,12 @@
 # Projektstand – Composition-Studio
 
-## 05.12.2026 – Mix Intelligence 0.2.0-test1 (KANDIDAT)
+## 05.12.2026 – Mix Intelligence 0.2.0-test2 (KANDIDAT)
 
 Eigenständiges REAPER-Paket auf `feat/mix-intelligence-prototype-0.1.0`. Projektzeitgebundene Stereo-Messfenster, Mehrfachschutz, begrenzte EQ-/Pegelvarianten, bis zu drei Kontrollmessungen, Master-Lautheitsabgleich für A/B und GUID-Rücknahme. Installierbarer Einzeldatei-Kandidat mit Update über denselben Installer. Lua-5.4-Syntax, vier Offline-Suiten und Syntax des erzeugten Installers in Speicher geprüft. Der GitHub-Workflow prüft das erzeugte Paket zusätzlich in REAPER unter Linux und veröffentlicht es ausschließlich nach erfolgreicher nativer Regression als separaten Prerelease. Windows-/macOS-Abnahme und Hörtest im Synthwave-Projekt mit Ultra stehen aus. Bestehende Composition-Studio-Laufzeit und ihr Updatekanal bleiben außerhalb dieses Tests.
 
-Nächster Schritt: nativen GitHub-Lauf auswerten, Paket verifizieren und anschließend den musikalischen A/B-Test auf Projektkopie durchführen.
+Der native Erstlauf [47532686623](https://github.com/wibem1/Composition-Studio/actions/runs/47532686623) startete REAPER und installierte das Paket. Der Transporttest stoppte am falsch bezeichneten REAPER-FX-Statusfeld. Test2 verwendet das dokumentierte `I_FXEN`.
+
+Nächster Schritt: den erneuten nativen GitHub-Lauf auswerten, Paket verifizieren und anschließend den musikalischen A/B-Test auf Projektkopie durchführen.
 
 ## 05.12.2026 – Mix Intelligence 0.1.5-dev (OFFLINE GETESTET)
 

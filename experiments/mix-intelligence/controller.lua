@@ -1,5 +1,5 @@
-local M={version="0.2.0-test1", master_id="@master"}
-local JS="JS: Mix Intelligence/0.2.0-test1/"
+local M={version="0.2.0-test2", master_id="@master"}
+local JS="JS: Mix Intelligence/0.2.0-test2/"
 local GMEM="CompositionStudio_MixIntelligence_020"
 
 function M.new(R,core,receiver,project,tracks,protected,token,first,last)
@@ -67,7 +67,7 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
       check(get(t,"I_NCHAN")==2 and get(t,"B_MUTE")==0,"Messspuren und Master müssen aktiv und stereo sein.")
       check(R.CountTrackEnvelopes(t.ptr)==0 and get(t,"I_AUTOMODE")==0,"Automation auf Messspuren oder Master wird nicht unterstützt.")
       check(get(t,"B_PHASE")==0 and get(t,"D_PAN")==0 and get(t,"D_WIDTH")==1,"Panorama, Phase und Stereobreite müssen neutral sein.")
-      check(get(t,"B_FXEN")==1 and get(t,"D_VOL")==t.gain,"FX-Status oder Spurpegel wurden geändert.")
+      check(get(t,"I_FXEN")~=0 and get(t,"D_VOL")==t.gain,"FX-Kette umgangen oder Spurpegel geändert: "..t.id)
       if t~=master then
         check(get(t,"B_MAINSEND")==1 and get(t,"I_FOLDERDEPTH")==0 and not R.GetParentTrack(t.ptr),"Messspuren müssen direkt zum Master führen.")
         check(R.GetTrackNumSends(t.ptr,0)==0 and R.GetTrackNumSends(t.ptr,-1)==0,"Sends und Returns an Messspuren werden nicht unterstützt.")
