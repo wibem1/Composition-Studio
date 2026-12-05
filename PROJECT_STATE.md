@@ -6,7 +6,7 @@ Eigenständiges REAPER-Paket auf `feat/mix-intelligence-prototype-0.1.0`. Projek
 
 Der native Erstlauf [47532686623](https://github.com/wibem1/Composition-Studio/actions/runs/47532686623) startete REAPER und installierte das Paket. Der Transporttest stoppte am falsch bezeichneten REAPER-FX-Statusfeld. Test2 verwendete das dokumentierte `I_FXEN`, erreichte den Automationsschutz und stoppte am pauschalen Ausschluss von Master-Hüllkurven ([47532763190](https://github.com/wibem1/Composition-Studio/actions/runs/47532763190)). Test3 behandelt REAPERs Tempo-Hüllkurve und inaktive Hüllkurven explizit und prüft die Messfenster mit einem definierten Pegelsprung.
 
-Test3 erreichte die Wiedergabe; beim Neustart blieb der REAPER-Transport stehen ([47532910275](https://github.com/wibem1/Composition-Studio/actions/runs/47532910275)). Test4 wartet zwischen Transportstopp und Neustart auf den Host und protokolliert den betroffenen Durchlauf.
+Test3 lud die Mess-Effekte, die native Wiedergabe blieb aus ([47532910275](https://github.com/wibem1/Composition-Studio/actions/runs/47532910275)). Test4 wartet zwischen Transportstopp und Neustart auf den Host. Die zusätzliche Diagnose belegte, dass der Linux-Test bereits beim ersten Start bei Position 0 stehen blieb ([47533100218](https://github.com/wibem1/Composition-Studio/actions/runs/47533100218)). Der Test verwendet daher einen separat geprüften JACK-Dummyserver und protokolliert die REAPER-Audioinitialisierung.
 
 Nächster Schritt: den erneuten nativen GitHub-Lauf auswerten, Paket verifizieren und anschließend den musikalischen A/B-Test auf Projektkopie durchführen.
 

@@ -33,6 +33,9 @@ local function instantiate(token)
 end
 
 local function play()
+  assert(R.GetProjectLength(project)>3.6,"fixture items missing or too short")
+  local audio_ok,rate=R.GetAudioDeviceInfo("SRATE")
+  assert(audio_ok and tonumber(rate) and tonumber(rate)>0,"REAPER audio device is not initialized: "..tostring(rate))
   R.SetEditCurPos2(project,0,false,false)
   R.OnPlayButtonEx(project)
   return R.time_precise()
@@ -118,6 +121,7 @@ local ok,err=xpcall(function()
   assert(loadfile(launcher))
   assert(R.AddRemoveReaScript(true,0,launcher,true)>0,"installed action missing")
 
+  R.Audio_Init()
   master=R.GetMasterTrack(project)
   tracks={}
   for i,name in ipairs({"lead","pad"}) do
