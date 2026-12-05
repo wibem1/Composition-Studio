@@ -1,5 +1,5 @@
-local M={version="0.2.0-test2", master_id="@master"}
-local JS="JS: Mix Intelligence/0.2.0-test2/"
+local M={version="0.2.0-test3", master_id="@master"}
+local JS="JS: Mix Intelligence/0.2.0-test3/"
 local GMEM="CompositionStudio_MixIntelligence_020"
 
 function M.new(R,core,receiver,project,tracks,protected,token,first,last)
@@ -52,6 +52,18 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
     R.UpdateArrange()
     return ok
   end
+  local function check_automation(t)
+    local mode=get(t,"I_AUTOMODE")
+    check(mode==0 or mode==1,"Schreibenden Automationsmodus ausschalten: "..t.id)
+    for i=0,R.CountTrackEnvelopes(t.ptr)-1 do
+      local env=R.GetTrackEnvelope(t.ptr,i)
+      local ok,chunk=R.GetEnvelopeStateChunk(env,"",false)
+      local header=ok and chunk:match("^<([^%s]+)")
+      local inactive=ok and chunk:match("[\r\n]ACT%s+0[%s\r\n]")
+      check(header and (inactive or (t==master and header=="TEMPOENVEX")),
+        "Aktive Automation wird nicht unterstützt: "..t.id.." ("..tostring(header)..").")
+    end
+  end
   local function guard()
     check(R.EnumProjects(-1,"")==project,"Das REAPER-Projekt wurde gewechselt.")
     check(not self.revision or R.GetProjectStateChangeCount(project)==self.revision,"Das Projekt wurde während der Sitzung geändert.")
@@ -65,7 +77,7 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
     for _,t in ipairs(measured) do
       check(valid(t),"Eine Messspur wurde verändert.")
       check(get(t,"I_NCHAN")==2 and get(t,"B_MUTE")==0,"Messspuren und Master müssen aktiv und stereo sein.")
-      check(R.CountTrackEnvelopes(t.ptr)==0 and get(t,"I_AUTOMODE")==0,"Automation auf Messspuren oder Master wird nicht unterstützt.")
+      check_automation(t)
       check(get(t,"B_PHASE")==0 and get(t,"D_PAN")==0 and get(t,"D_WIDTH")==1,"Panorama, Phase und Stereobreite müssen neutral sein.")
       check(get(t,"I_FXEN")~=0 and get(t,"D_VOL")==t.gain,"FX-Kette umgangen oder Spurpegel geändert: "..t.id)
       if t~=master then

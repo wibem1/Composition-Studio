@@ -55,6 +55,14 @@ local function tick()
     if phase=="measure" then started=play(); R.defer(tick); return end
     assert(phase=="preview",c.reason)
     assert(#c.baseline>=26 and c.best.plan[1].id==tracks[2].id and c.best.match>0)
+    local quiet,loud
+    for _,frame in ipairs(c.baseline) do
+      if frame.window==8 then quiet=frame elseif frame.window==12 then loud=frame end
+    end
+    assert(quiet and loud,"missing synchronization fixture windows")
+    for _,t in ipairs(tracks) do
+      assert(loud.power[t.id]>quiet.power[t.id]*2,"signal step misaligned on "..t.id)
+    end
     assert_original_fx(tracks[1].ptr,baseline_guid)
     assert(R.TrackFX_GetCount(tracks[1].ptr)==1)
     expect(c:ab(false))

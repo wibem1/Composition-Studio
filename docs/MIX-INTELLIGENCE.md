@@ -1,6 +1,6 @@
 # Mix Intelligence – Entwicklungsauftrag
 
-Stand 05.12.2026: eigenständiger Testkandidat 0.2.0-test2. Installation, Bedienung und Einsatzgrenzen stehen in der [Testversions-Anleitung](../experiments/mix-intelligence/README.md). Zielversion der bestehenden Roadmap: 1.10.0.
+Stand 05.12.2026: eigenständiger Testkandidat 0.2.0-test3. Installation, Bedienung und Einsatzgrenzen stehen in der [Testversions-Anleitung](../experiments/mix-intelligence/README.md). Zielversion der bestehenden Roadmap: 1.10.0.
 
 ## Ziel
 Automatische, reversible Verbesserung des Zusammenspiels echter Instrumentensignale in REAPER. Der Nutzer formuliert Klangziel, wählt geschützte Spuren und startet Optimierung; keine bloße Empfehlung. Keine Änderung der MIDI-Komposition. Synthwave mit Ultra-Lead, Pad, Bass, Drums ist der erste musikalische Abnahmefall.

@@ -49,7 +49,7 @@ jobs:
               with wave.open(os.path.join(os.environ["MI_WAV_DIR"], name + ".wav"), "wb") as stream:
                   stream.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
                   stream.writeframes(b"".join(struct.pack("<hh", n, n) for n in (
-                      round(32767 * gain * math.sin(2 * math.pi * 250 * i / 48000))
+                      round(32767 * gain * (0.55 if i < 48000 else 1) * math.sin(2 * math.pi * 250 * i / 48000))
                       for i in range(48000 * 5))))
           PY
           xvfb-run -a "$sandbox/reaper_linux_x86_64/REAPER/reaper" -newinst -nosplash \
