@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 05.12.2026 – Mix Intelligence 0.1.4-dev (UNGETESTET)
+
+Standalone-Einstieg `experiments/mix-intelligence/Mix Intelligence.lua` hinzugefügt: ausgewählte Spuren, erste Spur geschützt, zwei automatische Messdurchläufe über markierten Zeitbereich, begrenzte EQ-Korrektur, zeitlich abgeglichene Kontrollmessung, Bypass-Vorschau und explizite Übernahme oder Rücknahme. Nicht lautheitsangepasst; nur ein Korrekturversuch, keine KI-API. README mit manueller Installation und Grenzen, Vergleichstest ergänzt. Code nicht ausgeführt. Nächster Schritt: automatisierte Lua- und Controller-Tests (insbesondere Projektwechsel, FX-Erzeugungsfehler, Zustandsänderungen, Rollback), JSFX- und REAPER-Hostvalidierung, danach erst Testpaket. Kein Release, kein Merge; main unverändert.
+
 ## 05.12.2026 – Mix Intelligence 0.1.3-dev (UNGETESTET)
 
 Controller `experiments/mix-intelligence/controller.lua` ergänzt automatische Einrichtung der vorinstallierten JSFX-Messer, Polling synchroner Messdaten, Planung und begrenzte EQ-Korrektur nach Transportstopp. Eigene FX werden über GUID verfolgt und bei Fehler/Abbruch entfernt; bestehende FX werden nicht absichtlich verändert. Konservativer Guard schließt komplexes Routing, Ordner, Automation, Solo, Mute, abweichendes Panorama und Mehrkanalspuren aus. Kein ausführbares Startskript, keine Installation, keine A/B- oder iterative Prüfung; keine native oder automatisierte Prüfung ausgeführt. Offene Sicherheitsfälle: konkurrierende gmem-Sitzung, Transport-Sprünge, Änderung bestehender FX während Messung, Fehler unmittelbar nach FX-Erzeugung, Projektwechsel/Rollback, Master-Routing. Vor Praxisfreigabe absichern. Nächster Schritt: Start-/Sitzungssteuerung mit eindeutigem Lock und atexit-Cleanup, gebündelte Mocktests, anschließend native REAPER-Prüfung. Kein Merge/Release; main unverändert.
