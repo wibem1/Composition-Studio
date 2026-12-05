@@ -38,21 +38,37 @@ local function play()
   return R.time_precise()
 end
 
-local started
+local started,wait_until,ending,max_pos
+local function resume()
+  wait_until=R.time_precise()+0.12
+  started,ending,max_pos=nil,nil,0
+end
 local function tick()
   local ok,err=xpcall(function()
-    assert(R.time_precise()-started<10,
-      ("playback timeout (state %d, position %.3f)"):format(R.GetPlayState(),R.GetPlayPositionEx(project)))
-    local position=R.GetPlayPositionEx(project)
-    if R.GetPlayState()~=1 or position<3.6 then
-      if R.GetPlayState()==1 then expect(c:poll(position)) end
+    local now=R.time_precise()
+    if now<wait_until then R.defer(tick); return end
+    if not started then
+      started=play()
       R.defer(tick)
       return
     end
-    expect(c:poll(position))
-    R.OnStopButtonEx(project)
+    local position=R.GetPlayPositionEx(project)
+    max_pos=math.max(max_pos,position)
+    assert(now-started<10,
+      ("playback timeout (trial %d, candidate %s, state %d, furthest %.3f)")
+        :format(trial,tostring(c.attempt),R.GetPlayState(),max_pos))
+    if not ending then
+      if R.GetPlayState()==1 then expect(c:poll(position)) end
+      if R.GetPlayState()==1 and position>=3.6 then
+        R.OnStopButtonEx(project)
+        ending=now
+        wait_until=now+0.12
+      end
+      R.defer(tick)
+      return
+    end
     local phase=expect(c:finish(verify.compare))
-    if phase=="measure" then started=play(); R.defer(tick); return end
+    if phase=="measure" then resume(); R.defer(tick); return end
     assert(phase=="preview",c.reason)
     assert(#c.baseline>=26 and c.best.plan[1].id==tracks[2].id and c.best.match>0)
     local quiet,loud
@@ -73,7 +89,7 @@ local function tick()
     if trial==1 then
       assert(c:rollback())
       assert(R.TrackFX_GetCount(tracks[2].ptr)==0 and R.TrackFX_GetCount(master)==0)
-      trial=2; c=instantiate(538); expect(c:prepare()); started=play(); R.defer(tick); return
+      trial=2; c=instantiate(538); expect(c:prepare()); resume(); R.defer(tick); return
     end
     expect(c:commit())
     assert(R.TrackFX_GetCount(tracks[2].ptr)==1 and R.TrackFX_GetCount(master)==0)
@@ -119,7 +135,7 @@ local ok,err=xpcall(function()
   assert(R.TrackFX_AddByName(tracks[1].ptr,"ReaEQ",false,-1)==0,"ReaEQ not found")
   baseline_guid=R.TrackFX_GetFXGUID(tracks[1].ptr,0)
   R.UpdateArrange()
-  trial=1; c=instantiate(537); expect(c:prepare()); started=play()
+  trial=1; c=instantiate(537); expect(c:prepare()); resume()
   R.defer(tick)
 end,debug.traceback)
 if not ok then fail(err) end

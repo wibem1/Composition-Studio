@@ -1,10 +1,12 @@
 # Projektstand – Composition-Studio
 
-## 05.12.2026 – Mix Intelligence 0.2.0-test3 (KANDIDAT)
+## 05.12.2026 – Mix Intelligence 0.2.0-test4 (KANDIDAT)
 
 Eigenständiges REAPER-Paket auf `feat/mix-intelligence-prototype-0.1.0`. Projektzeitgebundene Stereo-Messfenster, Mehrfachschutz, begrenzte EQ-/Pegelvarianten, bis zu drei Kontrollmessungen, Master-Lautheitsabgleich für A/B und GUID-Rücknahme. Installierbarer Einzeldatei-Kandidat mit Update über denselben Installer. Lua-5.4-Syntax, vier Offline-Suiten und Syntax des erzeugten Installers in Speicher geprüft. Der GitHub-Workflow prüft das erzeugte Paket zusätzlich in REAPER unter Linux und veröffentlicht es ausschließlich nach erfolgreicher nativer Regression als separaten Prerelease. Windows-/macOS-Abnahme und Hörtest im Synthwave-Projekt mit Ultra stehen aus. Bestehende Composition-Studio-Laufzeit und ihr Updatekanal bleiben außerhalb dieses Tests.
 
 Der native Erstlauf [47532686623](https://github.com/wibem1/Composition-Studio/actions/runs/47532686623) startete REAPER und installierte das Paket. Der Transporttest stoppte am falsch bezeichneten REAPER-FX-Statusfeld. Test2 verwendete das dokumentierte `I_FXEN`, erreichte den Automationsschutz und stoppte am pauschalen Ausschluss von Master-Hüllkurven ([47532763190](https://github.com/wibem1/Composition-Studio/actions/runs/47532763190)). Test3 behandelt REAPERs Tempo-Hüllkurve und inaktive Hüllkurven explizit und prüft die Messfenster mit einem definierten Pegelsprung.
+
+Test3 erreichte die Wiedergabe; beim Neustart blieb der REAPER-Transport stehen ([47532910275](https://github.com/wibem1/Composition-Studio/actions/runs/47532910275)). Test4 wartet zwischen Transportstopp und Neustart auf den Host und protokolliert den betroffenen Durchlauf.
 
 Nächster Schritt: den erneuten nativen GitHub-Lauf auswerten, Paket verifizieren und anschließend den musikalischen A/B-Test auf Projektkopie durchführen.
 

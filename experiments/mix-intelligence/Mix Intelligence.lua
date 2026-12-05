@@ -1,4 +1,4 @@
--- Mix Intelligence 0.2.0-test3
+-- Mix Intelligence 0.2.0-test4
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])")
 local core=dofile(dir.."core.lua")
@@ -20,10 +20,11 @@ local phase="setup"
 local tracks,protected={},{}
 local owned_play,closed,pressed=false,false,false
 local page,per_page=1,7
-local start_time,last_position,playing_since
+local start_time,last_position,playing_since,pending_play,ending_since
 local audition=true
 local function active() return R.EnumProjects(-1,"")==project end
 local function stop()
+  pending_play=nil
   if owned_play and R.ValidatePtr(project,"ReaProject*") then R.OnStopButtonEx(project) end
   owned_play=false
 end
@@ -44,12 +45,18 @@ local function must(ok,value)
   if not ok then error(value or "Mix Intelligence wurde angehalten.",0) end
   return value
 end
-local function begin()
-  R.SetEditCurPos2(project,math.max(0,first-0.35),false,false)
+local function begin(position)
+  pending_play={position=position,when=R.time_precise()+0.12}
+  last_position,playing_since,ending_since=nil,nil,nil
+end
+local function start_pending()
+  if not pending_play or R.time_precise()<pending_play.when then return end
+  if R.GetPlayState()~=0 then error("Wiedergabe vor dem Start unterbrochen.",0) end
+  R.SetEditCurPos2(project,pending_play.position,false,false)
   R.OnPlayButtonEx(project)
   owned_play=true
   start_time=R.time_precise()
-  last_position,playing_since=nil,nil
+  pending_play=nil
 end
 local function start()
   if R.GetPlayState()~=0 or R.GetSetRepeat(-1)~=0 then
@@ -76,7 +83,7 @@ local function start()
   c=controller.new(R,core,receiver,project,tracks,protected,token,first,last)
   must(c:prepare())
   phase="measure"
-  begin()
+  begin(math.max(0,first-0.35))
 end
 
 local function label(x,y,s,size)
@@ -124,14 +131,24 @@ local function setup()
     or button(225,451,145,"Update",update)
 end
 local function measure()
-  local elapsed=R.time_precise()-start_time
-  local state=R.GetPlayState()
-  local position=R.GetPlayPositionEx(project)
   local heading=c.attempt and ("Kontrollmessung "..c.attempt.." von maximal 3") or "Original wird gemessen"
   label(18,63,heading,22)
   label(18,109,"Der gewählte Ausschnitt wird automatisch wiederholt.")
   local cancel=button(18,155,145,"Abbrechen",cleanup)
   if cancel then return cancel end
+  if pending_play then return end
+  local now=R.time_precise()
+  if ending_since then
+    if now-ending_since<0.12 then return end
+    local next_phase=must(c:finish(verify.compare))
+    if next_phase=="measure" then begin(math.max(0,first-0.35))
+    elseif next_phase=="preview" then phase="preview"
+    else return function() message(c.reason or "Keine geeignete Korrektur berechnet."); cleanup() end end
+    return
+  end
+  local elapsed=now-start_time
+  local state=R.GetPlayState()
+  local position=R.GetPlayPositionEx(project)
   if state~=1 then
     if playing_since or elapsed>1.5 then error("Wiedergabe unterbrochen.",0) end
     return
@@ -145,14 +162,12 @@ local function measure()
   must(c:poll(position))
   if position<last+0.25 then return end
   stop()
-  local next_phase=must(c:finish(verify.compare))
-  if next_phase=="measure" then begin()
-  elseif next_phase=="preview" then phase="preview"
-  else return function() message(c.reason or "Keine geeignete Korrektur berechnet."); cleanup() end end
+  ending_since=now
 end
 local function preview()
   must(c:validate())
-  if owned_play and (R.GetPlayState()~=1 or R.GetPlayPositionEx(project)>=last) then stop() end
+  if owned_play and (R.GetPlayPositionEx(project)>=last
+    or (R.GetPlayState()~=1 and R.time_precise()-start_time>0.5)) then stop() end
   label(18,58,"A/B-Vergleich mit geschätztem Lautheitsabgleich",21)
   label(18,105,("Pegelunterschied vor Abgleich: %.1f dB"):format(math.abs(c.best.match)))
   label(18,142,"A oder B spielt denselben Ausschnitt ab. Die Leertaste stoppt die Wiedergabe.")
@@ -163,9 +178,7 @@ local function preview()
     stop()
     must(c:ab(corrected))
     audition=corrected
-    R.SetEditCurPos2(project,first,false,false)
-    R.OnPlayButtonEx(project)
-    owned_play=true
+    begin(first)
   end
   return button(18,274,153,"A · Original",function() listen(false) end,not audition)
     or button(181,274,153,"B · Korrektur",function() listen(true) end,audition)
@@ -191,6 +204,7 @@ local function tick()
     local key=gfx.getchar()
     if key<0 or key==27 then cleanup(); return end
     if key==32 and phase=="preview" then stop() end
+    start_pending()
     local down=gfx.mouse_cap&1==1
     click,pressed=down and not pressed,down
     gfx.set(0.97,0.98,1); gfx.rect(0,0,gfx.w,gfx.h,1)

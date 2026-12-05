@@ -1,4 +1,4 @@
-desc:Mix Intelligence Cut (0.2.0-test3)
+desc:Mix Intelligence Cut (0.2.0-test4)
 slider1:250<63,8000,1>Frequency (Hz)
 slider2:0<-3,0,0.01>Gain (dB)
 slider3:1<0.7,2,0.01>Q

@@ -1,5 +1,5 @@
-local M={version="0.2.0-test3", master_id="@master"}
-local JS="JS: Mix Intelligence/0.2.0-test3/"
+local M={version="0.2.0-test4", master_id="@master"}
+local JS="JS: Mix Intelligence/0.2.0-test4/"
 local GMEM="CompositionStudio_MixIntelligence_020"
 
 function M.new(R,core,receiver,project,tracks,protected,token,first,last)
