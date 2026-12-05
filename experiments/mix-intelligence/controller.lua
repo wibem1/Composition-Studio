@@ -1,5 +1,5 @@
-local M={version="0.3.0-test1", master_id="@master"}
-local JS="JS: Mix Intelligence/0.3.0-test1/"
+local M={version="0.3.0-test2", master_id="@master"}
+local JS="JS: Mix Intelligence/0.3.0-test2/"
 local GMEM="CompositionStudio_MixIntelligence_020"
 
 function M.new(R,core,receiver,project,tracks,protected,token,first,last)
@@ -233,9 +233,9 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
   local function revise(plan,attempt)
     local result={}
     for i,p in ipairs(plan) do
-      result[i]={id=p.id,hz=p.hz,q=p.q,
-        gain_db=math.max(-3,p.gain_db-(attempt-1)*0.45),
-        trim_db=math.max(-1.5,p.trim_db-(attempt-1)*0.18)}
+      local gain=math.max(-3,p.gain_db-(attempt-1)*0.45)
+      local trim=math.max(-1.5,p.trim_db-(attempt-1)*0.18,-3.3-gain)
+      result[i]={id=p.id,hz=p.hz,q=p.q,gain_db=gain,trim_db=trim}
     end
     return result
   end

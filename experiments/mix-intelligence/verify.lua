@@ -78,7 +78,7 @@ function M.compare(before,after,protected,plan,core,master,ids)
     local reduction=-db(b,a)
     local loss=-db(pb,pa)
     if n<4 or reduction<0.2 or loss>3.5 or loss< -0.5 then
-      return nil,"Zu geringe Bandabsenkung oder instabile Pegel."
+      return nil,("Band %d Hz: %.2f dB Absenkung, %.2f dB Spurverlust (%d Fenster)."):format(cut.hz,reduction,loss,n)
     end
     score=score-math.max(0,loss)*0.30
   end
