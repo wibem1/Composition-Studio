@@ -20,7 +20,7 @@ function M.new(read,token,tracks)
   end
   local self={last={},frames={},tracks=tracks}
   function self:poll()
-    local rows,frame={},{}
+    local rows,frame={}, {power={}}
     local earliest,latest=math.huge,-math.huge
     for _,t in ipairs(self.tracks) do
       local x=M.read(read,t.slot,token)
@@ -28,10 +28,12 @@ function M.new(read,token,tracks)
       earliest=math.min(earliest,x.finish); latest=math.max(latest,x.finish)
       rows[t.id]=x
       frame[t.id]={}
+      frame.power[t.id]=x.power*(t.gain or 1)^2
       for k=1,8 do frame[t.id][k]=x.bands[k]*(t.gain or 1)^2 end
     end
     if latest-earliest>0.012 then return false end
     if self.finish and earliest<=self.finish+0.07 then return false end
+    frame.time=latest
     self.finish=latest
     for id,x in pairs(rows) do self.last[id]=x.seq end
     self.frames[#self.frames+1]=frame
