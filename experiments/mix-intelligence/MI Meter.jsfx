@@ -1,0 +1,50 @@
+desc:Mix Intelligence Meter (0.1.1-dev)
+options:gmem=MIPrototype
+slider1:0<0,1048575,1>Session token
+slider2:0<0,31,1>Track slot
+@init
+// Independent one-pole lowpass differences approximate octave bands.
+// Transparent audio path; no writes to spl0/spl1.
+cent=0; coeff=16; lpL=32; lpR=48; acc=64;
+cent[0]=63; cent[1]=125; cent[2]=250; cent[3]=500;
+cent[4]=1000; cent[5]=2000; cent[6]=4000; cent[7]=8000;
+seq=0; lasttoken=-1; lastslot=-1; n=0;
+@slider
+base=slider2*32;
+@block
+playing=play_state&1;
+token=slider1;
+slot=slider2;
+(!playing || token!=lasttoken || slot!=lastslot || abs(play_position-expected)>0.025 || oldsr!=srate) ? (
+  memset(lpL,0,8); memset(lpR,0,8); memset(acc,0,8); n=0; total=0;
+  gmem[base]=0;
+);
+lasttoken=token; lastslot=slot; oldsr=srate;
+expected=play_position+samplesblock/srate;
+i=0; loop(8, coeff[i]=1-exp(-2*$pi*min(cent[i]*1.414,srate*0.45)/srate); i+=1;);
+pos=play_position; step=1/srate;
+@sample
+playing && token>0 ? (
+  i=0; prevL=0; prevR=0;
+  loop(8,
+    lpL[i]+=coeff[i]*(spl0-lpL[i]);
+    lpR[i]+=coeff[i]*(spl1-lpR[i]);
+    l=lpL[i]-prevL; r=lpR[i]-prevR;
+    acc[i]+=(l*l+r*r)*0.5;
+    prevL=lpL[i]; prevR=lpR[i]; i+=1;
+  );
+  total+=(spl0*spl0+spl1*spl1)*0.5;
+  n+=1;
+  n>=floor(srate*0.1) ? (
+    seq+=2;
+    gmem[base]=seq-1;
+    gmem[base+1]=token;
+    gmem[base+2]=pos-n/srate;
+    gmem[base+3]=pos;
+    gmem[base+4]=total/n;
+    i=0; loop(8,gmem[base+5+i]=acc[i]/n; acc[i]=0; i+=1;);
+    gmem[base]=seq;
+    n=0; total=0;
+  );
+);
+pos+=step;
