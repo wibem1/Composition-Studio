@@ -13,6 +13,8 @@ def setup(folder):
     code='''
 local EXT_SECTION="diagnosis-test";local SCRIPT_NAME="test";local busy=false;local last_diag={}
 local provider="google";local model="gemini-4-argon";local reasoning_mode="medium";local settings={}
+-- Freeze the accounting fixture tariff, not the production date or pricing logic.
+settings["CostRateV1:google/gemini-4-argon"]="2,10,0.1,0,0"
 local reaper={GetResourcePath=function()return ROOT end,GetExtState=function(_,k)return settings[k] or ""end,
  SetExtState=function(_,k,v)settings[k]=v end,time_precise=function()return 10 end}
 local function add()end
