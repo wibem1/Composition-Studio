@@ -121,3 +121,16 @@ assert(edited:find(string.char(255,5,3).."wir",1,true))
 assert(not edited:find(string.char(0x92,65,73),1,true))
 assert(E.encode(M,480,{}, {a})==nil)
 print("SMF export: pickup, lyric events, instrumental gap and independent voice correction PASS")
+
+local first=assert(R.begin(L,notes,"Morgenlicht,\nwir gehn","de"))
+local second=assert(R.begin(L,melody,"Ah","de"))
+local firstAnchors=assert(R.accept_lyrics(L,P,A,first,lyric_response()))
+local secondResponse={schema="vocal-lyrics-1",words={{id=1,uncertain=false,syllables={
+ {text="Ah",stress="primary"}}}}}
+local secondAnchors=assert(R.accept_lyrics(L,P,A,second,secondResponse))
+assert(#firstAnchors.request.notes==8 and #secondAnchors.request.notes==3)
+assert(R.accept_lyrics(L,P,A,second,lyric_response())==nil)
+assert(R.accept_anchors(A,secondAnchors,response())==nil)
+assert(R.accept_anchors(A,firstAnchors,response()).anchors[2].first_note==6)
+assert(first.request.original=="Morgenlicht,\nwir gehn" and second.request.original=="Ah")
+print("independent asynchronous request state per voice PASS")
