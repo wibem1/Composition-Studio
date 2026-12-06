@@ -1,5 +1,6 @@
 # Vocal Composition – Probe 0.1.1 (MOCK-GEPRÜFT, HOSTTEST OFFEN)
 Ziel: Liedtext → gemeinsam komponierte Gesangsmelodie und Begleitung → Synthesizer V / REAPER. Eigener Arbeitsbereich ausschließlich in der hellen Studioansicht, gemeinsamer Chat, Modellwahl und Projektgedächtnis. Kompaktansicht unverändert.
+Verbindliches Gesamtkonzept: [Vocal Studio](../../docs/VOCAL-STUDIO.md).
 ## Erster Hosttest
 1. Neues leeres REAPER-Projekt öffnen. REAPER-Vocal-Probe.lua über Aktionen laden und ausführen. Erzeugt acht Takte Klavier-MIDI, C-Dur, 100 BPM, 4/4. Pianoteq manuell zuweisen.
 2. Zweite Spur mit normalem Synthesizer V Studio Pro Instrument-Plugin anlegen. Leeres internes Projekt mit genau einer Gesangsspur, englische Stimme manuell auswählen. SynthV-Vocal-Probe.lua über den SynthV-Scripts-Ordner installieren und innerhalb der Plugininstanz ausführen (nicht Standalone).
