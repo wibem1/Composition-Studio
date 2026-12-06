@@ -43,3 +43,7 @@ Keine Audio-Referenz, YouTube-Anbindung, Audioanalyse, Stimmextraktion, Transkri
 ## Status und nächster Schritt
 
 Reine Konzeptentscheidung, keine Softwareversion vergeben und keine Implementierung begonnen. Vorgesehener eigener Zweig für die Implementierung: feat/vocal-alignment (eindeutig versionierte Kandidaten nach Entwicklungsbeginn). Gemeinsamer technischer Ausgangspunkt: SynthV-Probe 0.1.1 auf feat/vocal-composition-probe-0.1.0; echter REAPER-Hosttest und automatische Bridge-Anbindung offen. Nächster eigener Schritt: isolierten Alignment-Datenvertrag und synthetische Prüfbeispiele für stabile Phrasenanker entwickeln; parallel gemeinsame Hostprobe absichern. Keine neue Reihenfolge gegenüber anderen Studio-Projekten beschlossen.
+
+## Erweiterung: MIDI Voice Separation
+
+Vom Projektinhaber bestätigt: mehrstimmige MIDI-Spuren müssen vor der Textzuordnung auftrennbar sein. Eigenständiges wiederverwendbares Modul; zunächst Spur-/Kanaltrennung, dann musikalische Linienzuordnung bei gemeinsamer Spur/Kanal. Vorschläge mit Stimmkontinuität, Intervallen, Pausen und möglichen Kreuzungen; Auswahl der Gesangsstimme durch Nutzer. Originaldaten unverändert, vollständige Noten-ID-Partition einschließlich gesondert ausgewiesener überschüssiger exakter Unisono-Ereignisse. Keine automatische Löschung. Hörprüfung erforderlich; keine Garantie der Rekonstruktion ursprünglicher Stimmen aus MIDI allein.
