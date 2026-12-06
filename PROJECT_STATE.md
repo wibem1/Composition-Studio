@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 06.12.2026 – Vocal Alignment 0.1.3-dev (UNGETESTET)
+
+Liedtextaufbereitung in `experiments/vocal-alignment/lyrics.lua` mit Wort-/Zeilenreferenzen, KI-Silbenantwortprüfung auf unveränderten Wortlaut, Reihenfolge, Vollständigkeit und Betonungswerte; sechs neue Assertions (25 insgesamt), nicht ausgeführt. Provideranschluss und tatsächliche musikalische Zuordnung offen. Interpunktion und Abschnittslabels für Gesangstransfer noch zu behandeln. Nächster Schritt: echte Regression des aktuellen Quellstands, anschließend Anschluss an vorhandene KI-Schnittstelle. Main und Vocal Composition unverändert; keine Freigabe.
+
 ## 06.12.2026 – Vocal Alignment 0.1.2-dev (UNGETESTET)
 
 Zweistufiger, providerneutraler KI-Datenvertrag in `experiments/vocal-alignment/protocol.lua`: zunächst Phrasenanker plus explizite instrumentale Noten, danach nach Bestätigung Silben-/Melisma-Zuordnung gegen feste Anker. Strukturprüfung und Unsicherheitsmarkierungen; noch keine echte KI-Anfrage oder Textsilbentrennung. Sieben neue Assertions, insgesamt 19; neuer Stand nicht ausgeführt. Nächster Schritt: Regression des tatsächlichen Quellstands ausführen, anschließend Textaufbereitung und vorhandenen Provider anbinden. Main, Vocal Composition und veröffentlichte Software unverändert.
