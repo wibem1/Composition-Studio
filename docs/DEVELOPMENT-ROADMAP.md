@@ -6,6 +6,10 @@ Stand: 27.11.2026 · vom Projektinhaber bestätigte Ausrichtung · **GEPLANT**, 
 
 REAPER bleibt die eigentliche DAW. Vorrang: eigenständige Nutzung und Verwaltung bereits installierter lokaler KI-Komponenten abschließen. Danach universelle Plugin-Parameter-Datenbank und kontrollierte KI-Pluginsteuerung. Composition Studio ergänzt sie um musikalische Komposition, algorithmische MIDI-Patterns und spezialisierte lokale KI-Engines. Keine eigene DAW, keine Abhängigkeit von der laufenden Anwendung oder dem Server AI Music Studio. Deren Quellcode ist eine technische Referenz; einzelne Komponenten, Modelle und vorhandene Modellgewichte sollen nach Kompatibilitäts- und Lizenzprüfung wiederverwendet werden. Keine ungeprüfte Übernahme GPL-lizenzierter Implementierungen; Herkunft und Lizenzpflichten vor Integration klären. Keine automatischen umfangreichen Downloads oder kostenpflichtigen KI-Aufrufe.
 
+## Vocal Studio (Beschluss 06.12.2026)
+
+Eigenständiger kompositorischer Arbeitsbereich in der hellen Studioansicht, gemeinsame Liedvertonung mit Synthesizer V und REAPER. Verbindliches [Fach- und Entwicklungskonzept](VOCAL-STUDIO.md), Entwicklung separat auf `feat/vocal-composition-probe-0.1.0`. Native Machbarkeitsprüfung vor Integration; keine Änderung der bisherigen Zielversionen oder Prioritäten.
+
 ## Reihenfolge der Funktionspakete
 
 | Zielversion | Umfang / Abnahmekriterien |
