@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 06.12.2026 – Vocal Composition Probe 0.1.1 (MOCK-GEPRÜFT)
+
+REAPER-Schreibkontrolle, 64-Noten-Rücklesen, gezielte Undo-Rücknahme; SynthV-Probe unveränderte musikalische Fixture mit neuer Version. Sieben texlua-Mockfälle lokal bestanden, Test und Anleitung unter experiments/vocal-probe. SynthV Agent Bridge 0.3.2 laut Upstream Apache-2.0, lokale stdio/JSON-Architektur; REAPER-Plugininstanz nicht nachgewiesen. Keine Integration oder Installation der Bridge, keine KI-Aufrufe. Main unverändert. Nächster Schritt: native Probe mit beiden Skripten in leerem REAPER-Projekt, dann bei Erfolg Bridge-Verbindung zur Plugininstanz prüfen. Keine Freigabe.
+
 ## 06.12.2026 – Vocal Composition Probe 0.1.0 (UNGETESTET)
 
 Nutzer bestätigt Liedvertonung als Arbeitsbereich der hellen Studioansicht. Separater Branch `feat/vocal-composition-probe-0.1.0`, [Testskripte und Abnahme](experiments/vocal-probe/README.md). Festes acht­taktiges MIDI-Klavier und 24 Gesangsnoten mit englischen Silben; SynthV-Skript liest eingefügte Daten zurück und verweigert nichtleere Zielspuren. Noch keine native oder automatisierte Ausführung; keine Bridge und keine KI-Integration. Main/Updatekanal 1.6-test8 und Mix-Intelligence-Arbeit bleiben unverändert. Nächster Schritt: beide Skripte in separatem REAPER-Testprojekt mit SynthV-Plugin ausführen, gemeinsame Wiedergabe und Positionssprung prüfen. Keine Freigabe.
