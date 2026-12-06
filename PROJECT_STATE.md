@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 06.12.2026 – Vocal Alignment (EIGENSTÄNDIGES MODUL, KONZEPT)
+
+Nutzer beschließt unabhängige Entwicklung von Vocal Composition und Vocal Alignment. [Zielsetzung](docs/VOCAL-ALIGNMENT.md), mit Vocal-Studio-Konzept und Roadmap verknüpft. Bestehende MIDI-Melodie und Begleitung unverändert; Textzuordnung mit festen Phrasenankern, lokaler Korrektur und Kontrolle gegen fortschreitenden Textversatz. Keine Audio-/YouTube-Analyse. Vorgesehener eigener Implementierungszweig `feat/vocal-alignment`; Dokumentation zunächst auf `feat/vocal-composition-probe-0.1.0`. Nächster eigener Schritt: Alignment-Datenvertrag und synthetische Testfälle; gemeinsamer nativer SynthV-Hosttest bleibt offen. Keine Softwareänderung, kein Release.
+
 ## 06.12.2026 – Vocal Studio (KONZEPT VERBINDLICH DOKUMENTIERT)
 
 [Fach- und Entwicklungskonzept](docs/VOCAL-STUDIO.md) mit musikalischen Zielen, Bedienung der hellen Studioansicht, gemeinsamem Lied-/Begleitworkflow, Prosodie, SynthV-Adapter, Projektgedächtnis, Revisionsschutz und Abnahmekriterien. Mit Roadmap verknüpft. Entwicklungszweig `feat/vocal-composition-probe-0.1.0`; Probe 0.1.1 bleibt unverändert. Nächster Schritt: nativer Hosttest gemäß Probe-Anleitung, danach Instanzbindung der Bridge. Keine Softwareänderung, kein Release; bestehende Prioritäten unverändert.
