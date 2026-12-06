@@ -29,7 +29,7 @@ function M.validate(notes,syllables,anchors,candidate)
             if v.syllable~=expected or expected>a.last_syllable then err(p,"wrong syllable sequence at note "..n)
             else expected=expected+1 end
           elseif v.kind=="melisma" then
-            if expected==a.first_syllable or v.syllable~=expected-1 or not c[n-1] or (c[n-1].kind~="syllable" and c[n-1].kind~="melisma") then err(p,"orphan melisma at note "..n) end
+            if expected==a.first_syllable or v.syllable~=expected-1 or type(c[n-1])~="table" or (c[n-1].kind~="syllable" and c[n-1].kind~="melisma") then err(p,"orphan melisma at note "..n) end
           else err(p,"invalid assignment kind at note "..n) end
         end
         if expected~=a.last_syllable+1 then err(p,"incomplete phrase text") end
