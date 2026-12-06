@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 06.12.2026 – Vocal Studio (KONZEPT VERBINDLICH DOKUMENTIERT)
+
+[Fach- und Entwicklungskonzept](docs/VOCAL-STUDIO.md) mit musikalischen Zielen, Bedienung der hellen Studioansicht, gemeinsamem Lied-/Begleitworkflow, Prosodie, SynthV-Adapter, Projektgedächtnis, Revisionsschutz und Abnahmekriterien. Mit Roadmap verknüpft. Entwicklungszweig `feat/vocal-composition-probe-0.1.0`; Probe 0.1.1 bleibt unverändert. Nächster Schritt: nativer Hosttest gemäß Probe-Anleitung, danach Instanzbindung der Bridge. Keine Softwareänderung, kein Release; bestehende Prioritäten unverändert.
+
 ## 06.12.2026 – Vocal Composition Probe 0.1.1 (MOCK-GEPRÜFT)
 
 REAPER-Schreibkontrolle, 64-Noten-Rücklesen, gezielte Undo-Rücknahme; SynthV-Probe unveränderte musikalische Fixture mit neuer Version. Sieben texlua-Mockfälle lokal bestanden, Test und Anleitung unter experiments/vocal-probe. SynthV Agent Bridge 0.3.2 laut Upstream Apache-2.0, lokale stdio/JSON-Architektur; REAPER-Plugininstanz nicht nachgewiesen. Keine Integration oder Installation der Bridge, keine KI-Aufrufe. Main unverändert. Nächster Schritt: native Probe mit beiden Skripten in leerem REAPER-Projekt, dann bei Erfolg Bridge-Verbindung zur Plugininstanz prüfen. Keine Freigabe.
