@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 06.12.2026 – Vocal Composition Probe 0.1.0 (UNGETESTET)
+
+Nutzer bestätigt Liedvertonung als Arbeitsbereich der hellen Studioansicht. Separater Branch `feat/vocal-composition-probe-0.1.0`, [Testskripte und Abnahme](experiments/vocal-probe/README.md). Festes acht­taktiges MIDI-Klavier und 24 Gesangsnoten mit englischen Silben; SynthV-Skript liest eingefügte Daten zurück und verweigert nichtleere Zielspuren. Noch keine native oder automatisierte Ausführung; keine Bridge und keine KI-Integration. Main/Updatekanal 1.6-test8 und Mix-Intelligence-Arbeit bleiben unverändert. Nächster Schritt: beide Skripte in separatem REAPER-Testprojekt mit SynthV-Plugin ausführen, gemeinsame Wiedergabe und Positionssprung prüfen. Keine Freigabe.
+
 ## 05.12.2026 – Mix Intelligence (NEUER ENTWICKLUNGSAUFTRAG, PLANUNG)
 
 Projektinhaber bestätigt automatische Klangoptimierung statt bloßer Empfehlungen. Als eigenständiges, später integrierbares Modul der bestehenden Roadmap 1.10.0 vorziehen; laufende 1.6-test8-Gegenprobe bleibt offen, main-Runtime unverändert. Erstes isoliertes Funktionspaket: Post-FX-Stereoanalyse während Wiedergabe, zeitgleich erfasste Bandenergie und Pegel, geschützte Leadspur, begrenzte automatische EQ-/Pegelkorrektur, erneute Messung, lautheitsangepasster A/B-Vergleich, Rücknahme. Keine Presetwechsel oder proprietären Synthparameter im ersten Paket, keine bezahlten Aufrufe. Native ReaEQ/JSFX bevorzugen; vorhandene Saike MultiSpectralAnalyzer und native REAPER-Analyser als Referenzen prüfen, keine ungeklärte Codeübernahme. Keine Verbesserung aus bloßer Spektraltrennung ableiten; musikalische Abnahme anhand Synthwave-Projekt. Siehe [Mix Intelligence](docs/MIX-INTELLIGENCE.md). Nächster Schritt: isolierten Mess-/Korrektur-Prototyp mit synthetischen Testsignalen und realem REAPER-Host prüfen. Keine Softwareversion veröffentlicht.
