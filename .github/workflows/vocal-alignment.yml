@@ -1,0 +1,19 @@
+name: Vocal Alignment regression
+on:
+  push:
+    paths:
+      - 'experiments/vocal-alignment/**'
+      - '.github/workflows/vocal-alignment.yml'
+  pull_request:
+    paths:
+      - 'experiments/vocal-alignment/**'
+      - '.github/workflows/vocal-alignment.yml'
+permissions:
+  contents: read
+jobs:
+  vocal-alignment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - run: lua5.4 experiments/vocal-alignment/test.lua
