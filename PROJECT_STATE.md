@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 07.12.2026 – Vocal Alignment: Mehrstimmigkeit eingeplant (KONZEPT)
+
+Nutzer wünscht mehrstimmigen Gesang bei auftrennbaren MIDI-Stimmen. [Zielsetzung erweitert](docs/VOCAL-ALIGNMENT.md): gemeinsame Zeitachse, stabile Stimm-IDs, unabhängige Text-/Silben-/Phrasenanker, wählbare Gesangs-/Instrumentalrollen, stimmbezogene SynthV-Ziele und Korrekturschutz. Solo zuerst, dann Duett und SATB-Noel; Datenmodell von Anfang an auf mehrere Stimmen auslegen. Keine Softwareänderung, kein Release; aktueller Solo-Test und vollständiger Melodievergleich bleiben nächster Schritt. Mehrstimmige SynthV-Anbindung und musikalische Abnahme offen.
+
 ## 06.12.2026 – MIDI Voice Separation 0.1.1-dev (LUA-ORIGINALDATENTEST)
 
 Aus GitHub gelesene Funktionen von voice_separation.lua (Blob e6366fc3663fad5e60eca586460c9f4c7279df88, ohne Kommentare/abschließendes return für Testharness übernommen) in liblua5.4 per ctypes im Speicher ausgeführt. MIDI aus Chat mit mido, FIFO-Paarung gleicher Pitch/Kanal-Ereignisse; Zeit in Vierteln. Beide Spuren mit k=2, split_with_unisons: Treble 72/59 plus ein separat erfasstes Unisono (Index 36, Referenz 35), Bass 69/69. Assertions auf vollständige eindeutige Indexpartition und Nichtüberlappung aller vier Linien bestanden; Lua Rückgabecode 0. Erste 25 Sopran-Tonhöhen entsprechen der Mutopia-basierten Liste auf https://notenames.app/pieces/the-first-noel-letter-notes (erste acht Zeilen), vollständiger rhythmischer Referenzvergleich noch offen. Keine Hörprüfung, keine Veröffentlichung der Nutzerdatei, kein lokaler Work-Checkout. Nächster Schritt: vollständige Melodie-Referenz und anschließend Silben-/Melismen-Zuordnung für erste und zweite Strophe prüfen. Keine Softwareänderung, keine neue Versionsnummer.
