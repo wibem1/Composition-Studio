@@ -1,6 +1,6 @@
--- Vocal Composition probe 0.1.0 (Synthesizer V Studio Pro)
+-- Vocal Composition probe 0.1.1 (Synthesizer V Studio Pro)
 function getClientInfo()
-  return {name="Composition Studio Vocal Probe 0.1.0",author="Composition Studio",versionNumber=1,minEditorVersion=65536}
+  return {name="Composition Studio Vocal Probe 0.1.1",author="Composition Studio",versionNumber=2,minEditorVersion=65536}
 end
 local notes = {
   {0,1,60,"Sing"},
@@ -56,8 +56,8 @@ function main()
       for i=g:getNumNotes(),1,-1 do g:removeNote(i) end
       error(why)
     end
-    SV:showMessageBox("Vocal Probe 0.1.0","PASS: 24 notes and lyrics read back. Host: "..tostring(SV:getHostInfo().hostVersion)..". Select an English voice and test REAPER playback at 100 BPM.")
+    SV:showMessageBox("Vocal Probe 0.1.1","PASS: 24 notes and lyrics read back. Host: "..tostring(SV:getHostInfo().hostVersion)..". Select an English voice and test REAPER playback at 100 BPM.")
   end)
-  if not ok then SV:showMessageBox("Vocal Probe 0.1.0","FAIL: "..tostring(err)) end
+  if not ok then SV:showMessageBox("Vocal Probe 0.1.1","FAIL: "..tostring(err)) end
   SV:finish()
 end
