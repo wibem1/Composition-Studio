@@ -47,3 +47,15 @@ end
 check("assignment acceptance",true,function()local v=A.assignments(M,ar,assignments());return v~=nil and v.review[2].uncertain end)
 check("duplicate note rejected",true,function()local v=assignments();local a=v.phrases[1].assignments;a[#a+1]=a[1];return A.assignments(M,ar,v)==nil end)
 check("shift across confirmed anchor rejected",true,function()local v=assignments();for _,a in ipairs(v.phrases[2].assignments) do if a.note==6 then a.syllable=3 end end;return A.assignments(M,ar,v)==nil end)
+
+local L=dofile("experiments/vocal-alignment/lyrics.lua")
+local lr=assert(L.request("Morgenlicht,\r\nwir gehn","de"))
+local function lyric_response()
+ return {schema="vocal-lyrics-1",words={{id=1,uncertain=false,syllables={{text="Mor",stress="primary"},{text="gen",stress="unstressed"},{text="licht,",stress="secondary"}}},{id=2,uncertain=false,syllables={{text="wir",stress="unknown"}}},{id=3,uncertain=true,syllables={{text="gehn",stress="primary"}}}}}
+end
+check("lyrics preserve text and line anchors",true,function()local a=L.accept(lr,lyric_response());return a~=nil and #a.syllables==5 and a.syllables[4].line==2 and a.review[1]==3 end)
+check("lyric rewrite rejected",true,function()local a=lyric_response();a.words[3].syllables[1].text="gehen";return L.accept(lr,a)==nil end)
+check("lyric omitted word rejected",true,function()local a=lyric_response();table.remove(a.words,2);return L.accept(lr,a)==nil end)
+check("lyric invalid stress rejected",true,function()local a=lyric_response();a.words[1].syllables[1].stress="loud";return L.accept(lr,a)==nil end)
+check("lyric unicode retained",true,function()local a=L.request("Über","de");return a.words[1].text=="Über" end)
+check("prepared lyrics feed anchor request",true,function()local a=assert(L.accept(lr,lyric_response()));return A.request(P,notes,a.syllables)~=nil end)
