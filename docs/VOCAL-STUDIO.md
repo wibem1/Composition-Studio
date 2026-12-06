@@ -2,6 +2,10 @@
 
 Stand 06.12.2026 · vom Projektinhaber bestätigte Zielrichtung · **GEPLANT**, keine Produktfreigabe. Technischer Ausgangspunkt: Vocal Composition Probe 0.1.1; veröffentlichte Composition-Studio-Testfassung 1.6-test8 bleibt unverändert.
 
+## Modulgrenze (Beschluss 06.12.2026)
+
+Dieses Dokument beschreibt **Vocal Composition**, die Neukomposition. [Vocal Alignment](VOCAL-ALIGNMENT.md) ist ein eigenständiges Modul für vorhandene MIDI-Songs, mit separatem Entwicklungszweig, Modulversionen, Tests und Freigabe. Beide nutzen nur tatsächlich gemeinsame Komponenten (Textanalyse, SynthV-Adapter, REAPER-Anbindung, KI-Modellverwaltung); keines setzt die Fertigstellung des anderen voraus. Keine Audio-/YouTube-Analyse. Beide sind für die helle Studioansicht vorgesehen.
+
 ## 1. Ziel und Abgrenzung
 
 Aus einem Liedtext entsteht eine musikalisch überzeugende, vollständig bearbeitbare Komposition aus Gesang und Instrumentalbegleitung. Composition Studio komponiert beide gemeinsam; Synthesizer V übernimmt die Gesangssynthese, REAPER die instrumentale Wiedergabe und Produktion, beispielsweise mit Pianoteq. Keine separate Anwendung, keine eigene DAW, keine eigene Gesangssynthese als Voraussetzung. Kein bloßer MIDI-Export mit anschließendem manuellem Neueingeben des Textes. Ziel ist eine durchgängige Bedienung aus Composition Studio nach einmaliger Einrichtung der vorhandenen Instrumente.
