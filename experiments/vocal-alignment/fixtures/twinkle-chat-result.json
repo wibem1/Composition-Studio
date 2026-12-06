@@ -1,0 +1,383 @@
+{
+  "method": "Chat model interpretation, reference visible during development; not blind, no application provider call or Lua execution",
+  "matched": 42,
+  "total": 42,
+  "anchorsMatched": 6,
+  "totalAnchors": 6,
+  "anchors": [
+    {
+      "first_note": 1,
+      "last_note": 7,
+      "first_syllable": 1,
+      "last_syllable": 7
+    },
+    {
+      "first_note": 8,
+      "last_note": 14,
+      "first_syllable": 8,
+      "last_syllable": 14
+    },
+    {
+      "first_note": 15,
+      "last_note": 21,
+      "first_syllable": 15,
+      "last_syllable": 21
+    },
+    {
+      "first_note": 22,
+      "last_note": 28,
+      "first_syllable": 22,
+      "last_syllable": 28
+    },
+    {
+      "first_note": 29,
+      "last_note": 35,
+      "first_syllable": 29,
+      "last_syllable": 35
+    },
+    {
+      "first_note": 36,
+      "last_note": 42,
+      "first_syllable": 36,
+      "last_syllable": 42
+    }
+  ],
+  "candidate": [
+    {
+      "note": 1,
+      "syllable": 1,
+      "text": "Twin",
+      "pitch": 60,
+      "bar": 1,
+      "beat": 1
+    },
+    {
+      "note": 2,
+      "syllable": 2,
+      "text": "kle,",
+      "pitch": 60,
+      "bar": 1,
+      "beat": 2
+    },
+    {
+      "note": 3,
+      "syllable": 3,
+      "text": "twin",
+      "pitch": 67,
+      "bar": 1,
+      "beat": 3
+    },
+    {
+      "note": 4,
+      "syllable": 4,
+      "text": "kle,",
+      "pitch": 67,
+      "bar": 1,
+      "beat": 4
+    },
+    {
+      "note": 5,
+      "syllable": 5,
+      "text": "lit",
+      "pitch": 69,
+      "bar": 2,
+      "beat": 1
+    },
+    {
+      "note": 6,
+      "syllable": 6,
+      "text": "tle",
+      "pitch": 69,
+      "bar": 2,
+      "beat": 2
+    },
+    {
+      "note": 7,
+      "syllable": 7,
+      "text": "star,",
+      "pitch": 67,
+      "bar": 2,
+      "beat": 3
+    },
+    {
+      "note": 8,
+      "syllable": 8,
+      "text": "How",
+      "pitch": 65,
+      "bar": 3,
+      "beat": 1
+    },
+    {
+      "note": 9,
+      "syllable": 9,
+      "text": "I",
+      "pitch": 65,
+      "bar": 3,
+      "beat": 2
+    },
+    {
+      "note": 10,
+      "syllable": 10,
+      "text": "won",
+      "pitch": 64,
+      "bar": 3,
+      "beat": 3
+    },
+    {
+      "note": 11,
+      "syllable": 11,
+      "text": "der",
+      "pitch": 64,
+      "bar": 3,
+      "beat": 4
+    },
+    {
+      "note": 12,
+      "syllable": 12,
+      "text": "what",
+      "pitch": 62,
+      "bar": 4,
+      "beat": 1
+    },
+    {
+      "note": 13,
+      "syllable": 13,
+      "text": "you",
+      "pitch": 62,
+      "bar": 4,
+      "beat": 2
+    },
+    {
+      "note": 14,
+      "syllable": 14,
+      "text": "are!",
+      "pitch": 60,
+      "bar": 4,
+      "beat": 3
+    },
+    {
+      "note": 15,
+      "syllable": 15,
+      "text": "Up",
+      "pitch": 67,
+      "bar": 5,
+      "beat": 1
+    },
+    {
+      "note": 16,
+      "syllable": 16,
+      "text": "a",
+      "pitch": 67,
+      "bar": 5,
+      "beat": 2
+    },
+    {
+      "note": 17,
+      "syllable": 17,
+      "text": "bove",
+      "pitch": 65,
+      "bar": 5,
+      "beat": 3
+    },
+    {
+      "note": 18,
+      "syllable": 18,
+      "text": "the",
+      "pitch": 65,
+      "bar": 5,
+      "beat": 4
+    },
+    {
+      "note": 19,
+      "syllable": 19,
+      "text": "world",
+      "pitch": 64,
+      "bar": 6,
+      "beat": 1
+    },
+    {
+      "note": 20,
+      "syllable": 20,
+      "text": "so",
+      "pitch": 64,
+      "bar": 6,
+      "beat": 2
+    },
+    {
+      "note": 21,
+      "syllable": 21,
+      "text": "high,",
+      "pitch": 62,
+      "bar": 6,
+      "beat": 3
+    },
+    {
+      "note": 22,
+      "syllable": 22,
+      "text": "Like",
+      "pitch": 67,
+      "bar": 7,
+      "beat": 1
+    },
+    {
+      "note": 23,
+      "syllable": 23,
+      "text": "a",
+      "pitch": 67,
+      "bar": 7,
+      "beat": 2
+    },
+    {
+      "note": 24,
+      "syllable": 24,
+      "text": "dia",
+      "pitch": 65,
+      "bar": 7,
+      "beat": 3
+    },
+    {
+      "note": 25,
+      "syllable": 25,
+      "text": "mond",
+      "pitch": 65,
+      "bar": 7,
+      "beat": 4
+    },
+    {
+      "note": 26,
+      "syllable": 26,
+      "text": "in",
+      "pitch": 64,
+      "bar": 8,
+      "beat": 1
+    },
+    {
+      "note": 27,
+      "syllable": 27,
+      "text": "the",
+      "pitch": 64,
+      "bar": 8,
+      "beat": 2
+    },
+    {
+      "note": 28,
+      "syllable": 28,
+      "text": "sky.",
+      "pitch": 62,
+      "bar": 8,
+      "beat": 3
+    },
+    {
+      "note": 29,
+      "syllable": 29,
+      "text": "Twin",
+      "pitch": 60,
+      "bar": 9,
+      "beat": 1
+    },
+    {
+      "note": 30,
+      "syllable": 30,
+      "text": "kle,",
+      "pitch": 60,
+      "bar": 9,
+      "beat": 2
+    },
+    {
+      "note": 31,
+      "syllable": 31,
+      "text": "twin",
+      "pitch": 67,
+      "bar": 9,
+      "beat": 3
+    },
+    {
+      "note": 32,
+      "syllable": 32,
+      "text": "kle,",
+      "pitch": 67,
+      "bar": 9,
+      "beat": 4
+    },
+    {
+      "note": 33,
+      "syllable": 33,
+      "text": "lit",
+      "pitch": 69,
+      "bar": 10,
+      "beat": 1
+    },
+    {
+      "note": 34,
+      "syllable": 34,
+      "text": "tle",
+      "pitch": 69,
+      "bar": 10,
+      "beat": 2
+    },
+    {
+      "note": 35,
+      "syllable": 35,
+      "text": "star,",
+      "pitch": 67,
+      "bar": 10,
+      "beat": 3
+    },
+    {
+      "note": 36,
+      "syllable": 36,
+      "text": "How",
+      "pitch": 65,
+      "bar": 11,
+      "beat": 1
+    },
+    {
+      "note": 37,
+      "syllable": 37,
+      "text": "I",
+      "pitch": 65,
+      "bar": 11,
+      "beat": 2
+    },
+    {
+      "note": 38,
+      "syllable": 38,
+      "text": "won",
+      "pitch": 64,
+      "bar": 11,
+      "beat": 3
+    },
+    {
+      "note": 39,
+      "syllable": 39,
+      "text": "der",
+      "pitch": 64,
+      "bar": 11,
+      "beat": 4
+    },
+    {
+      "note": 40,
+      "syllable": 40,
+      "text": "what",
+      "pitch": 62,
+      "bar": 12,
+      "beat": 1
+    },
+    {
+      "note": 41,
+      "syllable": 41,
+      "text": "you",
+      "pitch": 62,
+      "bar": 12,
+      "beat": 2
+    },
+    {
+      "note": 42,
+      "syllable": 42,
+      "text": "are!",
+      "pitch": 60,
+      "bar": 12,
+      "beat": 3
+    }
+  ]
+}
