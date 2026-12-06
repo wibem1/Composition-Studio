@@ -10,6 +10,10 @@ REAPER bleibt die eigentliche DAW. Vorrang: eigenständige Nutzung und Verwaltun
 
 Eigenständiger kompositorischer Arbeitsbereich in der hellen Studioansicht, gemeinsame Liedvertonung mit Synthesizer V und REAPER. Verbindliches [Fach- und Entwicklungskonzept](VOCAL-STUDIO.md), Entwicklung separat auf `feat/vocal-composition-probe-0.1.0`. Native Machbarkeitsprüfung vor Integration; keine Änderung der bisherigen Zielversionen oder Prioritäten.
 
+## Vocal Alignment (Beschluss 06.12.2026)
+
+Eigenständiges Modul neben Vocal Composition in der hellen Studioansicht: vorhandene MIDI-Gesangsmelodie und bereitgestellten Liedtext musikalisch korrekt verbinden; Begleitung und Noten erhalten, fortschreitenden Textversatz durch überprüfte Phrasenanker vermeiden. Siehe [verbindliche Zielsetzung](VOCAL-ALIGNMENT.md). Unabhängige Entwicklung und Abnahme, gemeinsamer SynthV-Adapter; keine Audioanalyse oder YouTube-Anbindung. Keine Änderung bisheriger Zielversionen und Prioritäten.
+
 ## Reihenfolge der Funktionspakete
 
 | Zielversion | Umfang / Abnahmekriterien |
