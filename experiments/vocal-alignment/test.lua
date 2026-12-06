@@ -59,3 +59,65 @@ check("lyric omitted word rejected",true,function()local a=lyric_response();tabl
 check("lyric invalid stress rejected",true,function()local a=lyric_response();a.words[1].syllables[1].stress="loud";return L.accept(lr,a)==nil end)
 check("lyric unicode retained",true,function()local a=L.request("Über","de");return a.words[1].text=="Über" end)
 check("prepared lyrics feed anchor request",true,function()local a=assert(L.accept(lr,lyric_response()));return A.request(P,notes,a.syllables)~=nil end)
+
+local R=dofile("experiments/vocal-alignment/runner.lua")
+local V=dofile("experiments/vocal-alignment/voice_separation.lua")
+local E=dofile("experiments/vocal-alignment/midi_export.lua")
+local stages={}
+local function mock_provider(q)
+ stages[#stages+1]=q.schema
+ if q.schema=="vocal-lyrics-1" then
+  assert(q.original=="Morgenlicht,\nwir gehn" and not q.anchors)
+  return lyric_response()
+ end
+ if q.schema=="vocal-anchors-1" then
+  assert(#q.notes==8 and not q.anchors)
+  return response()
+ end
+ assert(q.schema=="vocal-assignments-1" and #q.anchors==2)
+ return assignments()
+end
+local prepared=assert(R.prepare(L,P,A,mock_provider,notes,"Morgenlicht,\nwir gehn","de"))
+assert(R.finish(A,M,mock_provider,prepared,false)==nil and #stages==2)
+assert(R.finish(A,M,mock_provider,prepared,true).review[2].uncertain and #stages==3)
+print("staged provider transport and confirmation (mock) PASS")
+
+local poly={{start=0,stop=1,pitch=72},{start=0,stop=1,pitch=60},
+ {start=0,stop=1,pitch=60},{start=1,stop=2,pitch=74},{start=1,stop=2,pitch=62}}
+local split=assert(V.split_with_unisons(poly,2))
+assert(table.concat(split.voices[1],",")=="1,4")
+assert(table.concat(split.voices[2],",")=="2,5")
+assert(split.excess_unisons[1].index==3 and split.excess_unisons[1].matching_index==2)
+print("voice partition preserves excess unison identity PASS")
+
+local a={name="Sopran",notes={},syllables=text,anchors=anchors,candidate=fixture()}
+for i,n in ipairs(notes) do
+ a.notes[i]={start=math.floor(n.start*480)+240,stop=math.floor(n.stop*480)+240,
+  pitch=n.pitch,velocity=73,channel=2}
+end
+local b={name="Alt",notes=a.notes,syllables={{text="Ah"}},anchors={
+ {first_note=1,last_note=2,first_syllable=1,last_syllable=1}},candidate={{s(1),m(1)}}}
+local timing={{tick=0,tempo=600000,numerator=3,denominator_power=2}}
+local before=assert(E.encode(M,480,timing,{a,b}))
+local corrected=assert(M.replace_phrase(a.notes,a.syllables,a.anchors,a.candidate,1,{s(1),m(1),s(2),s(3)}))
+a.candidate=corrected
+local after=assert(E.encode(M,480,timing,{a,b}))
+local format,nTracks,ppq=string.unpack(">I2I2I2",after,9)
+assert(format==1 and nTracks==3 and ppq==480)
+local function read_track(file,pos)
+ assert(file:sub(pos,pos+3)=="MTrk")
+ local len,data=string.unpack(">I4",file,pos+4)
+ return file:sub(data,data+len-1),data+len
+end
+local _,start=read_track(before,15)
+local original,other=read_track(before,start)
+local edited,nextTrack=read_track(after,start)
+assert(read_track(before,other)==read_track(after,nextTrack))
+assert(original~=edited)
+assert(edited:find(string.char(0x81,0x70,255,5,3).."Mor",1,true))
+assert(edited:find(string.char(0x92,61,73),1,true))
+assert(edited:find(string.char(255,5,1).."+",1,true))
+assert(edited:find(string.char(255,5,3).."wir",1,true))
+assert(not edited:find(string.char(0x92,65,73),1,true))
+assert(E.encode(M,480,{}, {a})==nil)
+print("SMF export: pickup, lyric events, instrumental gap and independent voice correction PASS")
