@@ -1,5 +1,15 @@
 # Projektstand – Composition-Studio
 
+## 07.12.2026 – Vocal Alignment 0.1.5-dev (ISOLIERT IN CI GEPRÜFT)
+
+Der Entwicklungsbranch war bei Auftragsbeginn gegenüber `main` 48 Commits voraus und enthielt die Vorarbeiten für Vocal Alignment sowie getrennte Probe-Dateien aus Vocal Composition. Das vorhandene Alignment-Protokoll und die Stimmtrennung wurden weiterverwendet. `midi_export.lua` erzeugt Standard-MIDI Format 1 für validierte Gesangslinien mit gemeinsamer ganzzahliger PPQ-Zeitachse, vorgegebener Tempo-/Taktkarte, Lyric-Metaevents und `+` für Melismanoten. Der Baustein erzeugt Bytes im Speicher. Er schreibt keine REAPER-Items und exportiert nur die ausgewählten Gesangslinien; die Quellbegleitung bleibt im Projekt. Die Host-Abbildung auf exakte MIDI-Ticks und ein Exportdialog fehlen.
+
+[GitHub Actions 47715043268](https://github.com/wibem1/Composition-Studio/actions/runs/47715043268) am Commit `445363de9a4cb67ce8ad87652ac870ab113a4ee3`: 28 Lua-5.4-Prüfgruppen bestanden. Darunter Bestätigungsgrenze im mehrstufigen Provider-Mock, Auftrennung eines mehrstimmigen Ausschnitts mit überschüssigem Unisono, Auftakt, Melisma, zweite Stimme mit anderer Silbenzahl, MIDI-Text-/Notenereignisse und unveränderte zweite Exportspur nach lokaler Korrektur. Keine native REAPER- oder Live-Provider-Prüfung. Das frühere Twinkle-Ergebnis kannte die Sollfassung. Für The First Noel wurden in diesem Schritt weder die Originaldatei erneut geprüft noch beide Strophen mit Refrains blind zugeordnet.
+
+**Offen:** Anschluss an die asynchrone Studio-KI mit Anbieter-/Modellwahl, Denkstufe und Kostendiagnose, REAPER-Quelladapter, heller Arbeitsbereich, interaktive Kontrolle/Korrektur und Dateiausgabe. Live-Providerzugang und native REAPER-Prüfumgebung stehen in dieser Sitzung nicht zur Verfügung. Kein modular gebautes Paket, keine Update-/Rücksicherungsprüfung für 1.7-test1, kein Merge und keine Veröffentlichung. `main` und sein Updatekanal wurden nicht verändert.
+
+**Nächster Schritt:** Den stufenweisen Alignment-Auftrag an `launch`/`poll_job` anschließen und mit dem vorhandenen UI-/Transport-Mock prüfen. Für einen späteren Release-PR die Vocal-Composition-Probe-Dateien aus dem Alignment-Diff heraushalten.
+
 ## 07.12.2026 – Vocal Alignment: Mehrstimmigkeit eingeplant (KONZEPT)
 
 Nutzer wünscht mehrstimmigen Gesang bei auftrennbaren MIDI-Stimmen. [Zielsetzung erweitert](docs/VOCAL-ALIGNMENT.md): gemeinsame Zeitachse, stabile Stimm-IDs, unabhängige Text-/Silben-/Phrasenanker, wählbare Gesangs-/Instrumentalrollen, stimmbezogene SynthV-Ziele und Korrekturschutz. Solo zuerst, dann Duett und SATB-Noel; Datenmodell von Anfang an auf mehrere Stimmen auslegen. Keine Softwareänderung, kein Release; aktueller Solo-Test und vollständiger Melodievergleich bleiben nächster Schritt. Mehrstimmige SynthV-Anbindung und musikalische Abnahme offen.
