@@ -1,5 +1,5 @@
--- Vocal Alignment 0.1.2-dev: provider-neutral two-stage contract.
-local A={version="0.1.2-dev"}
+-- Vocal Alignment 0.1.3-dev: provider-neutral two-stage contract.
+local A={version="0.1.3-dev"}
 local function idx(x,max) return type(x)=="number" and x>=1 and x<=max and x%1==0 end
 local function array(t)
  if type(t)~="table" then return false end
@@ -14,7 +14,7 @@ function A.request(P,notes,syllables)
  local text={}
  for i,s in ipairs(syllables) do
   if type(s)~="table" or type(s.text)~="string" or s.text=="" or not idx(s.line,1000000) then return nil,"invalid syllable "..i end
-  text[i]={id=i,text=s.text,line=s.line,stress=s.stress}
+  text[i]={id=i,text=s.text,line=s.line,word=s.word,stress=s.stress}
  end
  return {schema="vocal-anchors-1",instruction=P.instruction.." Return JSON with schema, phrases (first_note,last_note,first_syllable,last_syllable,reason,uncertain), and instrumental_notes (array of note IDs). Classify every note. Do not assign individual syllables yet.",notes=analysis.notes,boundaries=analysis.boundaries,syllables=text}
 end
