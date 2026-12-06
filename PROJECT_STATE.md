@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 06.12.2026 – Vocal Alignment 0.1.0-dev (UNGETESTET)
+
+Nutzer bestätigt Vorrang von Vocal Alignment vor Vocal Composition. Eigener Zweig `feat/vocal-alignment` vom dokumentierten Probe-Stand; bestehende Runtime unverändert. [Isolierter Lua-Kern und Testvertrag](experiments/vocal-alignment/README.md): feste Phrasen-/Silbenanker, Validierung von Reihenfolge, Vollständigkeit, Melismen, Grenzen und lokaler Korrektur. Acht synthetische Assertions vorhanden, nicht ausgeführt (texlua akzeptiert stdin nicht; keine lokalen Work-Dateien). Noch keine musikalische Zuordnung durch KI, MIDI-Import, UI oder SynthV-Integration. Nächster Schritt: Tests des tatsächlichen Quellstands ausführen, anschließend musikalische Ankerermittlung. Keine Veröffentlichung.
+
 ## 06.12.2026 – Vocal Alignment (EIGENSTÄNDIGES MODUL, KONZEPT)
 
 Nutzer beschließt unabhängige Entwicklung von Vocal Composition und Vocal Alignment. [Zielsetzung](docs/VOCAL-ALIGNMENT.md), mit Vocal-Studio-Konzept und Roadmap verknüpft. Bestehende MIDI-Melodie und Begleitung unverändert; Textzuordnung mit festen Phrasenankern, lokaler Korrektur und Kontrolle gegen fortschreitenden Textversatz. Keine Audio-/YouTube-Analyse. Vorgesehener eigener Implementierungszweig `feat/vocal-alignment`; Dokumentation zunächst auf `feat/vocal-composition-probe-0.1.0`. Nächster eigener Schritt: Alignment-Datenvertrag und synthetische Testfälle; gemeinsamer nativer SynthV-Hosttest bleibt offen. Keine Softwareänderung, kein Release.
