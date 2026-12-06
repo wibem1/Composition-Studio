@@ -1,5 +1,13 @@
 # Projektstand – Composition-Studio
 
+## 07.12.2026 – Vocal Alignment 0.1.7-dev (STUDIO-JOBPFAD IN CI GEPRÜFT)
+
+Die modularen Studio-Quellen enthalten nun die vorhandene Text-, Phrasen- und Zuordnungsvalidierung. Der Adapter nutzt `launch` und `poll_job` für Silbenanalyse, Vorschlag fester Phrasenanker und bestätigungspflichtige Notenzuordnung. Er übernimmt die im Studio gewählte Provider-/Modell-/Denk-Konfiguration und die bestehende Kosten- und Verbrauchserfassung. Der musikalische Projektkontext anderer Studio-Arbeitsbereiche wird bei diesen Aufträgen nicht angehängt. Modellantworten werden als Daten gelesen und strukturell validiert.
+
+[GitHub Actions 47716633821](https://github.com/wibem1/Composition-Studio/actions/runs/47716633821) am Commit `a59e1deca37bd83f8e998c162b65775849f48add`: isolierte Lua-Regression mit 30 Prüfgruppen einschließlich Jobadapter-Mock, modularer Build der drei Standalone-Dateien im CI-Runner und Syntaxprüfung der erzeugten Studio-Runtime bestanden. Die Toolchain hat keine Installationsdateien im Updatekanal veröffentlicht. Gesamtregression, echter Provider, REAPER und Update/Rücksicherung wurden in diesem Schritt nicht geprüft.
+
+**Nächster Schritt:** Den lesenden REAPER-MIDI-Quelladapter und die Stimmwahl mit dem Jobadapter im hellen Studio-Arbeitsbereich verbinden. Danach folgen interaktive Korrektur und Anschluss des vorhandenen MIDI-Exports. `1.7-test1` bleibt unveröffentlicht.
+
 ## 07.12.2026 – Vocal Alignment 0.1.6-dev (ISOLIERT IN CI GEPRÜFT)
 
 Der Entwicklungsbranch war bei Auftragsbeginn gegenüber `main` 48 Commits voraus und enthielt die Vorarbeiten für Vocal Alignment sowie getrennte Probe-Dateien aus Vocal Composition. Das vorhandene Alignment-Protokoll und die Stimmtrennung wurden weiterverwendet. `midi_export.lua` erzeugt Standard-MIDI Format 1 für validierte Gesangslinien mit gemeinsamer ganzzahliger PPQ-Zeitachse, vorgegebener Tempo-/Taktkarte, Lyric-Metaevents und `+` für Melismanoten. Der Baustein erzeugt Bytes im Speicher. In 0.1.6-dev stellt der Runner separat aufrufbare Schritte für die asynchrone Jobwarteschlange bereit; der Transportadapter in Studio steht noch aus. Er schreibt keine REAPER-Items und exportiert nur die ausgewählten Gesangslinien; die Quellbegleitung bleibt im Projekt. Die Host-Abbildung auf exakte MIDI-Ticks und ein Exportdialog fehlen.
