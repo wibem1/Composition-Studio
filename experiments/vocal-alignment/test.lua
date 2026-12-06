@@ -22,3 +22,28 @@ check("pickup and crossing preserved",true,function()local a=P.analyze(melody);r
 check("rest and long note boundary",true,function()local a=P.analyze(melody);return a.boundaries[2].before_note==3 and a.boundaries[2].score==3 end)
 check("invalid pitch",true,function()return P.analyze({{start=0,stop=1,pitch=128}})==nil end)
 check("empty melody",true,function()return P.analyze({})==nil end)
+
+local A=dofile("experiments/vocal-alignment/protocol.lua")
+local text={}
+for i,v in ipairs(syllables) do text[i]={text=v,line=i<=3 and 1 or 2} end
+local req=assert(A.request(P,notes,text))
+local function response()
+ return {schema="vocal-anchors-1",phrases={{first_note=1,last_note=4,first_syllable=1,last_syllable=3,reason="first line",uncertain=false},{first_note=6,last_note=8,first_syllable=4,last_syllable=5,reason="second line",uncertain=true}},instrumental_notes={5}}
+end
+check("anchor acceptance",true,function()return A.anchors(req,response())~=nil end)
+check("unclassified note rejected",true,function()local r=response();r.instrumental_notes={};return A.anchors(req,r)==nil end)
+check("instrumental overlap rejected",true,function()local r=response();r.instrumental_notes={4,5};return A.anchors(req,r)==nil end)
+check("anchor confirmation required",true,function()return A.assignment_request(req,assert(A.anchors(req,response())),false)==nil end)
+local ar=assert(A.assignment_request(req,assert(A.anchors(req,response())),true))
+local function assignments()
+ local rows={}
+ for p,entries in ipairs(fixture()) do
+  local a={}
+  for n,v in pairs(entries) do a[#a+1]={note=n,kind=v.kind,syllable=v.syllable} end
+  rows[p]={assignments=a,uncertain=p==2,reason="test"}
+ end
+ return {schema="vocal-assignments-1",phrases=rows}
+end
+check("assignment acceptance",true,function()local v=A.assignments(M,ar,assignments());return v~=nil and v.review[2].uncertain end)
+check("duplicate note rejected",true,function()local v=assignments();local a=v.phrases[1].assignments;a[#a+1]=a[1];return A.assignments(M,ar,v)==nil end)
+check("shift across confirmed anchor rejected",true,function()local v=assignments();for _,a in ipairs(v.phrases[2].assignments) do if a.note==6 then a.syllable=3 end end;return A.assignments(M,ar,v)==nil end)
