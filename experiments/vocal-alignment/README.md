@@ -14,3 +14,11 @@ Prüfung: 12 Assertions (acht Kernfälle und vier neue Analysefälle) in Lua 5.4
 
 ## 0.1.3-dev – Liedtextaufbereitung (UNGETESTET)
 `lyrics.lua` bereitet UTF-8-Originaltext mit stabilen Wort-/Zeilenreferenzen für KI-Silbentrennung vor und akzeptiert nur vollständige, unveränderte Wörter in Originalreihenfolge. Betonungswerte und Unsicherheitsmarkierungen werden erfasst; Wortreferenzen bleiben im Alignment-Auftrag. Wiederholungen müssen im Eingabetext explizit enthalten sein. Interpunktion bleibt zur Integritätsprüfung erhalten; Gesangstoken-Normalisierung und Abschnittslabels sind noch offen. Sechs weitere Assertions, insgesamt 25; nicht ausgeführt. Keine Provideranbindung oder musikalische KI-Prüfung. Nächster Schritt: tatsächliche Tests in CI oder Lua-Laufzeit, danach vorhandenen Provider anschließen.
+
+## 0.1.5-dev / 0.1.6-dev – MIDI-Export und gestufter Providervertrag
+
+`midi_export.lua` erzeugt Standard-MIDI Format 1 für validierte Gesangslinien auf einer gemeinsamen PPQ-Zeitachse. Der Aufrufer liefert bereits aufgelöste ganzzahlige MIDI-Ticks und Tempo-/Taktdaten. Gesungene Silben werden als Lyric-Metaevents ausgegeben, Melismanoten als `+`. Begleitnoten außerhalb der gewählten Gesangsphrasen verbleiben im Quellprojekt. Die Exportbytes werden im Speicher erzeugt. Die spätere REAPER-Auswahl, der Dateidialog und die Interpretation des Melismazeichens in einem Empfänger sind separat zu prüfen.
+
+`runner.lua` bietet mit `begin`, `accept_lyrics` und `accept_anchors` getrennte Schritte für die asynchrone Studio-Jobwarteschlange. Der Aufrufer hält den Zustand pro Stimme. Vor dem dritten Auftrag fordert `protocol.assignment_request` weiterhin eine explizite Bestätigung. Der Produktivadapter und der Arbeitsbereich stehen aus.
+
+Prüfung: `lua5.4 experiments/vocal-alignment/test.lua` oder GitHub Actions „Vocal Alignment regression“. Providerantworten im Test sind Fixtures. Native REAPER-Prüfung, Live-Aufrufe und unabhängige musikalische Blindtests bleiben offen.
