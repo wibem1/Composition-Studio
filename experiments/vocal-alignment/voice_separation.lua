@@ -1,5 +1,5 @@
--- MIDI Voice Separation 0.1.0-dev. Read-only partition proposal.
-local V={version="0.1.0-dev"}
+-- MIDI Voice Separation 0.1.1-dev. Read-only partition proposal.
+local V={version="0.1.1-dev"}
 local function finite(x)return type(x)=="number" and x==x and math.abs(x)<math.huge end
 -- Single source track/channel; explicit voice count, high-to-low initial order.
 -- Beam search retains alternative voice-leading paths, including crossings.
@@ -44,5 +44,46 @@ function V.split(notes,k)
  while path do local v=voices[path.voice];v[#v+1]=path.index;path=path.prev end
  for _,v in ipairs(voices) do table.sort(v,function(a,b)return notes[a].start<notes[b].start end) end
  return {voices=voices,cost=best.cost,requires_review=true}
+end
+-- Explicit opt-in for over-capacity exact-unison events. Keep all source IDs.
+-- Never silently discard an event or change its timing.
+function V.split_with_unisons(notes,k)
+ local result,err=V.split(notes,k)
+ if result then result.excess_unisons={};return result end
+ if not err:match("^overlap exceeds") then return nil,err end
+ local order={}
+ for i=1,#notes do order[i]=i end
+ table.sort(order,function(i,j)
+  local a,b=notes[i],notes[j]
+  if a.start~=b.start then return a.start<b.start end
+  if a.pitch~=b.pitch then return a.pitch>b.pitch end
+  if a.stop~=b.stop then return a.stop<b.stop end
+  return i<j
+ end)
+ local kept,ids,extra,active={},{},{},{}
+ for _,i in ipairs(order) do
+  local n=notes[i];local live={};local duplicate
+  for _,j in ipairs(active) do
+   local a=notes[j]
+   if a.stop>n.start then
+    live[#live+1]=j
+    if a.start==n.start and a.stop==n.stop and a.pitch==n.pitch then duplicate=j end
+   end
+  end
+  active=live
+  if #active>=k and duplicate then
+   extra[#extra+1]={index=i,matching_index=duplicate}
+  else
+   kept[#kept+1]=n;ids[#ids+1]=i;active[#active+1]=i
+  end
+ end
+ if #extra==0 then return nil,err end
+ result,err=V.split(kept,k)
+ if not result then return nil,err end
+ for _,voice in ipairs(result.voices) do
+  for i,j in ipairs(voice) do voice[i]=ids[j] end
+ end
+ result.excess_unisons=extra
+ return result
 end
 return V
