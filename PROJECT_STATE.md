@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 06.12.2026 – Vocal Alignment: Twinkle-Referenztest
+
+[Fixture](experiments/vocal-alignment/fixtures/twinkle-input.json) mit 42 Melodienoten, 12 Takten in C-Dur, 4/4 bei 100 BPM, sechs Textzeilen; [MIDI-Generator](experiments/vocal-alignment/fixtures/generate_twinkle.py) erzeugt Melodie und eigene Klavierbegleitung ohne Lyric-Metaevents. Binärdaten in Speicher erzeugt und Melodie zurückgelesen; Binärcommit nicht möglich, da Commit-API keinen Basistree lieferte. Generator/JSON gesichert, keine lokale Work-Datei. Chat-Modell-Zuordnung (nicht blind, Sollfassung bekannt) gegen separate Referenz per JS verglichen: 42/42 Silben und 6/6 Phrasenanker korrekt, [Ergebnis](experiments/vocal-alignment/fixtures/twinkle-chat-result.json). Keine Ausführung des Lua-Moduls oder externen Providers, keine Hörprüfung. Nächster Schritt: tatsächliche KI-Provideranbindung mit ausschließlich MIDI-Daten und ungeteiltem Text testen, Sollfassung erst nach Antwort vergleichen. Kein Release und keine Versionsänderung der Software.
+
 ## 06.12.2026 – Vocal Alignment 0.1.3-dev (UNGETESTET)
 
 Liedtextaufbereitung in `experiments/vocal-alignment/lyrics.lua` mit Wort-/Zeilenreferenzen, KI-Silbenantwortprüfung auf unveränderten Wortlaut, Reihenfolge, Vollständigkeit und Betonungswerte; sechs neue Assertions (25 insgesamt), nicht ausgeführt. Provideranschluss und tatsächliche musikalische Zuordnung offen. Interpunktion und Abschnittslabels für Gesangstransfer noch zu behandeln. Nächster Schritt: echte Regression des aktuellen Quellstands, anschließend Anschluss an vorhandene KI-Schnittstelle. Main und Vocal Composition unverändert; keine Freigabe.
