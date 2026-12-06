@@ -13,7 +13,7 @@ Vocal Alignment und [Vocal Composition](VOCAL-STUDIO.md) sind getrennte Arbeitsb
 ## Bedienung
 
 1. Brauchbare MIDI-Datei in REAPER laden; Begleitung mit vorhandenen Instrumenten wiedergeben.
-2. Die monophone Gesangsmelodie bzw. ihren MIDI-Kanal/Items eindeutig auswählen. Mehrdeutige oder mehrstimmige Quellen melden statt raten.
+2. Eine oder mehrere monophone Gesangslinien bzw. ihre MIDI-Kanäle/Items eindeutig auswählen; mehrstimmige Quellen bei Bedarf mit MIDI Voice Separation auftrennen und Vorschlag bestätigen.
 3. Vollständigen Liedtext eingeben, gegebenenfalls Strophen/Refrains und Wiederholungen kennzeichnen. KI analysiert tatsächliche MIDI-Einsätze, Dauern, Pausen, Takt-/Tempokarte, Auftakte, melodische Phrasen, metrische Akzente und wiederkehrende Abschnitte sowie Silben, Wort- und Satzbetonung.
 4. Zunächst Textabschnitte musikalischen Phrasen und Takten zuordnen, dann einzelne Silben konkreten Noten. Melismen und Verzierungen berücksichtigen; keine mechanische fortlaufende Verteilung.
 5. Vorschlag auf Textvollständigkeit, metrische Plausibilität, Phrasenanschlüsse und Verschiebungen prüfen. Unklare Stellen mit Takt, Phrase, Text und Noten anzeigen; gezielt korrigieren können. Vorschlag vor Anwendung bestätigen.
@@ -31,7 +31,7 @@ MIDI-Tonhöhen, Einsätze, Längen, Tempo-/Taktkarte, Begleitung, Controller und
 
 ## Bewusste Begrenzung
 
-Keine Audio-Referenz, YouTube-Anbindung, Audioanalyse, Stimmextraktion, Transkription oder automatische Liedtextbeschaffung. Keine neue Gesangssynthese. Ausgangspunkt ist eine brauchbare MIDI-Melodie und der vom Nutzer bereitgestellte Text. Fehlende musikalische Information wird als Unsicherheit behandelt, nicht durch erfundene Noten ersetzt.
+Keine Audio-Referenz, YouTube-Anbindung, Audioanalyse, Audio-Stimmextraktion, Transkription oder automatische Liedtextbeschaffung. Keine neue Gesangssynthese. Ausgangspunkt ist eine brauchbare MIDI-Melodie und der vom Nutzer bereitgestellte Text. Fehlende musikalische Information wird als Unsicherheit behandelt, nicht durch erfundene Noten ersetzt.
 
 ## Entwicklungs- und Abnahmepakete
 
@@ -47,3 +47,9 @@ Reine Konzeptentscheidung, keine Softwareversion vergeben und keine Implementier
 ## Erweiterung: MIDI Voice Separation
 
 Vom Projektinhaber bestätigt: mehrstimmige MIDI-Spuren müssen vor der Textzuordnung auftrennbar sein. Eigenständiges wiederverwendbares Modul; zunächst Spur-/Kanaltrennung, dann musikalische Linienzuordnung bei gemeinsamer Spur/Kanal. Vorschläge mit Stimmkontinuität, Intervallen, Pausen und möglichen Kreuzungen; Auswahl der Gesangsstimme durch Nutzer. Originaldaten unverändert, vollständige Noten-ID-Partition einschließlich gesondert ausgewiesener überschüssiger exakter Unisono-Ereignisse. Keine automatische Löschung. Hörprüfung erforderlich; keine Garantie der Rekonstruktion ursprünglicher Stimmen aus MIDI allein.
+
+## Erweiterung: Mehrstimmiger Gesang (Planungsentscheidung)
+
+Vocal Alignment von Anfang an für eine Sammlung stabil identifizierter Gesangsstimmen auslegen, nicht für genau eine globale Melodie. Jede bestätigte monophone MIDI-Linie kann Gesang oder Instrument bleiben; Solo, Duett, Ensemble und SATB-Chor sind Zielbesetzungen. Gemeinsame Projektzeitachse, Tempo, Taktkarte, Form und Abschnittsreferenzen; je Stimme eigene Noten-IDs, Textreferenz (gemeinsamer Text als Standard, optional abweichender Text oder stimmbezogene Wiederholung), Silben, Phrasenanker, Melismen, Pausen, Unsicherheiten und Freigabe. Gemeinsame Textanalyse wiederverwenden, aber niemals Sopran-Zuordnung blind auf andere Stimmen kopieren. Gleichzeitige Textstellen bei homophonem Satz koordinieren; eigenständige Einsätze und Textwiederholungen bei Polyphonie zulassen. Korrektur einer Stimme darf bestätigte andere Stimmen nicht verändern. Stimmbezogene SynthV-Zielspur, Stimme/Sprache und ggf. Plugininstanz eindeutig binden; tatsächliche Mehrspur-/Instanzfähigkeit, Rücklesen und Synchronität erst im Host nachweisen. Nur erfolgreich übertragene Gesangslinien reversibel von instrumentaler Wiedergabe ausnehmen, übrige Begleitung und Original-MIDI erhalten; ungelöste Unisono-Ereignisse vor Transfer klären. Keine automatische Erfindung weiterer Gesangslinien.
+
+Abnahme stufenweise: zuerst laufender Solo-Noel-Test, danach zweistimmiger Satz mit unterschiedlichen Notenzahlen und Einsätzen, schließlich vierstimmiger Noel-Satz (nach musikalischer Validierung aller Stimmen), gemeinsamer Text und gezielte lokale Korrektur ohne Verschiebung anderer Stimmen. Hörprüfung von Diktion, zeitlichem Zusammenwirken und Synchronität mit REAPER. Datenmodell und Schnittstellen jetzt mehrstimmigkeitsfähig planen; kein vorgezogener GUI-/Chor-Ausbau vor funktionsfähigem Solo-Workflow. Noch keine Implementierung der Mehrstimmigkeit oder Hostfreigabe.
