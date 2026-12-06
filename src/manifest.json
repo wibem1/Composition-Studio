@@ -1983,6 +1983,154 @@
       ]
     },
     {
+      "id": "music/vocal_core",
+      "path": "src/music/vocal_core.lua",
+      "kind": "portable",
+      "exports": [
+        "vocal_core"
+      ],
+      "parameters": [],
+      "provides": [
+        "vocal_core"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "type",
+        "math",
+        "table",
+        "ipairs",
+        "pairs"
+      ],
+      "host_apis": []
+    },
+    {
+      "id": "music/vocal_runner",
+      "path": "src/music/vocal_runner.lua",
+      "kind": "portable",
+      "exports": [
+        "vocal_runner"
+      ],
+      "parameters": [],
+      "provides": [
+        "vocal_runner"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "type",
+        "math",
+        "table",
+        "ipairs",
+        "pairs"
+      ],
+      "host_apis": []
+    },
+    {
+      "id": "music/vocal_protocol",
+      "path": "src/music/vocal_protocol.lua",
+      "kind": "portable",
+      "exports": [
+        "vocal_protocol"
+      ],
+      "parameters": [],
+      "provides": [
+        "vocal_protocol"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "type",
+        "math",
+        "table",
+        "ipairs",
+        "pairs"
+      ],
+      "host_apis": []
+    },
+    {
+      "id": "music/vocal_phrases",
+      "path": "src/music/vocal_phrases.lua",
+      "kind": "portable",
+      "exports": [
+        "vocal_phrases"
+      ],
+      "parameters": [],
+      "provides": [
+        "vocal_phrases"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "type",
+        "math",
+        "table",
+        "ipairs",
+        "pairs"
+      ],
+      "host_apis": []
+    },
+    {
+      "id": "music/vocal_lyrics",
+      "path": "src/music/vocal_lyrics.lua",
+      "kind": "portable",
+      "exports": [
+        "vocal_lyrics"
+      ],
+      "parameters": [],
+      "provides": [
+        "vocal_lyrics"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "type",
+        "math",
+        "table",
+        "ipairs",
+        "pairs"
+      ],
+      "host_apis": []
+    },
+    {
+      "id": "workflow/vocal_alignment",
+      "path": "src/workflow/vocal_alignment.lua",
+      "kind": "workflow",
+      "exports": [],
+      "parameters": [],
+      "provides": [
+        "vocal_alignment"
+      ],
+      "requires": [
+        "busy",
+        "costs",
+        "get_key",
+        "launch",
+        "json_escape",
+        "decode_engine_json",
+        "vocal_core",
+        "vocal_lyrics",
+        "vocal_phrases",
+        "vocal_protocol",
+        "vocal_runner"
+      ],
+      "writes": [
+        "busy"
+      ],
+      "globals": [
+        "assert",
+        "ipairs",
+        "math",
+        "next",
+        "pairs",
+        "pcall",
+        "table",
+        "tostring",
+        "type"
+      ],
+      "host_apis": []
+    },
+    {
       "id": "workflow/jobs",
       "path": "src/workflow/jobs.lua",
       "kind": "workflow",
@@ -2036,7 +2184,8 @@
         "whole_track",
         "work_title",
         "workflow_adapter",
-        "workflow_core"
+        "workflow_core",
+        "vocal_alignment"
       ],
       "writes": [
         "busy",

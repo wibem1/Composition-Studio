@@ -1,4 +1,4 @@
-local M=dofile("experiments/vocal-alignment/core.lua")
+local M=dofile("src/music/vocal_core.lua").vocal_core
 local notes={}
 for i=1,8 do notes[i]={start=i-1,stop=i-0.1,pitch=60+i} end
 local syllables={"Mor","gen","licht","wir","gehn"}
@@ -16,14 +16,14 @@ check("overlapping melody",false,function()local old=notes[2].start;notes[2].sta
 check("local correction preserves neighbour",true,function()local c=fixture();local p=M.replace_phrase(notes,syllables,anchors,c,1,{s(1),m(1),s(2),s(3)});return p~=nil and p[2]==c[2] and c[1][2].syllable==2 end)
 check("invalid local correction rejected",true,function()local c=fixture();local p=M.replace_phrase(notes,syllables,anchors,c,1,{s(1),s(2),m(2),m(2)});return p==nil and c[2][6].syllable==4 end)
 
-local P=dofile("experiments/vocal-alignment/phrases.lua")
+local P=dofile("src/music/vocal_phrases.lua").vocal_phrases
 local melody={{start=3.5,stop=4,pitch=60,bar=1,beat=4.5},{start=4,stop=6,pitch=62,bar=2,beat=1},{start=7,stop=8,pitch=64,bar=2,beat=4}}
 check("pickup and crossing preserved",true,function()local a=P.analyze(melody);return a.notes[1].start==3.5 and a.boundaries[1].before_note==2 and a.boundaries[1].score==0.25 end)
 check("rest and long note boundary",true,function()local a=P.analyze(melody);return a.boundaries[2].before_note==3 and a.boundaries[2].score==3 end)
 check("invalid pitch",true,function()return P.analyze({{start=0,stop=1,pitch=128}})==nil end)
 check("empty melody",true,function()return P.analyze({})==nil end)
 
-local A=dofile("experiments/vocal-alignment/protocol.lua")
+local A=dofile("src/music/vocal_protocol.lua").vocal_protocol
 local text={}
 for i,v in ipairs(syllables) do text[i]={text=v,line=i<=3 and 1 or 2} end
 local req=assert(A.request(P,notes,text))
@@ -48,7 +48,7 @@ check("assignment acceptance",true,function()local v=A.assignments(M,ar,assignme
 check("duplicate note rejected",true,function()local v=assignments();local a=v.phrases[1].assignments;a[#a+1]=a[1];return A.assignments(M,ar,v)==nil end)
 check("shift across confirmed anchor rejected",true,function()local v=assignments();for _,a in ipairs(v.phrases[2].assignments) do if a.note==6 then a.syllable=3 end end;return A.assignments(M,ar,v)==nil end)
 
-local L=dofile("experiments/vocal-alignment/lyrics.lua")
+local L=dofile("src/music/vocal_lyrics.lua").vocal_lyrics
 local lr=assert(L.request("Morgenlicht,\r\nwir gehn","de"))
 local function lyric_response()
  return {schema="vocal-lyrics-1",words={{id=1,uncertain=false,syllables={{text="Mor",stress="primary"},{text="gen",stress="unstressed"},{text="licht,",stress="secondary"}}},{id=2,uncertain=false,syllables={{text="wir",stress="unknown"}}},{id=3,uncertain=true,syllables={{text="gehn",stress="primary"}}}}}
@@ -60,7 +60,7 @@ check("lyric invalid stress rejected",true,function()local a=lyric_response();a.
 check("lyric unicode retained",true,function()local a=L.request("Über","de");return a.words[1].text=="Über" end)
 check("prepared lyrics feed anchor request",true,function()local a=assert(L.accept(lr,lyric_response()));return A.request(P,notes,a.syllables)~=nil end)
 
-local R=dofile("experiments/vocal-alignment/runner.lua")
+local R=dofile("src/music/vocal_runner.lua").vocal_runner
 local V=dofile("experiments/vocal-alignment/voice_separation.lua")
 local E=dofile("experiments/vocal-alignment/midi_export.lua")
 local stages={}
@@ -134,3 +134,42 @@ assert(R.accept_anchors(A,secondAnchors,response())==nil)
 assert(R.accept_anchors(A,firstAnchors,response()).anchors[2].first_note==6)
 assert(first.request.original=="Morgenlicht,\nwir gehn" and second.request.original=="Ah")
 print("independent asynchronous request state per voice PASS")
+
+local queued, reports, resets = nil, {}, 0
+local env=setmetatable({
+ vocal_core=M,vocal_lyrics=L,vocal_phrases=P,vocal_protocol=A,vocal_runner=R,
+ json_escape=function(s)return (s:gsub('[%c"\\]',function(v)return string.format("\\u%04x",v:byte()) end)) end,
+ get_key=function()return "mock" end,
+ decode_engine_json=function(value)
+  if value=="lyrics" then return lyric_response() end
+  if value=="anchors" then return response() end
+  if value=="assignments" then return assignments() end
+  error("invalid JSON")
+ end,
+ costs={begin=function()resets=resets+1 end},
+ launch=function(stage,prompt,key,data)
+  assert(key=="mock" and prompt:find('"schema"',1,true))
+  queued={stage=stage,prompt=prompt,data=data}
+  return true
+ end
+},{__index=_G})
+local file=assert(io.open("src/workflow/vocal_alignment.lua","r"))
+local code=file:read("*a")
+file:close()
+local flow=assert(load(code.."\nreturn vocal_alignment","vocal_alignment","t",env))()
+local function report(result,err) reports[#reports+1]={result=result,err=err} end
+assert(flow.start(notes,"Morgenlicht,\nwir gehn","de",report))
+assert(env.busy and resets==1 and queued.stage=="vocal_lyrics")
+assert(flow.start(notes,"Ah","de",report)==nil)
+flow.result(queued.stage,"lyrics",queued.data,nil,"mock")
+assert(queued.stage=="vocal_anchors" and env.busy and #reports==0)
+flow.result(queued.stage,"anchors",queued.data,nil,"mock")
+assert(not env.busy and queued.stage=="vocal_anchors" and #reports==1)
+assert(flow.confirm(reports[1].result,report))
+assert(env.busy and queued.stage=="vocal_assignments")
+flow.result(queued.stage,"assignments",queued.data,nil,"mock")
+assert(not env.busy and reports[2].result.candidate[2][6].syllable==4 and resets==1)
+assert(flow.start(notes,"Morgenlicht, wir gehn","de",report))
+flow.result(queued.stage,"invalid",queued.data,nil,"mock")
+assert(not env.busy and reports[3].err:find("JSON",1,true))
+print("Studio queue stages: confirm, busy guard, costs and malformed reply (mock) PASS")
