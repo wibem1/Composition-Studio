@@ -1,4 +1,24 @@
+## 07.12.2026 – Composition Studio 1.7-test7: Testfreigabe vorbereitet
+
+Die Testfassung ergänzt nach bestätigter Silben- und Phrasenzuordnung einen zweiten KI-Auftrag für eine Synthesizer-V-Performance. Die bestehende Anbieter-, Modell- und Denkstufenauswahl gilt auch für diesen Auftrag. Der Validator hält Noteinsätze und geschriebene Tonhöhen fest, beschränkt Notendaueränderungen auf ±18 %, schützt Phrasegrenzen und prüft Wertebereiche der unterstützten SynthV-Parameter.
+
+Das Synthesizer-V-Studio-2-Lua-Brückenskript liest den kopierten Plan, vergleicht Notenzahl, Tonhöhen und Einsätze mit der aktuell geöffneten Gesangsgruppe, fragt vor der Änderung nach und legt Änderungen im Undo-Verlauf ab. Unterstützte Parameterkurven einschließlich Vocal Modes werden nur angewendet, soweit die aktive Stimme sie meldet. Phonemzeiten und alle stimmspezifischen Parameter sind nicht vollständig abgedeckt.
+
+**Automatisierte Prüfung:** GitHub Actions Kandidatenbuild 47844088613 und Vocal Alignment Regression 47844088673 bestanden auf Quellcommit `f9d4ffbf3c4a486e9f7e9c6f46051dc331300813`; einschließlich Lua-Tests, Syntaxprüfung und vollständiger Python-Regressionssuiten. Runtime, Updater und Offline-Installer wurden anschließend erfolgreich gebaut und in Commit `6db419e4a6a5250269d3ea92d7e6ad91e9964c51` gesichert.
+
+**Offen:** Keine Live-KI-Qualitätsprüfung und kein nativer Synthesizer-V-2.3.1-Test mit Amara oder Liam. Die Testfreigabe erfolgt auf ausdrückliche Nutzeranweisung; musikalische Abnahme bleibt mit einer Projektkopie und einem kurzen Abschnitt nach der Installation erforderlich. Dies ist keine Bestätigung vollständiger SynthV-Parameterabdeckung.
+
+## 07.12.2026 – Vocal Alignment 1.7-test6-Kandidat (NICHT VERÖFFENTLICHT)
+
+Auf Entwicklungszweig `feat/synthv-performance-test6`, aufgebaut auf dem offenen 1.7-test5-Lyric-Export: bestätigte Gesangslinien schließen im MIDI-Export kurze Lücken zwischen Silben desselben Wortes oder Melismanoten derselben Silbe. Der Grenzwert beträgt 0,20 Viertel; ein Restabstand von 1/64 Viertel bleibt. Phrasenenden, getrennte Wörter, Noteinsätze und Tonhöhen bleiben unverändert. REAPER-Originalitems und Begleitung werden nicht bearbeitet. GitHub Actions 47839168633 (Commit e31476c): modularer Build, Vocal-Alignment-Lua-Regression, Lua-Syntaxprüfung sowie 22 Python-Suites und 3 Lua-Dateien bestanden; Runtime, Updater und Offline-Installer in GitHub Actions neu gebaut. Native Synthesizer-V-Prüfung steht aus.
+
+Dies ist noch keine vollständige KI-Performanceplanung. Die offiziellen Synthesizer-V-Skriptschnittstellen unterstützen Änderungen an Noten, Phonemattributen, Pitch-Kurven und Automationen; die Anwendung pro Stimme und ein KI-generierter Werteplan fehlen. Kein Testupdate, kein Merge nach `main`, keine Veröffentlichung. Vor einer weiteren Freigabe müssen native Wiedergabe mit Amara und Liam und die Parameterprofile geprüft werden.
+
 # Projektstand – Composition-Studio
+
+## 07.12.2026 – Vocal Alignment MIDI-Liedtext für Synthesizer V
+
+Der MIDI-Export kodiert nun ein mehrsilbiges Wort als vollständiges Wort auf der ersten Silbe und `+` für weitere Silben desselben Wortes. `-` kennzeichnet die Fortsetzung derselben Silbe bei Melismen. Das folgt der Liedtexteingabe von Synthesizer V. Die MIDI-Notenpositionen waren im Nutzerprojekt bereits synchron zur Begleitung. Geprüft werden muss noch, ob Synthesizer V die Lyric-Metaevents aus diesem Export wie erwartet interpretiert und ob die Aussprache musikalisch überzeugt.
 
 ## 07.12.2026 – Composition Studio 1.7-test4 (Testupdate)
 

@@ -1,6 +1,6 @@
 # Vocal Alignment – verbindliche Zielsetzung
 
-Stand 06.12.2026 · vom Projektinhaber bestätigte Ausrichtung · GEPLANT, noch nicht implementiert.
+Stand 07.12.2026 · vom Projektinhaber bestätigte Ausrichtung · teilweise implementiert; KI-Performanceplan und SynthV-Brücke Kandidat, Hostprüfung offen.
 
 ## Zweck
 
@@ -53,3 +53,19 @@ Vom Projektinhaber bestätigt: mehrstimmige MIDI-Spuren müssen vor der Textzuor
 Vocal Alignment von Anfang an für eine Sammlung stabil identifizierter Gesangsstimmen auslegen, nicht für genau eine globale Melodie. Jede bestätigte monophone MIDI-Linie kann Gesang oder Instrument bleiben; Solo, Duett, Ensemble und SATB-Chor sind Zielbesetzungen. Gemeinsame Projektzeitachse, Tempo, Taktkarte, Form und Abschnittsreferenzen; je Stimme eigene Noten-IDs, Textreferenz (gemeinsamer Text als Standard, optional abweichender Text oder stimmbezogene Wiederholung), Silben, Phrasenanker, Melismen, Pausen, Unsicherheiten und Freigabe. Gemeinsame Textanalyse wiederverwenden, aber niemals Sopran-Zuordnung blind auf andere Stimmen kopieren. Gleichzeitige Textstellen bei homophonem Satz koordinieren; eigenständige Einsätze und Textwiederholungen bei Polyphonie zulassen. Korrektur einer Stimme darf bestätigte andere Stimmen nicht verändern. Stimmbezogene SynthV-Zielspur, Stimme/Sprache und ggf. Plugininstanz eindeutig binden; tatsächliche Mehrspur-/Instanzfähigkeit, Rücklesen und Synchronität erst im Host nachweisen. Nur erfolgreich übertragene Gesangslinien reversibel von instrumentaler Wiedergabe ausnehmen, übrige Begleitung und Original-MIDI erhalten; ungelöste Unisono-Ereignisse vor Transfer klären. Keine automatische Erfindung weiterer Gesangslinien.
 
 Abnahme stufenweise: zuerst laufender Solo-Noel-Test, danach zweistimmiger Satz mit unterschiedlichen Notenzahlen und Einsätzen, schließlich vierstimmiger Noel-Satz (nach musikalischer Validierung aller Stimmen), gemeinsamer Text und gezielte lokale Korrektur ohne Verschiebung anderer Stimmen. Hörprüfung von Diktion, zeitlichem Zusammenwirken und Synchronität mit REAPER. Datenmodell und Schnittstellen jetzt mehrstimmigkeitsfähig planen; kein vorgezogener GUI-/Chor-Ausbau vor funktionsfähigem Solo-Workflow. Noch keine Implementierung der Mehrstimmigkeit oder Hostfreigabe.
+
+
+## Synthesizer V Performance-Kopie
+
+Der bestätigte Export darf die REAPER-Quellnoten oder Begleitung nicht verändern. Im aktuellen Entwicklungsstand schließt der MIDI-Export kurze Lücken ausschließlich zwischen Silben desselben Wortes oder Noten derselben Melismensilbe. Phrasenenden, getrennte Wörter, Noteinsätze und Tonhöhen bleiben erhalten.
+
+Das ist eine begrenzte Vorstufe. Es reicht nicht für den vom Projektinhaber geforderten KI-gestützten Gesangsentwurf. Die nächste Ausbaustufe muss Synthesizer V Studio 2 über dessen offizielle Skriptschnittstelle ansprechen und – auf einer separaten Arbeitskopie – eine geprüfte Performanceplanung für Notenlängen, Phonemzeiten, Tonhöhenverlauf, Ausdrucksparameter und verfügbare Vocal Modes anwenden. Werte, deren Unterstützung für die gewählte Stimme nicht ermittelt werden kann, dürfen nicht ausgegeben werden. Vor Veröffentlichung ist ein echter Hosttest mit Amara und Liam erforderlich.
+
+
+## Synthesizer V: KI-Performanceplan (1.7-test7-Kandidat)
+
+Nach bestätigter Silbenzuordnung kann ein eigener KI-Auftrag die Phrase musikalisch für Synthesizer V gestalten. Er verarbeitet ausschließlich die zugeordneten Gesangsnoten und schlägt behutsame Notenlängen sowie unterstützte Automationskurven vor. Noteinsätze und geschriebene Tonhöhen bleiben fest. Daueränderungen sind auf ±18 % begrenzt und dürfen den nächsten Einsatz oder Phrasengrenzen nicht überschreiten. Parameter können Pitch Deviation, Vibrato Envelope, Loudness, Tension, Breathiness, Voicing, Gender und erkannte Vocal Modes umfassen.
+
+Der Plan wird als kurze Clipboard-Nutzlast an ein separates Synthesizer-V-2-Lua-Skript übergeben. Das Skript kontrolliert Notenzahl und Tonhöhen der geöffneten Notegruppe, fragt vor Anwendung, fügt Änderungen mit SynthV-Undo hinzu und lässt nicht verfügbare Vocal Modes aus. Das schützt vor versehentlicher Anwendung auf eine andere Auswahl, garantiert jedoch keine Stimmeigenschaften, die SynthV für den gewählten Track nicht ausgibt.
+
+Keine direkte Datei-/Plugin-Bridge und keine automatische SynthV-Stimmenabfrage von REAPER aus. Phonempositionen werden in diesem Kandidaten nicht gesetzt, weil die tatsächliche, von der installierten Stimme erzeugte Phonemfolge erst SynthV kennt. Der KI-Performanceplan und der Bridge-Code sind automatisiert/mock-geprüft. Ein nativer Lauf mit Synthesizer V Studio 2.3.1, Amara und Liam sowie die musikalische Hörprüfung stehen noch aus. Die Testfassung wird auf ausdrückliche Nutzeranweisung trotz offener Hostprüfung veröffentlicht; nach der Installation ist ein Test mit Projektkopie und kurzem Abschnitt erforderlich. Das SynthV-Skript liegt separat unter `integrations/synthv/Composition-Studio-Vocal-Performance.lua`; der REAPER-Updater installiert es nicht automatisch in Synthesizer V.

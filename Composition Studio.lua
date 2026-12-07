@@ -1,5 +1,5 @@
 -- @description Composition Studio
--- @version 1.7-test4
+-- @version 1.7-test7
 -- @author Klangwerke
 -- @about Dockable AI chat, controlled REAPER actions and MIDI composition.
 
@@ -43,7 +43,7 @@ local workflow_core=create_workflow_core({["version"]="1.0.0",["format"]="Compos
 -- END SHARED WORKFLOW CORE
 
 local SCRIPT_NAME="Composition Studio"
-local VERSION="1.7-test4"
+local VERSION="1.7-test7"
 local EXT_SECTION="CompositionStudio"
 local COMPOSITION_ENGINE_NAME="Composition Engine"
 local COMPOSITION_ENGINE_VERSION="2.3.2"
@@ -3566,9 +3566,100 @@ function L.accept(req,response)
 end
 return L
 end)()
+local vocal_performance = (function()
+ local M={version="0.1.0-dev"}
+ local ranges={
+  pitchDelta={-50,50},vibratoEnv={0,2},loudness={-6,6},
+  tension={-1,1},breathiness={-1,1},voicing={0,1},gender={-1,1}
+ }
+ local function finite(v) return type(v)=="number" and v==v and v~=math.huge and v~=-math.huge end
+ local function arr(t)
+  if type(t)~="table" then return false end
+  local n=0 for k in pairs(t) do if type(k)~="number" or k%1~=0 or k<1 or k>#t then return false end; n=n+1 end
+  return n==#t
+ end
+ function M.request(notes,syllables,anchors,candidate,language)
+  local out={}
+  for p,a in ipairs(anchors) do
+   for n=a.first_note,a.last_note do
+    local as=candidate[p][n]
+    local note=notes[n]
+    local syl=syllables[as.syllable]
+    out[#out+1]={id=#out+1,source_note=n,phrase=p,start_qn=note.start,
+     duration_qn=note.stop-note.start,pitch=note.pitch,bar=note.bar,beat=note.beat,
+     syllable=syl.text,stress=syl.stress or "unknown",word=syl.word or 0,
+     kind=as.kind}
+   end
+  end
+  if #out==0 then return nil,"Keine bestätigten Gesangsnoten für den Performanceplan." end
+  return {schema="synthv-performance-request-1",language=language or "auto",notes=out,
+   instruction="Plan a restrained, musical Synthesizer V performance for this voice, phrase by phrase. Preserve every note onset and pitch. Return JSON schema synthv-performance-1 with note_durations (array of {note,duration_qn}) and curves (array of {parameter,points:[{note,phase,value}]}). Only propose changes that improve syllable connection, word stress, breath/phrase direction and expressive singing. Use at most 18% duration change, never bridge a phrase break, and avoid moving an end into the next note onset. Curves use note id and phase 0..1. Supported parameter names: pitchDelta (keep within ±35 cents), vibratoEnv (0..2), loudness (-6..6 dB), tension (-1..1), breathiness (-1..1), voicing (0..1), gender (-1..1), plus vocalMode_<name> only where the selected voice supports it (0..150). Keep pitchDelta near zero except for clear expressive transitions; do not correct the written melody. Do not invent phonemes or phoneme timing. Omit parameters that are not musically needed. Provide a short rationale for each change and flag uncertain phrases."}
+ end
+ function M.accept(req,res)
+  if type(res)~="table" or res.schema~="synthv-performance-1" or not arr(res.note_durations)
+   or not arr(res.curves) then return nil,"Ungültiges Synth-V-Performanceformat." end
+  local notes,durations,curves={}, {}, {}
+  for _,n in ipairs(req.notes) do notes[n.id]=n end
+  for _,edit in ipairs(res.note_durations) do
+   if type(edit)~="table" or type(edit.note)~="number" or edit.note%1~=0
+    or not notes[edit.note] or durations[edit.note] or not finite(edit.duration_qn) then
+    return nil,"Performanceplan enthält eine ungültige oder doppelte Notenänderung."
+   end
+   local src=notes[edit.note]
+   local delta=edit.duration_qn/src.duration_qn
+   if delta<0.82 or delta>1.18 then return nil,("Note %d: Daueränderung über 18 Prozent."):format(edit.note) end
+   local nextNote=notes[edit.note+1]
+   if nextNote and nextNote.phrase==src.phrase and src.start_qn+edit.duration_qn>nextNote.start_qn+1e-6 then
+    return nil,("Note %d: Dauer würde den nächsten Einsatz überdecken."):format(edit.note)
+   end
+   durations[edit.note]={note=edit.note,duration_qn=edit.duration_qn,
+    rationale=type(edit.rationale)=="string" and edit.rationale or ""}
+  end
+  for i,curve in ipairs(res.curves) do
+   if type(curve)~="table" or type(curve.parameter)~="string" or not arr(curve.points)
+    or #curve.points<2 then return nil,("Kurve %d ist unvollständig."):format(i) end
+   local range=ranges[curve.parameter]
+   if not range and curve.parameter:match("^vocalMode_[%w_]+$") then range={0,150} end
+   if not range then return nil,"Nicht unterstützter Synth-V-Parameter: "..curve.parameter end
+   local points,last={}
+   for _,point in ipairs(curve.points) do
+    if type(point)~="table" or type(point.note)~="number" or point.note%1~=0
+     or not notes[point.note] or not finite(point.phase) or point.phase<0 or point.phase>1
+     or not finite(point.value) or point.value<range[1] or point.value>range[2] then
+     return nil,("Kurve %d enthält einen ungültigen Punkt."):format(i)
+    end
+    local position=notes[point.note].start_qn+notes[point.note].duration_qn*point.phase
+    if last and position<=last then return nil,("Kurve %d ist zeitlich nicht aufsteigend."):format(i) end
+    last=position
+    points[#points+1]={note=point.note,phase=point.phase,value=point.value}
+   end
+   curves[i]={parameter=curve.parameter,points=points,
+    rationale=type(curve.rationale)=="string" and curve.rationale or ""}
+  end
+  local durationCount=0 for _ in pairs(durations) do durationCount=durationCount+1 end
+  return {schema="synthv-performance-1",note_durations=durations,note_duration_count=durationCount,curves=curves,
+   summary=type(res.summary)=="string" and res.summary or ""}
+ end
+ function M.clipboard(req,plan)
+  local rows={"CSVA1", "VOICE|"..tostring(req.voice_id or "current")}
+  for _,n in ipairs(req.notes) do
+   rows[#rows+1]=("N|%d|%.6f|%d"):format(n.id,n.start_qn,n.pitch)
+  end
+  for id,edit in pairs(plan.note_durations) do
+   rows[#rows+1]=("D|%d|%.6f"):format(id,edit.duration_qn)
+  end
+  for _,curve in ipairs(plan.curves) do
+   for _,point in ipairs(curve.points) do
+    rows[#rows+1]=("A|%s|%d|%.6f|%.6f"):format(curve.parameter,point.note,point.phase,point.value)
+   end
+  end
+  return table.concat(rows,"\n")
+ end
+ return M
+end)()
 local vocal_alignment = (function()
- local stages = {vocal_lyrics=true, vocal_anchors=true, vocal_assignments=true}
- local flow = {version="0.1.9-dev", stages=stages}
+ local stages = {vocal_lyrics=true, vocal_anchors=true, vocal_assignments=true, vocal_performance=true}
+ local flow = {version="0.1.10-dev", stages=stages}
 
  local function json(value)
   local kind = type(value)
@@ -3588,7 +3679,7 @@ local vocal_alignment = (function()
   return "{"..table.concat(parts,",").."}"
  end
 
- local stageNames = {vocal_lyrics="Silbenanalyse",vocal_anchors="Phrasenvorschlag",vocal_assignments="Silbenzuordnung"}
+ local stageNames = {vocal_lyrics="Silbenanalyse",vocal_anchors="Phrasenvorschlag",vocal_assignments="Silbenzuordnung",vocal_performance="Synth-V-Gesangsausdruck"}
 
  local function diagnostic(stage,data,reason)
   local request=data.pending.request
@@ -3634,6 +3725,17 @@ local vocal_alignment = (function()
   return true
  end
 
+ function flow.performance(notes,syllables,anchors,alignment,language,report)
+  if busy then return nil,"Ein Auftrag läuft bereits." end
+  local key=get_key()
+  if not key then return nil,"Für das gewählte Modell fehlt der API-Key." end
+  local request,err=vocal_performance.request(notes,syllables,anchors,alignment.candidate,language)
+  if not request then return nil,err end
+  costs.begin()
+  send("vocal_performance",{request=request},key,report)
+  return request
+ end
+
  function flow.result(stage,text,data,err,key)
   busy = false
   if not text then data.report(nil,"KI-Anfrage fehlgeschlagen.",diagnostic(stage,data,"Keine KI-Antwort erhalten.")); return end
@@ -3646,8 +3748,10 @@ local vocal_alignment = (function()
    if result then send("vocal_anchors",result,key,data.report); return end
   elseif stage=="vocal_anchors" then
    result, reason = vocal_runner.accept_anchors(vocal_protocol,data.pending,response)
-  else
+  elseif stage=="vocal_assignments" then
    result, reason = vocal_protocol.assignments(vocal_core,data.pending.request,response)
+  else
+   result, reason = vocal_performance.accept(data.pending.request,response)
   end
   data.report(result,reason,not result and diagnostic(stage,data,reason) or nil)
  end
@@ -4208,7 +4312,7 @@ end)()
 local vocal_export = (function()
  local codec = (function()
 -- Standard MIDI file for reviewed vocal lines on their shared project timeline.
-local Export = {version = "0.1.5-dev"}
+local Export = {version = "0.1.6-dev"}
 
 local function vlq(value)
     local bytes = string.char(value & 127)
@@ -4248,6 +4352,39 @@ end
 
 local function add(events, tick, priority, data)
     events[#events + 1] = {tick = tick, priority = priority, sequence = #events + 1, data = data}
+end
+
+local function lyric_for(voice, assignment)
+    if assignment.kind == "melisma" then return "-" end
+    local syllable = voice.syllables[assignment.syllable]
+    if type(syllable) == "string" then return syllable end
+    if not syllable then return nil end
+    local word_index = syllable.word
+    if not word_index then return syllable.text end
+    local previous = voice.syllables[assignment.syllable - 1]
+    if previous and previous.word == word_index then return "+" end
+    local pieces = {}
+    for _, part in ipairs(voice.syllables) do
+        if part.word == word_index then pieces[#pieces + 1] = part.text end
+    end
+    return table.concat(pieces)
+end
+
+function Export.performance_stop(note, next_note, assignment, next_assignment, syllables, ppq, same_phrase)
+    if not same_phrase or not next_note or not assignment or not next_assignment then return note.stop end
+    local continues = next_assignment.kind == "melisma"
+        and assignment.syllable == next_assignment.syllable
+    if not continues and assignment.kind == "syllable" and next_assignment.kind == "syllable" then
+        local current, following = syllables[assignment.syllable], syllables[next_assignment.syllable]
+        continues = type(current) == "table" and type(following) == "table"
+            and current.word ~= nil and current.word == following.word
+    end
+    if not continues then return note.stop end
+    local gap = next_note.start - note.stop
+    local max_gap = math.floor(ppq * 0.20 + 0.5)
+    if gap <= 0 or gap > max_gap then return note.stop end
+    local articulation = math.max(1, math.floor(ppq / 64 + 0.5))
+    return math.max(note.stop, next_note.start - math.min(articulation, math.floor(gap / 2)))
 end
 
 -- Caller supplies exact integer ticks in a common PPQ and explicit tempo/meter.
@@ -4291,12 +4428,15 @@ function Export.encode(core, ppq, timing, voices)
                     or not integer(note.velocity, 1, 127) then
                     return nil, "invalid MIDI event at note " .. n
                 end
-                local lyric = assignment.kind == "melisma" and "+"
-                    or voice.syllables[assignment.syllable].text
+                local lyric = lyric_for(voice, assignment)
                 if type(lyric) ~= "string" or lyric == "" then return nil, "empty MIDI lyric" end
+                local next_note = n < anchor.last_note and voice.notes[n + 1] or nil
+                local next_assignment = n < anchor.last_note and voice.candidate[index][n + 1] or nil
+                local stop = Export.performance_stop(note, next_note, assignment, next_assignment,
+                    voice.syllables, ppq, n < anchor.last_note)
                 add(events, note.start, 2, meta(5, lyric))
                 add(events, note.start, 3, string.char(0x90 | note.channel, note.pitch, note.velocity))
-                add(events, note.stop, 1, string.char(0x80 | note.channel, note.pitch, 0))
+                add(events, stop, 1, string.char(0x80 | note.channel, note.pitch, 0))
             end
         end
         local chunk
@@ -4377,7 +4517,7 @@ return Export
  return export
 end)()
 local vocal_view = (function()
- local view = {open=false,version="0.1.14-dev"}
+ local view = {open=false,version="0.1.16-dev"}
  local project, group, chosen
  local groups, voices = {}, {}
  local status, count = "", 1
@@ -4480,6 +4620,7 @@ local vocal_view = (function()
    local corrected,err=vocal_alignment.correct(voice.prepared,voice.result,phrase,table.concat(starts," "))
    if corrected then
     voice.result.candidate=corrected
+    voice.performance_request,voice.performance=nil,nil
     voice.result.review[phrase]={uncertain=false,reason=""}
     status=""
    else status=type(err)=="string" and err or "Die Zuordnung wäre ungültig." end
@@ -4542,7 +4683,7 @@ local vocal_view = (function()
    if reaper.ImGui_IsItemActive(ctx) and reaper.ImGui_SetNextFrameWantCaptureKeyboard then
     reaper.ImGui_SetNextFrameWantCaptureKeyboard(ctx,true)
    end
-   if changed and not busy then voice.text,voice.prepared,voice.result,voice.diagnosis=text,nil,nil,nil end
+   if changed and not busy then voice.text,voice.prepared,voice.result,voice.performance_request,voice.performance,voice.diagnosis=text,nil,nil,nil,nil,nil end
    reaper.ImGui_Button(ctx,"↕ Textfeldhöhe ziehen",-1)
    if reaper.ImGui_IsItemActive(ctx) then
     local _, mouseY=reaper.ImGui_GetMousePos(ctx)
@@ -4553,7 +4694,7 @@ local vocal_view = (function()
    end
    if reaper.ImGui_Button(ctx,"Text und Phrasen analysieren") and not busy then
     local ok,err=vocal_alignment.start(voice.notes,voice.text or "","auto",report(voice,"prepared"))
-    if ok then voice.prepared,voice.result=nil,nil else status=err end
+    if ok then voice.prepared,voice.result,voice.performance_request,voice.performance=nil,nil,nil,nil else status=err end
    end
    if voice.diagnosis then
     reaper.ImGui_TextWrapped(ctx,voice.diagnosis)
@@ -4589,6 +4730,18 @@ local vocal_view = (function()
     local review=voice.result.review[voice.phrase]
     if review.uncertain then reaper.ImGui_TextWrapped(ctx,"Prüfen · "..review.reason) end
     preview(voice,voice.phrase)
+    if reaper.ImGui_Button(ctx,"KI-Gesangsperformance planen##"..chosen) and not busy then
+     voice.performance=nil
+     local req,err=vocal_alignment.performance(voice.notes,voice.prepared.request.syllables,voice.prepared.anchors,voice.result,"auto",report(voice,"performance"))
+     if req then voice.performance_request=req; status="" else status=err end
+    end
+    if voice.performance then
+     reaper.ImGui_TextWrapped(ctx,"Synth V-Plan: "..(voice.performance.summary~="" and voice.performance.summary or (voice.performance.note_duration_count.." Notenlängen, "..#voice.performance.curves.." Ausdruckskurven")))
+     if reaper.ImGui_Button(ctx,"Synth-V-Plan kopieren##"..chosen) then
+      reaper.ImGui_SetClipboardText(ctx,vocal_performance.clipboard(voice.performance_request,voice.performance))
+      status="Plan kopiert. In Synthesizer V die passende importierte Gesangsgruppe öffnen und das Skript Composition Studio – Vocal Performance ausführen."
+     end
+    end
    end
   end
   local exportVoices={}
@@ -4596,6 +4749,9 @@ local vocal_view = (function()
    for _, line in ipairs(entry.ready and entry.voices or {}) do
     if line.result then exportVoices[#exportVoices+1]=line end
    end
+  end
+  if #exportVoices>0 then
+   reaper.ImGui_TextWrapped(ctx,"Kurze Lücken innerhalb eines Wortes und in Melismen werden im Export verkleinert. Phrasenenden, Notenanfänge, Tonhöhen und REAPER-Originale bleiben erhalten.")
   end
   if #exportVoices>0 and reaper.ImGui_Button(ctx,"MIDI mit Liedtext speichern …") and not busy then
    local timing,err=vocal_export.timing()

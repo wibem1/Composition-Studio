@@ -48,6 +48,7 @@ check("assignment acceptance",true,function()local v=A.assignments(M,ar,assignme
 check("duplicate note rejected",true,function()local v=assignments();local a=v.phrases[1].assignments;a[#a+1]=a[1];return A.assignments(M,ar,v)==nil end)
 check("shift across confirmed anchor rejected",true,function()local v=assignments();for _,a in ipairs(v.phrases[2].assignments) do if a.note==6 then a.syllable=3 end end;return A.assignments(M,ar,v)==nil end)
 
+local VP=dofile("src/music/vocal_performance.lua").vocal_performance
 local L=dofile("src/music/vocal_lyrics.lua").vocal_lyrics
 local lr=assert(L.request("Morgenlicht,\r\nwir gehn","de"))
 local function lyric_response()
@@ -90,11 +91,18 @@ assert(table.concat(split.voices[2],",")=="2,5")
 assert(split.excess_unisons[1].index==3 and split.excess_unisons[1].matching_index==2)
 print("voice partition preserves excess unison identity PASS")
 
-local a={name="Sopran",notes={},syllables=text,anchors=anchors,candidate=fixture()}
+local a={name="Sopran",notes={},syllables={{text="Mor",word=1},{text="gen",word=1},{text="licht,",word=1},{text="wir",word=2},{text="gehn",word=3}},anchors=anchors,candidate=fixture()}
 for i,n in ipairs(notes) do
  a.notes[i]={start=math.floor(n.start*480)+240,stop=math.floor(n.stop*480)+240,
   pitch=n.pitch,velocity=73,channel=2}
 end
+assert(E.performance_stop(a.notes[1],a.notes[2],s(1),s(2),a.syllables,480,true)==a.notes[2].start-8)
+assert(E.performance_stop(a.notes[3],a.notes[4],s(3),m(3),a.syllables,480,true)==a.notes[4].start-8)
+assert(E.performance_stop(a.notes[4],a.notes[5],m(3),s(4),a.syllables,480,true)==a.notes[4].stop)
+assert(E.performance_stop(a.notes[6],a.notes[7],s(4),s(5),a.syllables,480,true)==a.notes[6].stop)
+assert(E.performance_stop(a.notes[4],a.notes[5],m(3),s(4),a.syllables,480,false)==a.notes[4].stop)
+assert(a.notes[1].stop==672 and a.notes[3].stop==1632)
+print("phrase-aware same-word and melisma articulation; phrase breaks and REAPER source data preserved PASS")
 local b={name="Alt",notes=a.notes,syllables={{text="Ah"}},anchors={
  {first_note=1,last_note=2,first_syllable=1,last_syllable=1}},candidate={{s(1),m(1)}}}
 local timing={{tick=0,tempo=600000,numerator=3,denominator_power=2}}
@@ -114,7 +122,7 @@ local original,other=read_track(before,start)
 local edited,nextTrack=read_track(after,start)
 assert(read_track(before,other)==read_track(after,nextTrack))
 assert(original~=edited)
-assert(edited:find(string.char(0x81,0x70,255,5,3).."Mor",1,true))
+assert(edited:find(string.char(0x81,0x70,255,5,12).."Morgenlicht,",1,true))
 assert(edited:find(string.char(0x92,61,73),1,true))
 assert(edited:find(string.char(255,5,1).."+",1,true))
 assert(edited:find(string.char(255,5,3).."wir",1,true))
@@ -217,7 +225,10 @@ end
 local map={{qn=0,tempo=600000,numerator=3,denominator_power=2}}
 local midi=assert(exporter.encode({exportVoice},map))
 assert(midi:sub(1,4)=="MThd" and string.unpack(">I2",midi,13)==960)
-assert(midi:find(string.char(255,5,3).."Mor",1,true))
+assert(midi:find(string.char(255,5,12).."Morgenlicht,",1,true))
+assert(midi:find(string.char(255,5,1).."+",1,true))
+assert(midi:find(string.char(255,5,1).."-",1,true))
+assert(midi:find(string.char(255,5,3).."wir",1,true))
 exportVoice.notes[1].start=0.123456789
 assert(not exporter.encode({exportVoice},map))
 print("Workspace MIDI export preserves representable positions and rejects rounding PASS")
@@ -240,3 +251,53 @@ print("Vocal failure diagnostics identify stage and phrase without including lyr
 local _, overlap=sources.split(groups[1],1)
 assert(overlap:find("Takt 2",1,true) and overlap:find("MIDI-Ton 60",1,true))
 print("Source overlap diagnostic resolves conflicting note to musical position PASS")
+
+local planreq=assert(VP.request(notes,a.syllables,anchors,a.candidate,"english"))
+assert(#planreq.notes==7 and planreq.notes[1].pitch==notes[1].pitch)
+local validplan=assert(VP.accept(planreq,{schema="synthv-performance-1",
+ note_durations={{note=1,duration_qn=0.9,rationale="connect syllables"}},
+ curves={{parameter="loudness",rationale="phrase contour",points={
+  {note=1,phase=0,value=1},{note=2,phase=0.5,value=2}}},
+  {parameter="vocalMode_Soft",rationale="supported voice",points={
+  {note=1,phase=0,value=20},{note=2,phase=1,value=40}}}},summary="gentle phrase arc"}))
+assert(validplan.note_durations[1].duration_qn==0.9 and #validplan.curves==2)
+assert(not VP.accept(planreq,{schema="synthv-performance-1",note_durations={{note=1,duration_qn=2}},curves={}}))
+assert(not VP.accept(planreq,{schema="synthv-performance-1",note_durations={},curves={{parameter="unknown",points={{note=1,phase=0,value=0},{note=2,phase=0,value=0}}}}}))
+assert(not VP.accept(planreq,{schema="synthv-performance-1",note_durations={},curves={{parameter="tension",points={{note=1,phase=0,value=0},{note=1,phase=0,value=0.5}}}}}))
+local clipboard=VP.clipboard(planreq,validplan)
+assert(clipboard:find("CSVA1",1,true) and clipboard:find("D|1|0.900000",1,true) and clipboard:find("A|loudness|1|0.000000|1.000000",1,true))
+print("SynthV performance plan bounds, fixed note identities and clipboard bridge PASS")
+
+local bridgeFile=assert(io.open("integrations/synthv/Composition-Studio-Vocal-Performance.lua","r"))
+local bridgeCode=bridgeFile:read("*a"); bridgeFile:close()
+local mockNotes={{pitch=61,duration=700,onset=0},{pitch=62,duration=800,onset=1000}}
+local params={}
+local group={}
+function group:getNumNotes() return #mockNotes end
+function group:getNote(i) local n=mockNotes[i+1]; return {
+ getPitch=function()return n.pitch end,getOnset=function()return n.onset end,
+ getDuration=function()return n.duration end,
+ setDuration=function(_,d)n.duration=d end
+} end
+function group:getParameter(name)
+ params[name]=params[name] or {points={}}
+ return {add=function(_,at,value)params[name].points[#params[name].points+1]={at,value} end}
+end
+local ref={getTarget=function()return group end,getVoice=function()return {vocalModeParams={Soft={pitch=0}}} end}
+local mock={clipboard=table.concat({"CSVA1","N|1|0.000000|61","N|2|1.000000|62","D|1|0.900000","A|loudness|1|0.500000|2.000000","A|vocalMode_Soft|1|0.000000|20.000000","A|vocalMode_Soft|2|1.000000|40.000000"},"\n"),messages={},confirmed=true}
+function mock:getHostClipboard()return self.clipboard end
+function mock:getMainEditor()return {getCurrentGroup=function()return ref end} end
+function mock:showMessageBox(_,msg)self.messages[#self.messages+1]=msg end
+function mock:showOkCancelBox()return self.confirmed end
+function mock:getProject()return {newUndoRecord=function()self.undo=true end} end
+function mock:quarter2Blick(qn)return qn*1000 end
+function mock:finish()self.finished=true end
+function mock:blick2Quarter(blick)return blick/1000 end
+local bridgeEnv=setmetatable({SV=mock},{__index=_G})
+assert(load(bridgeCode,"synthv_bridge","t",bridgeEnv))()
+bridgeEnv.main()
+assert(mockNotes[1].duration==900 and mock.undo)
+assert(params.loudness and #params.loudness.points==1)
+assert(params.vocalMode_Soft and #params.vocalMode_Soft.points==2)
+assert(#mock.messages==1 and mock.messages[1]:find("loudness",1,true))
+print("Synthesizer V clipboard bridge mock applies bounded edits and supported voice modes PASS")
