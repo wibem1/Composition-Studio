@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 07.12.2026 – Composition Studio 1.7-test3 (Testupdate)
+
+Vocal Alignment zeigt und kopiert konkrete Fehlerdiagnosen. Das Liedtextfeld hat einen Ziehgriff zur Höhenänderung. Installation über **Studio-Menü → Update** nach Merge. Native Prüfung beider Funktionen in REAPER steht aus.
+
 ## Vocal Alignment 0.1.13-dev – Verstellbares Liedtextfeld
 
 Der Ziehgriff unter dem Liedtextfeld ändert seine Höhe innerhalb der laufenden Studio-Sitzung. Der Liedtext und die vorhandene Zuordnung bleiben beim Ziehen erhalten. Entwicklung zusammen mit der Fehlerdiagnose auf `fix/vocal-alignment-diagnostics`.
