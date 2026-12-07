@@ -1,8 +1,9 @@
 local vocal_view = (function()
- local view = {open=false,version="0.1.11-dev"}
+ local view = {open=false,version="0.1.13-dev"}
  local project, group, chosen
  local groups, voices = {}, {}
  local status, count = "", 1
+ local lyricsHeight, dragY, dragHeight = 96, nil, nil
 
  local function capture()
   project = reaper.EnumProjects(-1,"")
@@ -15,7 +16,8 @@ local vocal_view = (function()
  end
 
  local function report(voice,field)
-  return function(result,err)
+  return function(result,err,diagnosis)
+   voice.diagnosis=diagnosis
    local detail = type(err)=="table" and err[1] and err[1].message or err
    status = result and "" or tostring(detail or "Keine Zuordnung erhalten.")
    if result then voice[field]=result; voice.edits=nil; voice.phrase=nil end
@@ -132,14 +134,28 @@ local vocal_view = (function()
   local voice = voices[chosen]
   if voice then
    reaper.ImGui_TextWrapped(ctx,"Vollständiger Liedtext in Gesangsreihenfolge")
-   local changed,text = reaper.ImGui_InputTextMultiline(ctx,"##vlyrics"..chosen,voice.text or "",-1,96)
+   local changed,text = reaper.ImGui_InputTextMultiline(ctx,"##vlyrics"..chosen,voice.text or "",-1,lyricsHeight)
    if reaper.ImGui_IsItemActive(ctx) and reaper.ImGui_SetNextFrameWantCaptureKeyboard then
     reaper.ImGui_SetNextFrameWantCaptureKeyboard(ctx,true)
    end
-   if changed and not busy then voice.text,voice.prepared,voice.result=text,nil,nil end
+   if changed and not busy then voice.text,voice.prepared,voice.result,voice.diagnosis=text,nil,nil,nil end
+   reaper.ImGui_Button(ctx,"↕ Textfeldhöhe ziehen",-1)
+   if reaper.ImGui_IsItemActive(ctx) then
+    local _, mouseY=reaper.ImGui_GetMousePos(ctx)
+    if not dragY then dragY,dragHeight=mouseY,lyricsHeight end
+    lyricsHeight=math.floor(math.max(72,math.min(1200,dragHeight+mouseY-dragY)))
+   else
+    dragY=nil
+   end
    if reaper.ImGui_Button(ctx,"Text und Phrasen analysieren") and not busy then
     local ok,err=vocal_alignment.start(voice.notes,voice.text or "","auto",report(voice,"prepared"))
     if ok then voice.prepared,voice.result=nil,nil else status=err end
+   end
+   if voice.diagnosis then
+    reaper.ImGui_TextWrapped(ctx,voice.diagnosis)
+    if reaper.ImGui_Button(ctx,"Diagnose kopieren") then
+     reaper.ImGui_SetClipboardText(ctx,voice.diagnosis)
+    end
    end
    if voice.prepared then
     for i, anchor in ipairs(voice.prepared.anchors) do

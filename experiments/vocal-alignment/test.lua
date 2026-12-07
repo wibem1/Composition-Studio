@@ -221,3 +221,18 @@ assert(midi:find(string.char(255,5,3).."Mor",1,true))
 exportVoice.notes[1].start=0.123456789
 assert(not exporter.encode({exportVoice},map))
 print("Workspace MIDI export preserves representable positions and rejects rounding PASS")
+
+local bad=response()
+bad.phrases[1].last_note=2
+local _,detail=A.anchors(req,bad)
+assert(detail:find("Phrase 1",1,true) and detail:find("3 Silben für nur 2 Noten",1,true))
+bad=response()
+bad.phrases[2]=nil
+_,detail=A.anchors(req,bad)
+assert(detail:find("3 von 5 Silben",1,true))
+local captured
+assert(flow.start(notes,"Morgenlicht, wir gehn","de",function(_,_,diag) captured=diag end))
+flow.result(queued.stage,"invalid",queued.data,nil,"mock")
+assert(captured:find("Silbenanalyse",1,true) and captured:find("kein gültiges JSON",1,true))
+assert(not captured:find("Morgenlicht",1,true))
+print("Vocal failure diagnostics identify stage and phrase without including lyrics PASS")
