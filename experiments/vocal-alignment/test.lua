@@ -291,6 +291,7 @@ function mock:showMessageBox(_,msg)self.messages[#self.messages+1]=msg end
 function mock:showOkCancelBox()return self.confirmed end
 function mock:getProject()return {newUndoRecord=function()self.undo=true end} end
 function mock:quarter2Blick(qn)return qn*1000 end
+function mock:finish()self.finished=true end
 function mock:blick2Quarter(blick)return blick/1000 end
 local bridgeEnv=setmetatable({SV=mock},{__index=_G})
 assert(load(bridgeCode,"synthv_bridge","t",bridgeEnv))()
