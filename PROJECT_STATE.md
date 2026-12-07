@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 07.12.2026 – Vocal Alignment 0.1.11-dev (VISUELLE KONTROLLE)
+
+Rückmeldung zur Testversion: Interne Notennummern eignen sich nicht zur musikalischen Kontrolle. Die Ergebniskontrolle zeigt pro Phrase eine Piano-Roll-Vorschau mit Taktmarken, Tonhöhe und klingender Dauer. Silben stehen unter ihren Einsätzen, Melismen sind als Fortsetzung markiert. Ein Klick auf einen Notenbalken ändert den vorgeschlagenen Silbeneinsatz; erst „Korrektur übernehmen“ validiert und speichert die Änderung wie bisher ausschließlich in der gewählten Phrase. Diese Änderung befindet sich auf `fix/vocal-alignment-preview`. Native Bedienprobe und Veröffentlichung stehen aus.
+
 ## 07.12.2026 – Composition Studio 1.7-test1 (TESTUPDATE)
 
 Vocal Alignment in der hellen Studioansicht: MIDI-Auswahl und Stimmtrennung, Liedtext pro Stimme, KI-Analyse, bestätigte Phrasen, lokale Korrektur und gemeinsamer MIDI-Export mit Liedtext. Kein Synthesizer V. Der modulare Build erzeugt Studio-Runtime, Rescue-Updater und Offline-Installer. Installationsweg nach Merge: **Studio-Menü → Update**, dann Studio neu starten.
