@@ -1,5 +1,11 @@
 # Projektstand – Composition-Studio
 
+## 07.12.2026 – Composition Studio 1.7-test1 (TESTUPDATE)
+
+Vocal Alignment in der hellen Studioansicht: MIDI-Auswahl und Stimmtrennung, Liedtext pro Stimme, KI-Analyse, bestätigte Phrasen, lokale Korrektur und gemeinsamer MIDI-Export mit Liedtext. Kein Synthesizer V. Der modulare Build erzeugt Studio-Runtime, Rescue-Updater und Offline-Installer. Installationsweg nach Merge: **Studio-Menü → Update**, dann Studio neu starten.
+
+[Release-Build und Offline-Prüfungen](https://github.com/wibem1/Composition-Studio/actions/runs/47777997673) bestanden, einschließlich 33 Vocal-Alignment-Prüfgruppen und bestehender automatisierter Update-/Rücksicherungstests. Native REAPER-Gegenprobe, Live-KI-Blindtests mit Twinkle und The First Noel (beide Strophen/Refrains) sowie Update/Rücksicherung im echten Host bleiben offen. LilyPond-Kompilierung mangels Compiler ausgelassen. Testupdate auf ausdrücklichen Veröffentlichungsauftrag nach Mitteilung der offenen Prüfungen. Die musikalische Abnahme erfolgt in REAPER mit The First Noel.
+
 ## 07.12.2026 – Vocal Alignment 0.1.10-dev (STUDIO-ARBEITSBEREICH IN CI GEBAUT)
 
 Die helle Studioansicht enthält einen eigenen Arbeitsbereich. Ausgewählte REAPER-MIDI-Spuren oder MIDI-Items werden eingelesen, nach Spur und MIDI-Kanal gruppiert und in bis zu vier Stimmen je Gruppe aufgetrennt. Zuordnungen bleiben beim Wechsel zwischen Gruppen im Arbeitsbereich erhalten. Pro Stimme gibt es eigenen Liedtext, Phrasenbestätigung und Silbenzuordnung. Eine Phrase lässt sich anhand der Notennummern ihrer Silbeneinsätze korrigieren. Exportiert werden alle zugeordneten Gesangslinien mit MIDI-Text-Events auf gemeinsamer Zeitachse. Der bestehende Speicherdialog schreibt die MIDI-Datei. Der Workflow schreibt keine Daten in REAPER-Quellspuren.
