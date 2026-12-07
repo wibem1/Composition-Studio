@@ -120,7 +120,7 @@ function Export.encode(core, ppq, timing, voices)
                 local lyric = lyric_for(voice, assignment)
                 if type(lyric) ~= "string" or lyric == "" then return nil, "empty MIDI lyric" end
                 local next_note = n < anchor.last_note and voice.notes[n + 1] or nil
-                local next_assignment = n < anchor.last_note and voice.result.candidate[index][n + 1] or nil
+                local next_assignment = n < anchor.last_note and voice.candidate[index][n + 1] or nil
                 local stop = Export.performance_stop(note, next_note, assignment, next_assignment,
                     voice.syllables, ppq, n < anchor.last_note)
                 add(events, note.start, 2, meta(5, lyric))
