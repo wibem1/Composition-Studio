@@ -1,5 +1,5 @@
 -- @description Composition Studio
--- @version 1.7-test4
+-- @version 1.7-test6
 -- @author Klangwerke
 -- @about Dockable AI chat, controlled REAPER actions and MIDI composition.
 
@@ -43,7 +43,7 @@ local workflow_core=create_workflow_core({["version"]="1.0.0",["format"]="Compos
 -- END SHARED WORKFLOW CORE
 
 local SCRIPT_NAME="Composition Studio"
-local VERSION="1.7-test4"
+local VERSION="1.7-test6"
 local EXT_SECTION="CompositionStudio"
 local COMPOSITION_ENGINE_NAME="Composition Engine"
 local COMPOSITION_ENGINE_VERSION="2.3.2"
@@ -4208,7 +4208,7 @@ end)()
 local vocal_export = (function()
  local codec = (function()
 -- Standard MIDI file for reviewed vocal lines on their shared project timeline.
-local Export = {version = "0.1.5-dev"}
+local Export = {version = "0.1.6-dev"}
 
 local function vlq(value)
     local bytes = string.char(value & 127)
@@ -4248,6 +4248,39 @@ end
 
 local function add(events, tick, priority, data)
     events[#events + 1] = {tick = tick, priority = priority, sequence = #events + 1, data = data}
+end
+
+local function lyric_for(voice, assignment)
+    if assignment.kind == "melisma" then return "-" end
+    local syllable = voice.syllables[assignment.syllable]
+    if type(syllable) == "string" then return syllable end
+    if not syllable then return nil end
+    local word_index = syllable.word
+    if not word_index then return syllable.text end
+    local previous = voice.syllables[assignment.syllable - 1]
+    if previous and previous.word == word_index then return "+" end
+    local pieces = {}
+    for _, part in ipairs(voice.syllables) do
+        if part.word == word_index then pieces[#pieces + 1] = part.text end
+    end
+    return table.concat(pieces)
+end
+
+function Export.performance_stop(note, next_note, assignment, next_assignment, syllables, ppq, same_phrase)
+    if not same_phrase or not next_note or not assignment or not next_assignment then return note.stop end
+    local continues = next_assignment.kind == "melisma"
+        and assignment.syllable == next_assignment.syllable
+    if not continues and assignment.kind == "syllable" and next_assignment.kind == "syllable" then
+        local current, following = syllables[assignment.syllable], syllables[next_assignment.syllable]
+        continues = type(current) == "table" and type(following) == "table"
+            and current.word ~= nil and current.word == following.word
+    end
+    if not continues then return note.stop end
+    local gap = next_note.start - note.stop
+    local max_gap = math.floor(ppq * 0.20 + 0.5)
+    if gap <= 0 or gap > max_gap then return note.stop end
+    local articulation = math.max(1, math.floor(ppq / 64 + 0.5))
+    return math.max(note.stop, next_note.start - math.min(articulation, math.floor(gap / 2)))
 end
 
 -- Caller supplies exact integer ticks in a common PPQ and explicit tempo/meter.
@@ -4291,12 +4324,15 @@ function Export.encode(core, ppq, timing, voices)
                     or not integer(note.velocity, 1, 127) then
                     return nil, "invalid MIDI event at note " .. n
                 end
-                local lyric = assignment.kind == "melisma" and "+"
-                    or voice.syllables[assignment.syllable].text
+                local lyric = lyric_for(voice, assignment)
                 if type(lyric) ~= "string" or lyric == "" then return nil, "empty MIDI lyric" end
+                local next_note = n < anchor.last_note and voice.notes[n + 1] or nil
+                local next_assignment = n < anchor.last_note and voice.candidate[index][n + 1] or nil
+                local stop = Export.performance_stop(note, next_note, assignment, next_assignment,
+                    voice.syllables, ppq, n < anchor.last_note)
                 add(events, note.start, 2, meta(5, lyric))
                 add(events, note.start, 3, string.char(0x90 | note.channel, note.pitch, note.velocity))
-                add(events, note.stop, 1, string.char(0x80 | note.channel, note.pitch, 0))
+                add(events, stop, 1, string.char(0x80 | note.channel, note.pitch, 0))
             end
         end
         local chunk
@@ -4377,7 +4413,7 @@ return Export
  return export
 end)()
 local vocal_view = (function()
- local view = {open=false,version="0.1.14-dev"}
+ local view = {open=false,version="0.1.15-dev"}
  local project, group, chosen
  local groups, voices = {}, {}
  local status, count = "", 1
@@ -4596,6 +4632,9 @@ local vocal_view = (function()
    for _, line in ipairs(entry.ready and entry.voices or {}) do
     if line.result then exportVoices[#exportVoices+1]=line end
    end
+  end
+  if #exportVoices>0 then
+   reaper.ImGui_TextWrapped(ctx,"Kurze Lücken innerhalb eines Wortes und in Melismen werden im Export verkleinert. Phrasenenden, Notenanfänge, Tonhöhen und REAPER-Originale bleiben erhalten.")
   end
   if #exportVoices>0 and reaper.ImGui_Button(ctx,"MIDI mit Liedtext speichern …") and not busy then
    local timing,err=vocal_export.timing()
