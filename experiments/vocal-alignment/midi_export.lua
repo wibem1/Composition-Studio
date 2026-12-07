@@ -1,5 +1,5 @@
 -- Standard MIDI file for reviewed vocal lines on their shared project timeline.
-local Export = {version = "0.1.5-dev"}
+local Export = {version = "0.1.6-dev"}
 
 local function vlq(value)
     local bytes = string.char(value & 127)
@@ -57,6 +57,25 @@ local function lyric_for(voice, assignment)
     return table.concat(pieces)
 end
 
+-- Keep short articulatory gaps only when adjacent notes continue the same
+-- word or the same melismatic syllable. Phrase endings and distinct words
+-- retain the source note-off exactly.
+function Export.performance_stop(note, next_note, assignment, next_assignment, syllables, ppq, same_phrase)
+    if not same_phrase or not next_note or not assignment or not next_assignment then return note.stop end
+    local continues = next_assignment.kind == "melisma"
+        and assignment.syllable == next_assignment.syllable
+    if not continues and assignment.kind == "syllable" and next_assignment.kind == "syllable" then
+        local current, following = syllables[assignment.syllable], syllables[next_assignment.syllable]
+        continues = type(current) == "table" and type(following) == "table"
+            and current.word ~= nil and current.word == following.word
+    end
+    if not continues then return note.stop end
+    local gap = next_note.start - note.stop
+    local max_gap = math.floor(ppq * 0.20 + 0.5)
+    if gap <= 0 or gap > max_gap then return note.stop end
+    local articulation = math.max(1, math.floor(ppq / 64 + 0.5))
+    return math.max(note.stop, next_note.start - math.min(articulation, math.floor(gap / 2)))
+end
 
 -- Caller supplies exact integer ticks in a common PPQ and explicit tempo/meter.
 -- Only selected vocal lines are exported. Source items and accompaniment are read-only.
@@ -101,9 +120,13 @@ function Export.encode(core, ppq, timing, voices)
                 end
                 local lyric = lyric_for(voice, assignment)
                 if type(lyric) ~= "string" or lyric == "" then return nil, "empty MIDI lyric" end
+                local next_note = n < anchor.last_note and voice.notes[n + 1] or nil
+                local next_assignment = n < anchor.last_note and voice.candidate[index][n + 1] or nil
+                local stop = Export.performance_stop(note, next_note, assignment, next_assignment,
+                    voice.syllables, ppq, n < anchor.last_note)
                 add(events, note.start, 2, meta(5, lyric))
                 add(events, note.start, 3, string.char(0x90 | note.channel, note.pitch, note.velocity))
-                add(events, note.stop, 1, string.char(0x80 | note.channel, note.pitch, 0))
+                add(events, stop, 1, string.char(0x80 | note.channel, note.pitch, 0))
             end
         end
         local chunk
