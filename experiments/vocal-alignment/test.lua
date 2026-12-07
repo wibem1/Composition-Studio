@@ -95,6 +95,13 @@ for i,n in ipairs(notes) do
  a.notes[i]={start=math.floor(n.start*480)+240,stop=math.floor(n.stop*480)+240,
   pitch=n.pitch,velocity=73,channel=2}
 end
+assert(E.performance_stop(a.notes[1],a.notes[2],s(1),s(2),a.syllables,480,true)==a.notes[2].start-8)
+assert(E.performance_stop(a.notes[3],a.notes[4],s(3),m(3),a.syllables,480,true)==a.notes[4].start-8)
+assert(E.performance_stop(a.notes[4],a.notes[5],m(3),s(4),a.syllables,480,true)==a.notes[4].stop)
+assert(E.performance_stop(a.notes[6],a.notes[7],s(4),s(5),a.syllables,480,true)==a.notes[6].stop)
+assert(E.performance_stop(a.notes[4],a.notes[5],m(3),s(4),a.syllables,480,false)==a.notes[4].stop)
+assert(a.notes[1].stop==672 and a.notes[3].stop==1632)
+print("phrase-aware same-word and melisma articulation; phrase breaks and REAPER source data preserved PASS")
 local b={name="Alt",notes=a.notes,syllables={{text="Ah"}},anchors={
  {first_note=1,last_note=2,first_syllable=1,last_syllable=1}},candidate={{s(1),m(1)}}}
 local timing={{tick=0,tempo=600000,numerator=3,denominator_power=2}}
