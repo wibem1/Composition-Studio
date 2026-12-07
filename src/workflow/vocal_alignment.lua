@@ -1,6 +1,6 @@
 local vocal_alignment = (function()
  local stages = {vocal_lyrics=true, vocal_anchors=true, vocal_assignments=true, vocal_performance=true}
- local flow = {version="0.1.10-dev", stages=stages}
+ local flow = {version="0.1.11-dev", stages=stages}
 
  local function json(value)
   local kind = type(value)
@@ -26,6 +26,9 @@ local vocal_alignment = (function()
   local request=data.pending.request
   local lines={stageNames[stage], "Modell: "..tostring(data.workflow_model or "?"),
    ("Noten: %s · Silben: %s"):format(request.notes and #request.notes or "-",request.syllables and #request.syllables or "-")}
+  if data.pending.repair_attempt then
+   lines[#lines+1]="Ein gezielter KI-Korrekturversuch (1/1) wurde bereits ausgeführt."
+  end
   if type(reason)=="table" then
    for _,item in ipairs(reason) do
     lines[#lines+1]=("Phrase %s: %s"):format(item.phrase,item.message)
@@ -91,6 +94,13 @@ local vocal_alignment = (function()
    result, reason = vocal_runner.accept_anchors(vocal_protocol,data.pending,response)
   elseif stage=="vocal_assignments" then
    result, reason = vocal_protocol.assignments(vocal_core,data.pending.request,response)
+   if not result and not data.pending.repair_attempt then
+    local retry = vocal_protocol.repair_request(data.pending.request,reason)
+    if retry then
+     send(stage,{request=retry,repair_attempt=1},key,data.report)
+     return
+    end
+   end
   else
    result, reason = vocal_performance.accept(data.pending.request,response)
   end

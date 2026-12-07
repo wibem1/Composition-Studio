@@ -64,7 +64,32 @@ function A.anchors(req,response)
 end
 function A.assignment_request(req,anchors,confirmed)
  if confirmed~=true then return nil,"confirm anchors first" end
- return {schema="vocal-assignments-1",instruction="Return JSON with schema and phrases, an array in anchor order. Each phrase contains assignments: array of {note,kind,syllable}, uncertain boolean and reason string. Use only confirmed anchors. Every note in each phrase must be assigned; kind is syllable or melisma. Respect stress and timing. Mark ambiguity; never alter notes or anchors.",notes=req.notes,syllables=req.syllables,anchors=anchors}
+ return {schema="vocal-assignments-1",
+  instruction="Return JSON with schema and phrases, one phrase per confirmed anchor in the same order. Each phrase has assignments (array of {note,kind,syllable}), uncertain (boolean), and reason (string). Use integer note and syllable IDs from the supplied data. Every note ID from first_note through last_note of each anchor must occur exactly once. Every syllable ID from first_syllable through last_syllable must occur exactly once as kind=syllable, in strictly increasing order without skipping or repeating. If one syllable is held across more notes, only its first note uses kind=syllable; each following note for that same held syllable uses kind=melisma with the same syllable ID. A melisma may not start a phrase or refer to any other syllable. Allowed kind values are exactly syllable and melisma; do not use start, continuation, word, rest, or other values. Do not invent, omit, translate, or reorder syllables. Keep all confirmed phrase anchors and all MIDI note data unchanged. Respect the supplied syllable stress and musical timing; if uncertain, flag the phrase uncertain but still return a complete valid mapping.",
+  notes=req.notes,syllables=req.syllables,anchors=anchors}
+end
+-- A single bounded repair request is used only after the deterministic assignment
+-- validator rejects a decoded model response. It never changes trusted source data.
+function A.repair_request(req,reason)
+ if type(req)~="table" or req.schema~="vocal-assignments-1" then return nil,"invalid repair request" end
+ local errors={}
+ if type(reason)=="string" and reason~="" then
+  errors[1]={phrase=0,message=reason}
+ elseif type(reason)=="table" then
+  for _,item in ipairs(reason) do
+   if type(item)=="table" and type(item.message)=="string" then
+    errors[#errors+1]={phrase=type(item.phrase)=="number" and item.phrase or 0,message=item.message}
+    if #errors>=12 then break end
+   end
+  end
+ end
+ if #errors==0 then return nil,"no assignment validation errors" end
+ local retry={}
+ for key,value in pairs(req) do retry[key]=value end
+ retry.instruction=(req.instruction or "")..
+  " This is the one allowed repair attempt after deterministic validation failed. Correct every item in validation_errors and return the complete assignment response. Keep anchors, MIDI notes, syllable text and all IDs unchanged. Recheck the exact allowed kind values and the complete ordered syllable-ID range before answering."
+ retry.validation_errors=errors
+ return retry
 end
 function A.assignments(M,req,response)
  if type(response)~="table" or response.schema~=req.schema or not array(response.phrases) or #response.phrases~=#req.anchors then return nil,"invalid assignment response" end

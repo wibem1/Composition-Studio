@@ -1,5 +1,5 @@
 -- @description Composition Studio
--- @version 1.7-test7
+-- @version 1.7-test8
 -- @author Klangwerke
 -- @about Dockable AI chat, controlled REAPER actions and MIDI composition.
 

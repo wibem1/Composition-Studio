@@ -62,6 +62,14 @@ Der bestätigte Export darf die REAPER-Quellnoten oder Begleitung nicht verände
 Das ist eine begrenzte Vorstufe. Es reicht nicht für den vom Projektinhaber geforderten KI-gestützten Gesangsentwurf. Die nächste Ausbaustufe muss Synthesizer V Studio 2 über dessen offizielle Skriptschnittstelle ansprechen und – auf einer separaten Arbeitskopie – eine geprüfte Performanceplanung für Notenlängen, Phonemzeiten, Tonhöhenverlauf, Ausdrucksparameter und verfügbare Vocal Modes anwenden. Werte, deren Unterstützung für die gewählte Stimme nicht ermittelt werden kann, dürfen nicht ausgegeben werden. Vor Veröffentlichung ist ein echter Hosttest mit Amara und Liam erforderlich.
 
 
+
+## Vocal Alignment 1.7-test8-Kandidat: beschädigte Silbenzuordnung (UNGETESTET)
+
+Nach einer sichtbaren Zuordnungsdiagnose wegen ungültigem `kind`, übersprungener Silben-ID oder unvollständiger Phrase darf die Anwendung keine Zuordnung übernehmen. Der Kandidat schärft den Auftragsvertrag: alle Silben-IDs einer bestätigten Phrase müssen genau einmal als `syllable` und in Reihenfolge vorkommen; weitere Noten derselben gehaltenen Silbe werden mit `melisma` und derselben ID markiert.
+
+Nur wenn eine dekodierte Antwort diese deterministischen Prüfungen nicht besteht, ist ein einziger Reparaturaufruf mit den konkreten Validatorfehlern zulässig. Keine Wiederholung bei Netzwerkfehlern oder ungültigem JSON; keine Änderungen an Ankern, Noten oder Liedtext. Der zusätzliche Aufruf kann zusätzliche Anbieter-Kosten verursachen. Im Fall eines zweiten Fehlers bleibt die Zuordnung abgelehnt. Kein Live-KI-Test geplant oder behauptet.
+
+
 ## Synthesizer V: KI-Performanceplan (1.7-test7-Kandidat)
 
 Nach bestätigter Silbenzuordnung kann ein eigener KI-Auftrag die Phrase musikalisch für Synthesizer V gestalten. Er verarbeitet ausschließlich die zugeordneten Gesangsnoten und schlägt behutsame Notenlängen sowie unterstützte Automationskurven vor. Noteinsätze und geschriebene Tonhöhen bleiben fest. Daueränderungen sind auf ±18 % begrenzt und dürfen den nächsten Einsatz oder Phrasengrenzen nicht überschreiten. Parameter können Pitch Deviation, Vibrato Envelope, Loudness, Tension, Breathiness, Voicing, Gender und erkannte Vocal Modes umfassen.

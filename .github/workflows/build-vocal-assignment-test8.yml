@@ -1,0 +1,55 @@
+name: Build 1.7-test8 Vocal Assignment repair candidate
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-vocal-assignment-test8.yml'
+      - 'src/**'
+      - 'experiments/vocal-alignment/**'
+      - 'integrations/synthv/**'
+      - 'Composition Studio.lua'
+      - 'Composition-Studio-Update.lua'
+      - 'Composition-Studio-Offline-Install.lua'
+      - 'PROJECT_STATE.md'
+  push:
+    branches: [fix/vocal-assignment-repair-test8]
+    paths:
+      - '.github/workflows/build-vocal-assignment-test8.yml'
+      - 'src/**'
+      - 'experiments/vocal-alignment/**'
+      - 'integrations/synthv/**'
+      - 'Composition Studio.lua'
+      - 'Composition-Studio-Update.lua'
+      - 'Composition-Studio-Offline-Install.lua'
+      - 'PROJECT_STATE.md'
+permissions:
+  contents: write
+jobs:
+  build-test-candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: fix/vocal-assignment-repair-test8
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - run: python -m pip install lupa==2.8 imgui-bundle==1.93.0
+      - run: python tools/build_studio.py
+      - run: lua5.4 experiments/vocal-alignment/test.lua
+      - run: luac5.4 -p integrations/synthv/Composition-Studio-Vocal-Performance.lua
+      - run: luac5.4 -p 'Composition Studio.lua'
+      - run: python tools/test_all.py
+      - name: Commit generated runtime artifacts after successful checks
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 'Composition Studio.lua' Composition-Studio-Update.lua Composition-Studio-Offline-Install.lua
+          if git diff --cached --quiet; then
+            echo "Generated artifacts are current."
+            exit 0
+          fi
+          git commit -m "Build verified 1.7-test8 candidate artifacts"
+          git push origin HEAD:refs/heads/fix/vocal-assignment-repair-test8
