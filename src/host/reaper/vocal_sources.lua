@@ -37,7 +37,7 @@ function V.split(notes,k)
     end
    end
   end
-  if #nexts==0 then return nil,"overlap exceeds voice count near note "..row.index end
+  if #nexts==0 then return nil,"overlap exceeds voice count near note "..row.index,row.index end
   table.sort(nexts,function(a,b)if a.cost~=b.cost then return a.cost<b.cost end;return a.serial<b.serial end)
   beam={};for i=1,math.min(64,#nexts) do beam[i]=nexts[i] end
  end
@@ -50,7 +50,7 @@ end
 -- Explicit opt-in for over-capacity exact-unison events. Keep all source IDs.
 -- Never silently discard an event or change its timing.
 function V.split_with_unisons(notes,k)
- local result,err=V.split(notes,k)
+ local result,err,conflict=V.split(notes,k)
  if result then result.excess_unisons={};return result end
  if not err:match("^overlap exceeds") then return nil,err end
  local order={}
@@ -79,9 +79,9 @@ function V.split_with_unisons(notes,k)
    kept[#kept+1]=n;ids[#ids+1]=i;active[#active+1]=i
   end
  end
- if #extra==0 then return nil,err end
- result,err=V.split(kept,k)
- if not result then return nil,err end
+ if #extra==0 then return nil,err,conflict end
+ result,err,conflict=V.split(kept,k)
+ if not result then return nil,err,ids[conflict] end
  for _,voice in ipairs(result.voices) do
   for i,j in ipairs(voice) do voice[i]=ids[j] end
  end
@@ -117,8 +117,15 @@ return V
  end
 
  function sources.split(group,count)
-  local result,err = split.split_with_unisons(group.notes,count)
-  if not result then return nil,err end
+  local result,err,index = split.split_with_unisons(group.notes,count)
+  if not result then
+   local note=index and group.notes[index]
+   if note then
+    return nil,("Mehr als %d überlappende Noten in Takt %d, Zählzeit %.2f (MIDI-Ton %d)."):format(
+     count,note.bar,note.beat,note.pitch)
+   end
+   return nil,err
+  end
   local voices = {}
   for index, ids in ipairs(result.voices) do
    if #ids>0 then

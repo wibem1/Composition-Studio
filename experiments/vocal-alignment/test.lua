@@ -236,3 +236,7 @@ flow.result(queued.stage,"invalid",queued.data,nil,"mock")
 assert(captured:find("Silbenanalyse",1,true) and captured:find("kein gültiges JSON",1,true))
 assert(not captured:find("Morgenlicht",1,true))
 print("Vocal failure diagnostics identify stage and phrase without including lyrics PASS")
+
+local _, overlap=sources.split(groups[1],1)
+assert(overlap:find("Takt 2",1,true) and overlap:find("MIDI-Ton 60",1,true))
+print("Source overlap diagnostic resolves conflicting note to musical position PASS")

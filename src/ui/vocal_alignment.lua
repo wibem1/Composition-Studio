@@ -1,17 +1,23 @@
 local vocal_view = (function()
- local view = {open=false,version="0.1.13-dev"}
+ local view = {open=false,version="0.1.14-dev"}
  local project, group, chosen
  local groups, voices = {}, {}
  local status, count = "", 1
+ local sourceLabel = ""
  local lyricsHeight, dragY, dragHeight = 96, nil, nil
 
  local function capture()
   project = reaper.EnumProjects(-1,"")
   local items = selected_items(true,"items")
   local tracks = selected_tracks()
-  if #tracks>0 then items=track_context_items(tracks) end
+  sourceLabel = "Markierte MIDI-Items"
+  if #items==0 and #tracks>0 then
+   items=track_context_items(tracks)
+   sourceLabel = "Alle MIDI-Items der markierten Spuren"
+  end
+  sourceLabel=sourceLabel.." · "..#items.." MIDI-Item(s)"
   groups = vocal_sources.capture(items)
-  group, chosen, voices = 1, 1, {}
+  group, chosen, voices, count = 1, 1, {}, 1
   status = #groups>0 and "" or "Keine vollständigen MIDI-Noten in der Auswahl."
  end
 
@@ -112,20 +118,40 @@ local vocal_view = (function()
   end
   if reaper.ImGui_Button(ctx,"REAPER-Auswahl einlesen") and not busy then capture() end
   if #groups>0 then
+   reaper.ImGui_TextWrapped(ctx,sourceLabel)
    for i, entry in ipairs(groups) do
     if reaper.ImGui_RadioButton(ctx,entry.name.."##vsource"..i,group==i) and not busy and group~=i then
-     group, chosen, voices = i, 1, entry.voices or {}
+     group, chosen, count = i, 1, entry.requested_count or 1
+     voices = entry.ready and entry.voices or {}
     end
    end
    local changed, value = reaper.ImGui_InputInt(ctx,"Stimmen pro MIDI-Kanal",count)
-   if changed and not busy then count=math.max(1,math.min(4,value)) end
+   local selectedGroup=groups[group]
+   if changed and not busy then
+    local nextCount=math.max(1,math.min(4,value))
+    if nextCount~=count then
+     count=nextCount
+     selectedGroup.requested_count=count
+     selectedGroup.ready=false
+     selectedGroup.splitMessage="Stimmen mit der neuen Anzahl erneut auftrennen."
+     voices,chosen={},1
+    end
+   end
    if reaper.ImGui_Button(ctx,"Stimmen auftrennen") and not busy then
     local result, extra = vocal_sources.split(groups[group],count)
     if result then
-     groups[group].voices = result
+     selectedGroup.voices = result
+     selectedGroup.ready=true
      voices, chosen = result, 1
-     status = extra>0 and ("Zusätzliche Unisono-Ereignisse: "..extra) or ""
-    else status=tostring(extra) end
+     selectedGroup.splitMessage = extra>0 and ("Zusätzliche Unisono-Ereignisse: "..extra) or ""
+    else
+     selectedGroup.ready=false
+     selectedGroup.splitMessage=tostring(extra)
+     voices,chosen={},1
+    end
+   end
+   if selectedGroup.splitMessage and selectedGroup.splitMessage~="" then
+    reaper.ImGui_TextWrapped(ctx,selectedGroup.splitMessage)
    end
   end
   for i, voice in ipairs(voices) do
@@ -189,7 +215,7 @@ local vocal_view = (function()
   end
   local exportVoices={}
   for _, entry in ipairs(groups) do
-   for _, line in ipairs(entry.voices or {}) do
+   for _, line in ipairs(entry.ready and entry.voices or {}) do
     if line.result then exportVoices[#exportVoices+1]=line end
    end
   end
