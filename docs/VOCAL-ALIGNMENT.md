@@ -1,6 +1,6 @@
 # Vocal Alignment – verbindliche Zielsetzung
 
-Stand 06.12.2026 · vom Projektinhaber bestätigte Ausrichtung · GEPLANT, noch nicht implementiert.
+Stand 07.12.2026 · vom Projektinhaber bestätigte Ausrichtung · teilweise implementiert; SynthV-Performanceplanung noch offen.
 
 ## Zweck
 
@@ -53,3 +53,10 @@ Vom Projektinhaber bestätigt: mehrstimmige MIDI-Spuren müssen vor der Textzuor
 Vocal Alignment von Anfang an für eine Sammlung stabil identifizierter Gesangsstimmen auslegen, nicht für genau eine globale Melodie. Jede bestätigte monophone MIDI-Linie kann Gesang oder Instrument bleiben; Solo, Duett, Ensemble und SATB-Chor sind Zielbesetzungen. Gemeinsame Projektzeitachse, Tempo, Taktkarte, Form und Abschnittsreferenzen; je Stimme eigene Noten-IDs, Textreferenz (gemeinsamer Text als Standard, optional abweichender Text oder stimmbezogene Wiederholung), Silben, Phrasenanker, Melismen, Pausen, Unsicherheiten und Freigabe. Gemeinsame Textanalyse wiederverwenden, aber niemals Sopran-Zuordnung blind auf andere Stimmen kopieren. Gleichzeitige Textstellen bei homophonem Satz koordinieren; eigenständige Einsätze und Textwiederholungen bei Polyphonie zulassen. Korrektur einer Stimme darf bestätigte andere Stimmen nicht verändern. Stimmbezogene SynthV-Zielspur, Stimme/Sprache und ggf. Plugininstanz eindeutig binden; tatsächliche Mehrspur-/Instanzfähigkeit, Rücklesen und Synchronität erst im Host nachweisen. Nur erfolgreich übertragene Gesangslinien reversibel von instrumentaler Wiedergabe ausnehmen, übrige Begleitung und Original-MIDI erhalten; ungelöste Unisono-Ereignisse vor Transfer klären. Keine automatische Erfindung weiterer Gesangslinien.
 
 Abnahme stufenweise: zuerst laufender Solo-Noel-Test, danach zweistimmiger Satz mit unterschiedlichen Notenzahlen und Einsätzen, schließlich vierstimmiger Noel-Satz (nach musikalischer Validierung aller Stimmen), gemeinsamer Text und gezielte lokale Korrektur ohne Verschiebung anderer Stimmen. Hörprüfung von Diktion, zeitlichem Zusammenwirken und Synchronität mit REAPER. Datenmodell und Schnittstellen jetzt mehrstimmigkeitsfähig planen; kein vorgezogener GUI-/Chor-Ausbau vor funktionsfähigem Solo-Workflow. Noch keine Implementierung der Mehrstimmigkeit oder Hostfreigabe.
+
+
+## Synthesizer V Performance-Kopie
+
+Der bestätigte Export darf die REAPER-Quellnoten oder Begleitung nicht verändern. Im aktuellen Entwicklungsstand schließt der MIDI-Export kurze Lücken ausschließlich zwischen Silben desselben Wortes oder Noten derselben Melismensilbe. Phrasenenden, getrennte Wörter, Noteinsätze und Tonhöhen bleiben erhalten.
+
+Das ist eine begrenzte Vorstufe. Es reicht nicht für den vom Projektinhaber geforderten KI-gestützten Gesangsentwurf. Die nächste Ausbaustufe muss Synthesizer V Studio 2 über dessen offizielle Skriptschnittstelle ansprechen und – auf einer separaten Arbeitskopie – eine geprüfte Performanceplanung für Notenlängen, Phonemzeiten, Tonhöhenverlauf, Ausdrucksparameter und verfügbare Vocal Modes anwenden. Werte, deren Unterstützung für die gewählte Stimme nicht ermittelt werden kann, dürfen nicht ausgegeben werden. Vor Veröffentlichung ist ein echter Hosttest mit Amara und Liam erforderlich.
