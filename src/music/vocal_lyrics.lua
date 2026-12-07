@@ -10,7 +10,7 @@ end
 function L.request(text,language)
  if type(text)~="string" or not text:match("%S") then return nil,"empty lyrics" end
  if type(language)~="string" or language=="" then return nil,"missing language" end
- if not utf8.len(text) then return nil,"invalid UTF-8" end
+ if not _G.utf8.len(text) then return nil,"invalid UTF-8" end
  local words,lines={},{}
  local normalized=text:gsub("\r\n","\n"):gsub("\r","\n")
  for line in (normalized.."\n"):gmatch("(.-)\n") do
@@ -30,7 +30,7 @@ function L.accept(req,response)
   if type(row)~="table" or row.id~=i or type(row.uncertain)~="boolean" or not array(row.syllables) or #row.syllables==0 then return nil,"invalid word "..i end
   local chunks={}
   for _,s in ipairs(row.syllables) do
-   if type(s)~="table" or type(s.text)~="string" or s.text=="" or not utf8.len(s.text) or s.text:match("%s") or not (s.stress=="primary" or s.stress=="secondary" or s.stress=="unstressed" or s.stress=="unknown") then return nil,"invalid syllable in word "..i end
+   if type(s)~="table" or type(s.text)~="string" or s.text=="" or not _G.utf8.len(s.text) or s.text:match("%s") or not (s.stress=="primary" or s.stress=="secondary" or s.stress=="unstressed" or s.stress=="unknown") then return nil,"invalid syllable in word "..i end
    chunks[#chunks+1]=s.text
    syllables[#syllables+1]={id=#syllables+1,text=s.text,line=w.line,word=i,stress=s.stress}
   end
