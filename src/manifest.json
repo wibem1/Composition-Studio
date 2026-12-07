@@ -2044,7 +2044,8 @@
         "math",
         "table",
         "ipairs",
-        "pairs"
+        "pairs",
+        "tostring"
       ],
       "host_apis": []
     },
@@ -2391,7 +2392,8 @@
         "ImGui_DrawList_AddText",
         "ImGui_DrawList_AddRectFilled",
         "ImGui_DrawList_AddRect",
-        "ImGui_SameLine"
+        "ImGui_SameLine",
+        "ImGui_SetClipboardText"
       ]
     },
     {

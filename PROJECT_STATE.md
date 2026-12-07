@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## Vocal Alignment 0.1.12-dev – Fehlerdiagnose
+
+Meldet bei ungültigen Phrasen den konkreten Prüfgrund, soweit vorhanden mit Takt und Liedtextzeile. Diagnose je Stimme kopierbar, ohne Liedtext, Rohantwort oder API-Schlüssel. Kein erneuter KI-Aufruf. Entwicklungszweig `fix/vocal-alignment-diagnostics`.
+
 ## 07.12.2026 – Composition Studio 1.7-test2 (Testupdate)
 
 Piano-Roll zur Kontrolle und Korrektur der Silbeneinsätze pro Phrase. Installation nach Merge über **Studio-Menü → Update**, dann Studio neu starten. Automatisierte Release-Prüfungen laufen in GitHub Actions. Native Prüfung der Vorschau und musikalische Abnahme mit The First Noel bleiben offen.
