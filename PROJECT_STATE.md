@@ -1,3 +1,10 @@
+## 07.12.2026 – Composition Studio 1.7-test7-Kandidat: KI-Performanceplan für Synthesizer V (NICHT VERÖFFENTLICHT)
+
+Nach manueller Silben-/Phrasenkontrolle kann die vorhandene Modell-/Anbieter-/Denkstufenwahl einen zweiten KI-Auftrag für eine Synthesizer-V-Performance ausführen. Der Validator hält Noteinsätze und Tonhöhen fest, beschränkt Notendauern auf ±18 %, schützt Phrasegrenzen und prüft Wertebereiche der SynthV-Parameter. Der Plan kann aus dem hellen Arbeitsbereich kopiert.
+
+Neues SynthV-2-Lua-Brückenskript liest den Plan aus der Zwischenablage, prüft Anzahl und Folge der Tonhöhen gegen die aktuell geöffnete Gesangsgruppe, zeigt eine Rückfrage und wendet Notenlängen sowie unterstützte Parameterkurven an. Stimme-spezifische Vocal Modes werden nur angewendet, wenn sie in der aktiven Gruppe auftauchen. Der Code hat einen automatisierten SynthV-API-Mock; keine native Prüfung in Synthesizer V 2.3.1, keine Live-KI-Qualitätsprüfung mit Amara/Liam. Phonem-Timing bleibt offen, da das tatsächliche SynthV-Phonemresultat vor dem Import nicht verfügbar ist. Daher Kandidat, nicht freigegeben.
+
+GitHub Actions muss auf diesem Commit Kandidatenbuild, modularen Build und Regression ausführen. Kein Merge nach main, kein Updatekanal, keine Veröffentlichung bis zur Prüfung des Kandidaten und einer nativen Amara/Liam-Probe.
 ## 07.12.2026 – Vocal Alignment 1.7-test6-Kandidat (NICHT VERÖFFENTLICHT)
 
 Auf Entwicklungszweig `feat/synthv-performance-test6`, aufgebaut auf dem offenen 1.7-test5-Lyric-Export: bestätigte Gesangslinien schließen im MIDI-Export kurze Lücken zwischen Silben desselben Wortes oder Melismanoten derselben Silbe. Der Grenzwert beträgt 0,20 Viertel; ein Restabstand von 1/64 Viertel bleibt. Phrasenenden, getrennte Wörter, Noteinsätze und Tonhöhen bleiben unverändert. REAPER-Originalitems und Begleitung werden nicht bearbeitet. GitHub Actions 47839168633 (Commit e31476c): modularer Build, Vocal-Alignment-Lua-Regression, Lua-Syntaxprüfung sowie 22 Python-Suites und 3 Lua-Dateien bestanden; Runtime, Updater und Offline-Installer in GitHub Actions neu gebaut. Native Synthesizer-V-Prüfung steht aus.

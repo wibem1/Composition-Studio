@@ -1,5 +1,5 @@
 local vocal_view = (function()
- local view = {open=false,version="0.1.15-dev"}
+ local view = {open=false,version="0.1.16-dev"}
  local project, group, chosen
  local groups, voices = {}, {}
  local status, count = "", 1
@@ -102,6 +102,7 @@ local vocal_view = (function()
    local corrected,err=vocal_alignment.correct(voice.prepared,voice.result,phrase,table.concat(starts," "))
    if corrected then
     voice.result.candidate=corrected
+    voice.performance_request,voice.performance=nil,nil
     voice.result.review[phrase]={uncertain=false,reason=""}
     status=""
    else status=type(err)=="string" and err or "Die Zuordnung wäre ungültig." end
@@ -164,7 +165,7 @@ local vocal_view = (function()
    if reaper.ImGui_IsItemActive(ctx) and reaper.ImGui_SetNextFrameWantCaptureKeyboard then
     reaper.ImGui_SetNextFrameWantCaptureKeyboard(ctx,true)
    end
-   if changed and not busy then voice.text,voice.prepared,voice.result,voice.diagnosis=text,nil,nil,nil end
+   if changed and not busy then voice.text,voice.prepared,voice.result,voice.performance_request,voice.performance,voice.diagnosis=text,nil,nil,nil,nil,nil end
    reaper.ImGui_Button(ctx,"↕ Textfeldhöhe ziehen",-1)
    if reaper.ImGui_IsItemActive(ctx) then
     local _, mouseY=reaper.ImGui_GetMousePos(ctx)
@@ -175,7 +176,7 @@ local vocal_view = (function()
    end
    if reaper.ImGui_Button(ctx,"Text und Phrasen analysieren") and not busy then
     local ok,err=vocal_alignment.start(voice.notes,voice.text or "","auto",report(voice,"prepared"))
-    if ok then voice.prepared,voice.result=nil,nil else status=err end
+    if ok then voice.prepared,voice.result,voice.performance_request,voice.performance=nil,nil,nil,nil else status=err end
    end
    if voice.diagnosis then
     reaper.ImGui_TextWrapped(ctx,voice.diagnosis)
@@ -211,6 +212,18 @@ local vocal_view = (function()
     local review=voice.result.review[voice.phrase]
     if review.uncertain then reaper.ImGui_TextWrapped(ctx,"Prüfen · "..review.reason) end
     preview(voice,voice.phrase)
+    if reaper.ImGui_Button(ctx,"KI-Gesangsperformance planen##"..chosen) and not busy then
+     voice.performance=nil
+     local req,err=vocal_alignment.performance(voice.notes,voice.prepared.request.syllables,voice.prepared.anchors,voice.result,"auto",report(voice,"performance"))
+     if req then voice.performance_request=req; status="" else status=err end
+    end
+    if voice.performance then
+     reaper.ImGui_TextWrapped(ctx,"Synth V-Plan: "..(voice.performance.summary~="" and voice.performance.summary or (voice.performance.note_duration_count.." Notenlängen, "..#voice.performance.curves.." Ausdruckskurven")))
+     if reaper.ImGui_Button(ctx,"Synth-V-Plan kopieren##"..chosen) then
+      reaper.ImGui_SetClipboardText(ctx,vocal_performance.clipboard(voice.performance_request,voice.performance))
+      status="Plan kopiert. In Synthesizer V die passende importierte Gesangsgruppe öffnen und das Skript Composition Studio – Vocal Performance ausführen."
+     end
+    end
    end
   end
   local exportVoices={}

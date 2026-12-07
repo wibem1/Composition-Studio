@@ -1,6 +1,6 @@
 local vocal_alignment = (function()
- local stages = {vocal_lyrics=true, vocal_anchors=true, vocal_assignments=true}
- local flow = {version="0.1.9-dev", stages=stages}
+ local stages = {vocal_lyrics=true, vocal_anchors=true, vocal_assignments=true, vocal_performance=true}
+ local flow = {version="0.1.10-dev", stages=stages}
 
  local function json(value)
   local kind = type(value)
@@ -20,7 +20,7 @@ local vocal_alignment = (function()
   return "{"..table.concat(parts,",").."}"
  end
 
- local stageNames = {vocal_lyrics="Silbenanalyse",vocal_anchors="Phrasenvorschlag",vocal_assignments="Silbenzuordnung"}
+ local stageNames = {vocal_lyrics="Silbenanalyse",vocal_anchors="Phrasenvorschlag",vocal_assignments="Silbenzuordnung",vocal_performance="Synth-V-Gesangsausdruck"}
 
  local function diagnostic(stage,data,reason)
   local request=data.pending.request
@@ -66,6 +66,17 @@ local vocal_alignment = (function()
   return true
  end
 
+ function flow.performance(notes,syllables,anchors,alignment,language,report)
+  if busy then return nil,"Ein Auftrag läuft bereits." end
+  local key=get_key()
+  if not key then return nil,"Für das gewählte Modell fehlt der API-Key." end
+  local request,err=vocal_performance.request(notes,syllables,anchors,alignment.candidate,language)
+  if not request then return nil,err end
+  costs.begin()
+  send("vocal_performance",{request=request},key,report)
+  return request
+ end
+
  function flow.result(stage,text,data,err,key)
   busy = false
   if not text then data.report(nil,"KI-Anfrage fehlgeschlagen.",diagnostic(stage,data,"Keine KI-Antwort erhalten.")); return end
@@ -78,8 +89,10 @@ local vocal_alignment = (function()
    if result then send("vocal_anchors",result,key,data.report); return end
   elseif stage=="vocal_anchors" then
    result, reason = vocal_runner.accept_anchors(vocal_protocol,data.pending,response)
-  else
+  elseif stage=="vocal_assignments" then
    result, reason = vocal_protocol.assignments(vocal_core,data.pending.request,response)
+  else
+   result, reason = vocal_performance.accept(data.pending.request,response)
   end
   data.report(result,reason,not result and diagnostic(stage,data,reason) or nil)
  end

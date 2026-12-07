@@ -1,21 +1,23 @@
-name: Build 1.7-test6 Vocal Performance candidate
+name: Build 1.7-test7 Vocal Performance candidate
 on:
   pull_request:
-    branches: [fix/synthv-lyric-encoding]
-    paths:
-      - '.github/workflows/build-vocal-performance-candidate.yml'
-      - 'src/**'
-      - 'experiments/vocal-alignment/**'
-      - 'Composition Studio.lua'
-      - 'Composition-Studio-Update.lua'
-      - 'Composition-Studio-Offline-Install.lua'
-      - 'PROJECT_STATE.md'
-  push:
     branches: [feat/synthv-performance-test6]
     paths:
       - '.github/workflows/build-vocal-performance-candidate.yml'
       - 'src/**'
       - 'experiments/vocal-alignment/**'
+      - 'integrations/synthv/**'
+      - 'Composition Studio.lua'
+      - 'Composition-Studio-Update.lua'
+      - 'Composition-Studio-Offline-Install.lua'
+      - 'PROJECT_STATE.md'
+  push:
+    branches: [feat/synthv-performance-test7]
+    paths:
+      - '.github/workflows/build-vocal-performance-candidate.yml'
+      - 'src/**'
+      - 'experiments/vocal-alignment/**'
+      - 'integrations/synthv/**'
       - 'Composition Studio.lua'
       - 'Composition-Studio-Update.lua'
       - 'Composition-Studio-Offline-Install.lua'
@@ -29,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: feat/synthv-performance-test6
+          ref: feat/synthv-performance-test7
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -37,6 +39,7 @@ jobs:
       - run: python -m pip install lupa==2.8 imgui-bundle==1.93.0
       - run: python tools/build_studio.py
       - run: lua5.4 experiments/vocal-alignment/test.lua
+      - run: luac5.4 -p integrations/synthv/Composition-Studio-Vocal-Performance.lua
       - run: luac5.4 -p 'Composition Studio.lua'
       - run: python tools/test_all.py
       - name: Commit generated runtime artifacts after successful checks
@@ -48,5 +51,5 @@ jobs:
             echo "Generated artifacts are current."
             exit 0
           fi
-          git commit -m "Build verified 1.7-test6 candidate artifacts"
-          git push origin HEAD:refs/heads/feat/synthv-performance-test6
+          git commit -m "Build verified 1.7-test7 candidate artifacts"
+          git push origin HEAD:refs/heads/feat/synthv-performance-test7

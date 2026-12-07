@@ -2094,6 +2094,30 @@
       "host_apis": []
     },
     {
+      "id": "music/vocal_performance",
+      "path": "src/music/vocal_performance.lua",
+      "kind": "portable",
+      "exports": [
+        "vocal_performance"
+      ],
+      "parameters": [],
+      "provides": [
+        "vocal_performance"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "ipairs",
+        "pairs",
+        "math",
+        "string",
+        "table",
+        "type",
+        "tostring"
+      ],
+      "host_apis": []
+    },
+    {
       "id": "workflow/vocal_alignment",
       "path": "src/workflow/vocal_alignment.lua",
       "kind": "workflow",
@@ -2113,7 +2137,8 @@
         "vocal_lyrics",
         "vocal_phrases",
         "vocal_protocol",
-        "vocal_runner"
+        "vocal_runner",
+        "vocal_performance"
       ],
       "writes": [
         "busy"
