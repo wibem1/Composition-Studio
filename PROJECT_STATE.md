@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 07.12.2026 – Composition Studio 1.7-test4 (Testupdate)
+
+REAPER-MIDI-Auswahl priorisiert ausdrücklich ausgewählte Items. Bei einer geänderten Stimmenzahl oder gescheiterten Auftrennung werden alte Stimmen ausgeblendet. Überlappungsfehler zeigen Takt, Zählzeit und MIDI-Ton. Nach Installation über **Studio-Menü → Update** bitte The First Noel erneut mit genau einem ausgewählten Treble-MIDI-Item prüfen.
+
 ## Vocal Alignment 0.1.14-dev – Stimmtrennung
 
 Explizit markierte MIDI-Items haben Vorrang vor allen Items markierter Spuren. Die Ansicht zeigt die eingelesene Quelle und meldet Überlappungen mit Takt und Zählzeit direkt bei der Stimmtrennung. Bei einer geänderten Stimmenzahl oder gescheiterten Auftrennung kann das vorherige Ergebnis der Gruppe nicht analysiert oder exportiert werden. Ursache der Überlappung im REAPER-Projekt noch offen.
