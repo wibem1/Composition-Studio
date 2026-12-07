@@ -1,6 +1,6 @@
 local vocal_alignment = (function()
  local stages = {vocal_lyrics=true, vocal_anchors=true, vocal_assignments=true}
- local flow = {version="0.1.7-dev", stages=stages}
+ local flow = {version="0.1.9-dev", stages=stages}
 
  local function json(value)
   local kind = type(value)
@@ -66,6 +66,34 @@ local vocal_alignment = (function()
    result, reason = vocal_protocol.assignments(vocal_core,data.pending.request,response)
   end
   data.report(result,reason)
+ end
+
+ function flow.correct(prepared, result, phrase, starts)
+  local anchor = prepared.anchors[phrase]
+  local nextSyllable = anchor.first_syllable
+  local nstarts = 0
+  local selected = {}
+  for token in starts:gmatch("%S+") do
+   local note = token:match("^%d+$") and tonumber(token)
+   if not note or note<anchor.first_note or note>anchor.last_note or selected[note] then
+    return nil,"Bitte eindeutige Notennummern aus dieser Phrase eingeben."
+   end
+   selected[note], nstarts = true, nstarts+1
+  end
+  if not selected[anchor.first_note] or nstarts~=anchor.last_syllable-anchor.first_syllable+1 then
+   return nil,"Die erste Note und genau ein Einsatz pro Silbe sind erforderlich."
+  end
+  local replacement={}
+  for n=anchor.first_note,anchor.last_note do
+   if selected[n] then
+    replacement[n]={kind="syllable",syllable=nextSyllable}
+    nextSyllable=nextSyllable+1
+   else
+    replacement[n]={kind="melisma",syllable=nextSyllable-1}
+   end
+  end
+  return vocal_core.replace_phrase(prepared.request.notes,prepared.request.syllables,
+   prepared.anchors,result.candidate,phrase,replacement)
  end
 
  return flow

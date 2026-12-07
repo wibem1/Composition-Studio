@@ -2345,7 +2345,8 @@
         "ImGui_InputTextMultiline",
         "ImGui_IsItemActive",
         "ImGui_SetNextFrameWantCaptureKeyboard",
-        "ImGui_TextWrapped"
+        "ImGui_TextWrapped",
+        "ImGui_InputText"
       ]
     },
     {

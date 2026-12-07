@@ -1,5 +1,5 @@
 local vocal_view = (function()
- local view = {open=false,version="0.1.8-dev"}
+ local view = {open=false,version="0.1.9-dev"}
  local project, group, chosen
  local groups, voices = {}, {}
  local status, count = "", 1
@@ -18,7 +18,7 @@ local vocal_view = (function()
   return function(result,err)
    local detail = type(err)=="table" and err[1] and err[1].message or err
    status = result and "" or tostring(detail or "Keine Zuordnung erhalten.")
-   if result then voice[field]=result end
+   if result then voice[field]=result; voice.edits=nil end
   end
  end
 
@@ -79,7 +79,22 @@ local vocal_view = (function()
       local a=voice.result.candidate[i][n]
       cells[#cells+1]=n.." "..(a.kind=="melisma" and "+" or voice.prepared.request.syllables[a.syllable].text)
      end
+     local review=voice.result.review[i]
      reaper.ImGui_TextWrapped(ctx,table.concat(cells,"   "))
+     if review.uncertain then reaper.ImGui_TextWrapped(ctx,"Prüfen · "..review.reason) end
+     voice.edits=voice.edits or {}
+     local id=chosen.."_"..i
+     local changed,value=reaper.ImGui_InputText(ctx,"Silbeneinsätze (Notennummern)##"..id,voice.edits[i] or "")
+     if changed then voice.edits[i]=value end
+     if reaper.ImGui_Button(ctx,"Phrase korrigieren##"..id) and not busy then
+      local corrected,err=vocal_alignment.correct(voice.prepared,voice.result,i,voice.edits[i] or "")
+      if corrected then
+       voice.result.candidate=corrected
+       voice.result.review[i]={uncertain=false,reason=""}
+       voice.edits[i]=nil
+       status=""
+      else status=type(err)=="string" and err or "Die Zuordnung wäre ungültig." end
+     end
     end
    end
   end

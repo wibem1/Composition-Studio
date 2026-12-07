@@ -196,3 +196,12 @@ assert(voices[1].notes[1].start==3.5 and voices[1].notes[1].stop==4)
 assert(voices[1].notes[1].bar==2 and voices[1].notes[1].beat==1.5)
 assert(item.notes[1].pitch==72 and #item.notes==4)
 print("Read-only REAPER source grouping, timing and voice separation (mock) PASS")
+
+local checked=reports[1].result
+local alignment=reports[2].result
+local corrected=assert(flow.correct(checked,alignment,1,"1 3 4"))
+assert(corrected[1][2].kind=="melisma" and corrected[1][3].syllable==2)
+assert(corrected[2]==alignment.candidate[2] and alignment.candidate[1][2].kind=="syllable")
+assert(not flow.correct(checked,alignment,1,"2 3 4"))
+assert(not flow.correct(checked,alignment,1,"1 3 3"))
+print("Workspace phrase correction preserves later assignments PASS")
