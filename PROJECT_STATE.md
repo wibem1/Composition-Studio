@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## Vocal Alignment 0.1.13-dev – Verstellbares Liedtextfeld
+
+Der Ziehgriff unter dem Liedtextfeld ändert seine Höhe innerhalb der laufenden Studio-Sitzung. Der Liedtext und die vorhandene Zuordnung bleiben beim Ziehen erhalten. Entwicklung zusammen mit der Fehlerdiagnose auf `fix/vocal-alignment-diagnostics`.
+
 ## Vocal Alignment 0.1.12-dev – Fehlerdiagnose
 
 Meldet bei ungültigen Phrasen den konkreten Prüfgrund, soweit vorhanden mit Takt und Liedtextzeile. Diagnose je Stimme kopierbar, ohne Liedtext, Rohantwort oder API-Schlüssel. Kein erneuter KI-Aufruf. Entwicklungszweig `fix/vocal-alignment-diagnostics`.
