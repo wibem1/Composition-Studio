@@ -1,5 +1,5 @@
 local vocal_view = (function()
- local view = {open=false,version="0.1.14-dev"}
+ local view = {open=false,version="0.1.15-dev"}
  local project, group, chosen
  local groups, voices = {}, {}
  local status, count = "", 1
@@ -218,6 +218,9 @@ local vocal_view = (function()
    for _, line in ipairs(entry.ready and entry.voices or {}) do
     if line.result then exportVoices[#exportVoices+1]=line end
    end
+  end
+  if #exportVoices>0 then
+   reaper.ImGui_TextWrapped(ctx,"Kurze Lücken innerhalb eines Wortes und in Melismen werden im Export verkleinert. Phrasenenden, Notenanfänge, Tonhöhen und REAPER-Originale bleiben erhalten.")
   end
   if #exportVoices>0 and reaper.ImGui_Button(ctx,"MIDI mit Liedtext speichern …") and not busy then
    local timing,err=vocal_export.timing()
