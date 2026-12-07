@@ -160,6 +160,12 @@ local vocal_view = (function()
      local label=("Phrase %d · Takt %d–%d"):format(i,first.bar,last.bar)
      if reaper.ImGui_RadioButton(ctx,label.."##preview"..i,voice.phrase==i) then voice.phrase=i end
     end
+    local anchor=voice.prepared.anchors[voice.phrase]
+    local phraseText={}
+    for i=anchor.first_syllable,anchor.last_syllable do
+     phraseText[#phraseText+1]=voice.prepared.request.syllables[i].text
+    end
+    reaper.ImGui_TextWrapped(ctx,table.concat(phraseText," "))
     local review=voice.result.review[voice.phrase]
     if review.uncertain then reaper.ImGui_TextWrapped(ctx,"Prüfen · "..review.reason) end
     preview(voice,voice.phrase)
