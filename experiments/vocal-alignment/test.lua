@@ -90,7 +90,7 @@ assert(table.concat(split.voices[2],",")=="2,5")
 assert(split.excess_unisons[1].index==3 and split.excess_unisons[1].matching_index==2)
 print("voice partition preserves excess unison identity PASS")
 
-local a={name="Sopran",notes={},syllables=text,anchors=anchors,candidate=fixture()}
+local a={name="Sopran",notes={},syllables={{text="Mor",word=1},{text="gen",word=1},{text="licht,",word=1},{text="wir",word=2},{text="gehn",word=3}},anchors=anchors,candidate=fixture()}
 for i,n in ipairs(notes) do
  a.notes[i]={start=math.floor(n.start*480)+240,stop=math.floor(n.stop*480)+240,
   pitch=n.pitch,velocity=73,channel=2}

@@ -44,6 +44,7 @@ end
 local function lyric_for(voice, assignment)
     if assignment.kind == "melisma" then return "-" end
     local syllable = voice.syllables[assignment.syllable]
+    if type(syllable) == "string" then return syllable end
     if not syllable then return nil end
     local word_index = syllable.word
     if not word_index then return syllable.text end
