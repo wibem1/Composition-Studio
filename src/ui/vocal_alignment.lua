@@ -1,5 +1,5 @@
 local vocal_view = (function()
- local view = {open=false,version="0.1.10-dev"}
+ local view = {open=false,version="0.1.11-dev"}
  local project, group, chosen
  local groups, voices = {}, {}
  local status, count = "", 1
@@ -18,8 +18,88 @@ local vocal_view = (function()
   return function(result,err)
    local detail = type(err)=="table" and err[1] and err[1].message or err
    status = result and "" or tostring(detail or "Keine Zuordnung erhalten.")
-   if result then voice[field]=result; voice.edits=nil end
+   if result then voice[field]=result; voice.edits=nil; voice.phrase=nil end
   end
+ end
+
+ -- Pitch and duration are drawn on a common time axis; the labels share note onsets.
+ local function preview(voice, phrase)
+  local anchor=voice.prepared.anchors[phrase]
+  local assignments=voice.result.candidate[phrase]
+  local notes=voice.notes
+  local first,last=anchor.first_note,anchor.last_note
+  local key=chosen.."_"..phrase
+  local low,high,scale=notes[first].pitch,notes[first].pitch,100
+  for n=first,last do
+   low,high=math.min(low,notes[n].pitch),math.max(high,notes[n].pitch)
+   if n<last then
+    local lyric=voice.prepared.request.syllables[assignments[n].syllable].text
+    local labelWidth=reaper.ImGui_CalcTextSize(ctx,lyric)
+    scale=math.max(scale,(labelWidth+14)/(notes[n+1].start-notes[n].start))
+   end
+  end
+  voice.edits=voice.edits or {}
+  local edit=voice.edits[phrase]
+  if not edit then
+   edit={}
+   for n=first,last do edit[n]=assignments[n].kind=="syllable" end
+   voice.edits[phrase]=edit
+  end
+  reaper.ImGui_TextWrapped(ctx,"Zum Korrigieren einen Notenbalken anklicken. Ein gefüllter Balken beginnt eine Silbe.")
+  local flags=reaper.ImGui_WindowFlags_HorizontalScrollbar()
+  if reaper.ImGui_BeginChild(ctx,"##vocal_preview"..key,0,190,0,flags) then
+   local x,y=reaper.ImGui_GetCursorScreenPos(ctx)
+   local draw=reaper.ImGui_GetWindowDrawList(ctx)
+   local width=(notes[last].stop-notes[first].start)*scale+100
+   reaper.ImGui_InvisibleButton(ctx,"##vocal_notes"..key,width,160)
+   local clicked=reaper.ImGui_IsItemClicked(ctx,0) and not busy
+   local mx,my=reaper.ImGui_GetMousePos(ctx)
+   local bar
+   for n=first,last do
+    local note=notes[n]
+    local left=x+8+(note.start-notes[first].start)*scale
+    local right=left+math.max(3,(note.stop-note.start)*scale)
+    local top=y+30+(high-note.pitch)*86/math.max(1,high-low)
+    if note.bar~=bar then
+     bar=note.bar
+     reaper.ImGui_DrawList_AddLine(draw,left,y+21,left,y+131,0x8995A2FF)
+     reaper.ImGui_DrawList_AddText(draw,left,y+2,0x293746FF,"Takt "..bar)
+    end
+    if clicked and n~=first and mx>=left and mx<right and my>=top-3 and my<top+13 then
+     edit[n]=not edit[n]
+    end
+    if edit[n] then
+     reaper.ImGui_DrawList_AddRectFilled(draw,left,top,right,top+10,0x29659CFF)
+    else
+     reaper.ImGui_DrawList_AddRect(draw,left,top,right,top+10,0x29659CFF)
+    end
+   end
+   local syllable=anchor.first_syllable
+   for n=first,last do
+    local left=x+8+(notes[n].start-notes[first].start)*scale
+    if edit[n] then
+     local entry=voice.prepared.request.syllables[syllable]
+     local label=syllable<=anchor.last_syllable and entry and entry.text or "?"
+     reaper.ImGui_DrawList_AddText(draw,left,y+139,0x223447FF,label)
+     syllable=syllable+1
+    else
+     reaper.ImGui_DrawList_AddText(draw,left,y+139,0x52667CFF,"–")
+    end
+   end
+   reaper.ImGui_EndChild(ctx)
+  end
+  if reaper.ImGui_Button(ctx,"Korrektur übernehmen##"..key) and not busy then
+   local starts={}
+   for n=first,last do if edit[n] then starts[#starts+1]=tostring(n) end end
+   local corrected,err=vocal_alignment.correct(voice.prepared,voice.result,phrase,table.concat(starts," "))
+   if corrected then
+    voice.result.candidate=corrected
+    voice.result.review[phrase]={uncertain=false,reason=""}
+    status=""
+   else status=type(err)=="string" and err or "Die Zuordnung wäre ungültig." end
+  end
+  reaper.ImGui_SameLine(ctx)
+  if reaper.ImGui_Button(ctx,"Auswahl zurücksetzen##"..key) then voice.edits[phrase]=nil end
  end
 
  function view.draw()
@@ -74,29 +154,15 @@ local vocal_view = (function()
     end
    end
    if voice.result then
-    for i, anchor in ipairs(voice.prepared.anchors) do
-     local cells={}
-     for n=anchor.first_note,anchor.last_note do
-      local a=voice.result.candidate[i][n]
-      cells[#cells+1]=n.." "..(a.kind=="melisma" and "+" or voice.prepared.request.syllables[a.syllable].text)
-     end
-     local review=voice.result.review[i]
-     reaper.ImGui_TextWrapped(ctx,table.concat(cells,"   "))
-     if review.uncertain then reaper.ImGui_TextWrapped(ctx,"Prüfen · "..review.reason) end
-     voice.edits=voice.edits or {}
-     local id=chosen.."_"..i
-     local changed,value=reaper.ImGui_InputText(ctx,"Silbeneinsätze (Notennummern)##"..id,voice.edits[i] or "")
-     if changed then voice.edits[i]=value end
-     if reaper.ImGui_Button(ctx,"Phrase korrigieren##"..id) and not busy then
-      local corrected,err=vocal_alignment.correct(voice.prepared,voice.result,i,voice.edits[i] or "")
-      if corrected then
-       voice.result.candidate=corrected
-       voice.result.review[i]={uncertain=false,reason=""}
-       voice.edits[i]=nil
-       status=""
-      else status=type(err)=="string" and err or "Die Zuordnung wäre ungültig." end
-     end
+    voice.phrase=voice.phrase or 1
+    for i,anchor in ipairs(voice.prepared.anchors) do
+     local first,last=voice.notes[anchor.first_note],voice.notes[anchor.last_note]
+     local label=("Phrase %d · Takt %d–%d"):format(i,first.bar,last.bar)
+     if reaper.ImGui_RadioButton(ctx,label.."##preview"..i,voice.phrase==i) then voice.phrase=i end
     end
+    local review=voice.result.review[voice.phrase]
+    if review.uncertain then reaper.ImGui_TextWrapped(ctx,"Prüfen · "..review.reason) end
+    preview(voice,voice.phrase)
    end
   end
   local exportVoices={}

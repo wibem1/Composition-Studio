@@ -2378,7 +2378,20 @@
         "ImGui_IsItemActive",
         "ImGui_SetNextFrameWantCaptureKeyboard",
         "ImGui_TextWrapped",
-        "ImGui_InputText"
+        "ImGui_CalcTextSize",
+        "ImGui_WindowFlags_HorizontalScrollbar",
+        "ImGui_BeginChild",
+        "ImGui_EndChild",
+        "ImGui_GetCursorScreenPos",
+        "ImGui_GetWindowDrawList",
+        "ImGui_InvisibleButton",
+        "ImGui_IsItemClicked",
+        "ImGui_GetMousePos",
+        "ImGui_DrawList_AddLine",
+        "ImGui_DrawList_AddText",
+        "ImGui_DrawList_AddRectFilled",
+        "ImGui_DrawList_AddRect",
+        "ImGui_SameLine"
       ]
     },
     {
