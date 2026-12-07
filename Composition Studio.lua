@@ -1,5 +1,5 @@
 -- @description Composition Studio
--- @version 1.7-test3
+-- @version 1.7-test4
 -- @author Klangwerke
 -- @about Dockable AI chat, controlled REAPER actions and MIDI composition.
 
@@ -43,7 +43,7 @@ local workflow_core=create_workflow_core({["version"]="1.0.0",["format"]="Compos
 -- END SHARED WORKFLOW CORE
 
 local SCRIPT_NAME="Composition Studio"
-local VERSION="1.7-test3"
+local VERSION="1.7-test4"
 local EXT_SECTION="CompositionStudio"
 local COMPOSITION_ENGINE_NAME="Composition Engine"
 local COMPOSITION_ENGINE_VERSION="2.3.2"
@@ -4104,7 +4104,7 @@ function V.split(notes,k)
     end
    end
   end
-  if #nexts==0 then return nil,"overlap exceeds voice count near note "..row.index end
+  if #nexts==0 then return nil,"overlap exceeds voice count near note "..row.index,row.index end
   table.sort(nexts,function(a,b)if a.cost~=b.cost then return a.cost<b.cost end;return a.serial<b.serial end)
   beam={};for i=1,math.min(64,#nexts) do beam[i]=nexts[i] end
  end
@@ -4117,7 +4117,7 @@ end
 -- Explicit opt-in for over-capacity exact-unison events. Keep all source IDs.
 -- Never silently discard an event or change its timing.
 function V.split_with_unisons(notes,k)
- local result,err=V.split(notes,k)
+ local result,err,conflict=V.split(notes,k)
  if result then result.excess_unisons={};return result end
  if not err:match("^overlap exceeds") then return nil,err end
  local order={}
@@ -4146,9 +4146,9 @@ function V.split_with_unisons(notes,k)
    kept[#kept+1]=n;ids[#ids+1]=i;active[#active+1]=i
   end
  end
- if #extra==0 then return nil,err end
- result,err=V.split(kept,k)
- if not result then return nil,err end
+ if #extra==0 then return nil,err,conflict end
+ result,err,conflict=V.split(kept,k)
+ if not result then return nil,err,ids[conflict] end
  for _,voice in ipairs(result.voices) do
   for i,j in ipairs(voice) do voice[i]=ids[j] end
  end
@@ -4184,8 +4184,15 @@ return V
  end
 
  function sources.split(group,count)
-  local result,err = split.split_with_unisons(group.notes,count)
-  if not result then return nil,err end
+  local result,err,index = split.split_with_unisons(group.notes,count)
+  if not result then
+   local note=index and group.notes[index]
+   if note then
+    return nil,("Mehr als %d überlappende Noten in Takt %d, Zählzeit %.2f (MIDI-Ton %d)."):format(
+     count,note.bar,note.beat,note.pitch)
+   end
+   return nil,err
+  end
   local voices = {}
   for index, ids in ipairs(result.voices) do
    if #ids>0 then
@@ -4370,19 +4377,25 @@ return Export
  return export
 end)()
 local vocal_view = (function()
- local view = {open=false,version="0.1.13-dev"}
+ local view = {open=false,version="0.1.14-dev"}
  local project, group, chosen
  local groups, voices = {}, {}
  local status, count = "", 1
+ local sourceLabel = ""
  local lyricsHeight, dragY, dragHeight = 96, nil, nil
 
  local function capture()
   project = reaper.EnumProjects(-1,"")
   local items = selected_items(true,"items")
   local tracks = selected_tracks()
-  if #tracks>0 then items=track_context_items(tracks) end
+  sourceLabel = "Markierte MIDI-Items"
+  if #items==0 and #tracks>0 then
+   items=track_context_items(tracks)
+   sourceLabel = "Alle MIDI-Items der markierten Spuren"
+  end
+  sourceLabel=sourceLabel.." · "..#items.." MIDI-Item(s)"
   groups = vocal_sources.capture(items)
-  group, chosen, voices = 1, 1, {}
+  group, chosen, voices, count = 1, 1, {}, 1
   status = #groups>0 and "" or "Keine vollständigen MIDI-Noten in der Auswahl."
  end
 
@@ -4483,20 +4496,40 @@ local vocal_view = (function()
   end
   if reaper.ImGui_Button(ctx,"REAPER-Auswahl einlesen") and not busy then capture() end
   if #groups>0 then
+   reaper.ImGui_TextWrapped(ctx,sourceLabel)
    for i, entry in ipairs(groups) do
     if reaper.ImGui_RadioButton(ctx,entry.name.."##vsource"..i,group==i) and not busy and group~=i then
-     group, chosen, voices = i, 1, entry.voices or {}
+     group, chosen, count = i, 1, entry.requested_count or 1
+     voices = entry.ready and entry.voices or {}
     end
    end
    local changed, value = reaper.ImGui_InputInt(ctx,"Stimmen pro MIDI-Kanal",count)
-   if changed and not busy then count=math.max(1,math.min(4,value)) end
+   local selectedGroup=groups[group]
+   if changed and not busy then
+    local nextCount=math.max(1,math.min(4,value))
+    if nextCount~=count then
+     count=nextCount
+     selectedGroup.requested_count=count
+     selectedGroup.ready=false
+     selectedGroup.splitMessage="Stimmen mit der neuen Anzahl erneut auftrennen."
+     voices,chosen={},1
+    end
+   end
    if reaper.ImGui_Button(ctx,"Stimmen auftrennen") and not busy then
     local result, extra = vocal_sources.split(groups[group],count)
     if result then
-     groups[group].voices = result
+     selectedGroup.voices = result
+     selectedGroup.ready=true
      voices, chosen = result, 1
-     status = extra>0 and ("Zusätzliche Unisono-Ereignisse: "..extra) or ""
-    else status=tostring(extra) end
+     selectedGroup.splitMessage = extra>0 and ("Zusätzliche Unisono-Ereignisse: "..extra) or ""
+    else
+     selectedGroup.ready=false
+     selectedGroup.splitMessage=tostring(extra)
+     voices,chosen={},1
+    end
+   end
+   if selectedGroup.splitMessage and selectedGroup.splitMessage~="" then
+    reaper.ImGui_TextWrapped(ctx,selectedGroup.splitMessage)
    end
   end
   for i, voice in ipairs(voices) do
@@ -4560,7 +4593,7 @@ local vocal_view = (function()
   end
   local exportVoices={}
   for _, entry in ipairs(groups) do
-   for _, line in ipairs(entry.voices or {}) do
+   for _, line in ipairs(entry.ready and entry.voices or {}) do
     if line.result then exportVoices[#exportVoices+1]=line end
    end
   end
