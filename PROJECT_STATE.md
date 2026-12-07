@@ -1,4 +1,4 @@
-## 07.12.2026 – Composition Studio 1.7-test8-Kandidat: Silbenzuordnungs-Korrektur (AUTOMATISCHE TESTS BESTANDEN)
+## 07.12.2026 – Composition Studio 1.7-test8 (ÜBER UPDATE VERFÜGBAR)
 
 Auslöser war ein Nutzerfehlerbild mit „invalid assignment kind“ in Phrase 4 sowie falscher Silbenfolge/unvollständigem Text in Phrase 6. Der Validator weist solche KI-Antworten zurück; fehlerhafte Zuordnungen werden nicht übernommen.
 
@@ -6,7 +6,9 @@ Der Kandidat macht die Regeln für Silbenstart, Melisma und die vollständige au
 
 GitHub Actions auf Quellcommit `cff5b860d01eb3915086e938b1c37da6f3b88994`: Vocal Alignment Regression 47849542148 und Kandidatenbuild 47849542468 bestanden. Enthalten sind Lua-Regressionen für die Fehler aus dem Screenshot, Unveränderlichkeit der Phrasenanker/Noten, erfolgreichen Einmal-Retry und Abbruch ohne Retry-Schleife; vollständiger Build, Syntax- und Python-Testlauf bestanden. Runtime, Updater und Offline-Installer wurden nach dem erfolgreichen Kandidatenbuild erzeugt und in `914f58422bf738d6c16b34483169ee8567bc3999` gesichert.
 
-**Offen:** Keine Live-KI-Prüfung mit Gemini 4 Argon und kein Test mit dem Originalprojekt/The First Noel in REAPER. Der Kandidat ist noch nicht veröffentlicht.## 07.12.2026 – Vocal Alignment 1.7-test6-Kandidat (NICHT VERÖFFENTLICHT)
+**Veröffentlichung:** PR [#39](https://github.com/wibem1/Composition-Studio/pull/39) ist nach bestandenen Prüfungen in `main` gemergt. Die ausgelieferte Runtime trägt `1.7-test8`; der vorhandene Updater lädt die Runtime aus dem `main`-Zweig. Installation: **Studio-Menü → Update**, danach Studio neu starten. Im PR bestanden: Vocal Alignment, vollständiger Kandidatenbuild mit Runtime/Updater/Offline-Installer, Lua- und Synthesizer-V-Bridge-Syntax sowie `tools/test_all.py`; zusätzlich bestanden die sechs betroffenen PR-Regressionsprüfungen. Nach dem Merge bestanden Vocal Alignment und Ubuntu-Lua-Syntax. Der zusätzliche macOS-Lua-Syntaxjob war beim Dokumentationsstand noch in der GitHub-Warteschlange.
+
+**Noch offen:** Keine Live-KI-Prüfung mit Gemini 4 Argon und keine musikalische Abnahme mit dem Originalprojekt/The First Noel in REAPER. Das ist eine Testversion, keine bestätigte musikalische Freigabe. Ein fehlgeschlagener Zuordnungsversuch kann genau einen zusätzlichen KI-Aufruf samt Kosten auslösen.## 07.12.2026 – Vocal Alignment 1.7-test6-Kandidat (NICHT VERÖFFENTLICHT)
 
 Auf Entwicklungszweig `feat/synthv-performance-test6`, aufgebaut auf dem offenen 1.7-test5-Lyric-Export: bestätigte Gesangslinien schließen im MIDI-Export kurze Lücken zwischen Silben desselben Wortes oder Melismanoten derselben Silbe. Der Grenzwert beträgt 0,20 Viertel; ein Restabstand von 1/64 Viertel bleibt. Phrasenenden, getrennte Wörter, Noteinsätze und Tonhöhen bleiben unverändert. REAPER-Originalitems und Begleitung werden nicht bearbeitet. GitHub Actions 47839168633 (Commit e31476c): modularer Build, Vocal-Alignment-Lua-Regression, Lua-Syntaxprüfung sowie 22 Python-Suites und 3 Lua-Dateien bestanden; Runtime, Updater und Offline-Installer in GitHub Actions neu gebaut. Native Synthesizer-V-Prüfung steht aus.
 
