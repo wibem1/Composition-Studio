@@ -256,6 +256,16 @@ if reaper.ImGui_BeginPopup(ctx,"##reasoning_menu") then
  reaper.ImGui_EndPopup(ctx)
 end
 
+if is_studio and vocal_view and reaper.ImGui_Button(ctx,vocal_view.open and "Zur Komposition" or "Vocal Alignment") then
+ vocal_view.open=not vocal_view.open
+end
+if is_studio and vocal_view and vocal_view.open then
+ local vw,vh=reaper.ImGui_GetContentRegionAvail(ctx)
+ if reaper.ImGui_BeginChild(ctx,"##vocal_alignment",vw,vh,reaper.ImGui_ChildFlags_Borders()) then
+  vocal_view.draw()
+  reaper.ImGui_EndChild(ctx)
+ end
+else
 -- Update feedback must remain visible even when the conversation is scrolled.
 if update_job then reaper.ImGui_Text(ctx,"Update wird geladen …") end
 -- The result action stays visible even if the conversation is scrolled.
@@ -313,6 +323,7 @@ if reaper.ImGui_Button(ctx,"Verlauf",bw,bh) then chat_start=1;info_visible=false
 if reaper.ImGui_Button(ctx,"Chat leeren",bw,bh) then chat_start=#history+1;info_visible=false;history_mode=false end
 reaper.ImGui_SameLine(ctx,0,gap)
 if reaper.ImGui_Button(ctx,"Schließen",bw,bh) then open=false end
+end
 pop_font(pushed)
 reaper.ImGui_End(ctx)
 end

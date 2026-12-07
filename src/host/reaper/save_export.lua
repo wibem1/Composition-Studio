@@ -3,7 +3,7 @@ local ensure_title_then
 local export_last_midi
 local save_diagnosis
 local save_panel=nil
-local function begin_save_panel(kind,title,default_name,ext)
+local function begin_save_panel(kind,title,default_name,ext,payload)
  if save_panel then update_status="Ein Speichern-Dialog ist bereits geöffnet."; return end
  local script=temp_path(IS_WINDOWS and ".ps1" or ".applescript"); local out=temp_path(".path"); local done=temp_path(".done")
  if IS_WINDOWS then
@@ -25,7 +25,7 @@ try {
   local cmd="(/usr/bin/osascript "..shell_quote(script).." > "..shell_quote(out).." 2>/dev/null; echo done > "..shell_quote(done)..") &"
   os.execute(cmd)
  end
- save_panel={kind=kind,script=script,out=out,done=done,ext=ext,items=(kind=="swam_midi") and swam_last_made or nil}; update_status="Speicherort wählen …"
+ save_panel={payload=payload,kind=kind,script=script,out=out,done=done,ext=ext,items=(kind=="swam_midi") and swam_last_made or nil}; update_status="Speicherort wählen …"
 end
 
 local function finish_save_panel()
@@ -34,6 +34,11 @@ local function finish_save_panel()
  if fn:match("^ERROR:") then update_status="Windows-Dialog: "..fn; return end
   if fn=="" then update_status="Speichern abgebrochen."; return end
  if not fn:lower():match("%."..p.ext.."$") then fn=fn.."."..p.ext end
+ if p.kind=="vocal_midi" then
+  local ok=write_file(fn,p.payload)
+  update_status=ok and read_file(fn)==p.payload and ("MIDI gespeichert: "..fn) or "MIDI-Datei konnte nicht vollständig gespeichert werden."
+  return
+ end
  if p.kind=="swam_midi" then write_last_midi_to(fn,p.items); return end
  if p.kind=="diagnosis" then
   local raw=diag_json(); if write_file(fn,raw) then local chk=read_file(fn); if chk and #chk==#raw then persist_diag(); write_file(DIAG_CACHE_PATH,raw); update_status="Diagnose gespeichert: "..fn.." ("..tostring(#raw).." Bytes)" else update_status="Diagnose konnte nach dem Schreiben nicht verifiziert werden: "..fn end else update_status="Diagnose konnte nicht gespeichert werden: "..fn end

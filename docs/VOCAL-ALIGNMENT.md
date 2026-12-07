@@ -1,0 +1,55 @@
+# Vocal Alignment – verbindliche Zielsetzung
+
+Stand 06.12.2026 · vom Projektinhaber bestätigte Ausrichtung · GEPLANT, noch nicht implementiert.
+
+## Zweck
+
+Eine vorhandene, musikalisch brauchbare MIDI-Datei eines Songs in REAPER mit dem zugehörigen Liedtext tatsächlich singen lassen. Die vorhandene instrumentale Melodiestimme liefert die Gesangsnoten. Die KI verteilt den vom Nutzer bereitgestellten Text musikalisch korrekt auf diese Noten; Synthesizer V übernimmt den Gesang. Die bestehende Begleitung erklingt über geeignete VST-Instrumente, z. B. HALion Sonic. Keine Neukomposition oder automatische Neuarrangierung.
+
+## Eigenständiges Modul
+
+Vocal Alignment und [Vocal Composition](VOCAL-STUDIO.md) sind getrennte Arbeitsbereiche in der großen hellen Studioansicht. Eigene Entwicklungszweige, Modulversionen, Tests und Freigaben; kein Zwang, beide gleichzeitig fertigzustellen. Gemeinsame, möglichst kleine Schnittstellen für Liedtextanalyse, SynthV-Transfer, REAPER-Zugriff und bestehende KI-Modellverwaltung. Keine Abhängigkeit von der fertigen Kompositionsfunktion. Die Kompaktansicht bleibt unverändert.
+
+## Bedienung
+
+1. Brauchbare MIDI-Datei in REAPER laden; Begleitung mit vorhandenen Instrumenten wiedergeben.
+2. Eine oder mehrere monophone Gesangslinien bzw. ihre MIDI-Kanäle/Items eindeutig auswählen; mehrstimmige Quellen bei Bedarf mit MIDI Voice Separation auftrennen und Vorschlag bestätigen.
+3. Vollständigen Liedtext eingeben, gegebenenfalls Strophen/Refrains und Wiederholungen kennzeichnen. KI analysiert tatsächliche MIDI-Einsätze, Dauern, Pausen, Takt-/Tempokarte, Auftakte, melodische Phrasen, metrische Akzente und wiederkehrende Abschnitte sowie Silben, Wort- und Satzbetonung.
+4. Zunächst Textabschnitte musikalischen Phrasen und Takten zuordnen, dann einzelne Silben konkreten Noten. Melismen und Verzierungen berücksichtigen; keine mechanische fortlaufende Verteilung.
+5. Vorschlag auf Textvollständigkeit, metrische Plausibilität, Phrasenanschlüsse und Verschiebungen prüfen. Unklare Stellen mit Takt, Phrase, Text und Noten anzeigen; gezielt korrigieren können. Vorschlag vor Anwendung bestätigen.
+6. Gesangsnoten samt zugeordneten Silben an die eindeutig identifizierte Synthesizer-V-Instanz übertragen. Ursprüngliche instrumentale Wiedergabe der Gesangsspur erst nach erfolgreicher Übernahme gezielt und reversibel stummschalten; Begleitspuren unverändert. REAPER bleibt Wiedergabehost.
+
+## Zentrales Qualitätsziel: kein fortschreitender Textversatz
+
+Ein fehlender oder zusätzlicher Silbeneinsatz darf nicht sämtliche nachfolgenden Textzeilen verschieben. Nicht global nach Notenanzahl verteilen. Phrasen und musikalisch begründete Takt-/Abschnittsanker mit festen Notenreferenzen nutzen; Auftakte und taktübergreifende Wörter zulassen. Je Phrase definierte Textspanne und Notenspanne speichern. Anker anhand musikalischer und sprachlicher Merkmale begründen; bei mehrdeutiger Zuordnung Nutzerkorrektur ermöglichen. Keine Behauptung exakter Originalzuordnung allein aus MIDI und Text.
+
+Jede zu singende Silbe besitzt einen eindeutigen Einsatz; weitere Noten derselben Silbe ausdrücklich als Melisma kennzeichnen. Pausen und rein instrumentale Passagen bleiben ohne Gesang. Wiederholungen ausdrücklich auflösen. Alle Textspannen auf Lücken, Duplikate, Reihenfolge und unbeabsichtigte Wiederholungen prüfen. Zweiter musikalischer Prüfschritt kontrolliert insbesondere Anfang und Ende jeder Phrase, Betonung und Refrainanschlüsse. Unsichere Zuordnung darf nicht stillschweigend als sicher gelten. Lokale Korrekturen dürfen bestätigte Folgephrasen nicht verschieben; falls Anker geändert werden müssen, Umfang ausdrücklich anzeigen.
+
+## Schutz der Vorlage und Daten
+
+MIDI-Tonhöhen, Einsätze, Längen, Tempo-/Taktkarte, Begleitung, Controller und vorhandene Spuren erhalten. Keine automatische Quantisierung, Transposition oder Korrektur der Melodie. Falls MIDI-Mängel die Zuordnung erschweren, konkrete Stelle melden; Änderungen nur in einem gesondert ausdrücklich genehmigten Schritt. Quellzustand vor Übernahme vergleichen; Projektgedächtnis speichert Text, Zuordnung, Anker, Korrekturen und Zielidentität. Keine Veröffentlichung privater Werkdaten. SynthV-Transfer mit Rücklesen, Fehleranzeige, Schutz vor falscher Instanz und Duplikaten; REAPER-Undo allein ist kein Nachweis eines SynthV-Rollbacks.
+
+## Bewusste Begrenzung
+
+Keine Audio-Referenz, YouTube-Anbindung, Audioanalyse, Audio-Stimmextraktion, Transkription oder automatische Liedtextbeschaffung. Keine neue Gesangssynthese. Ausgangspunkt ist eine brauchbare MIDI-Melodie und der vom Nutzer bereitgestellte Text. Fehlende musikalische Information wird als Unsicherheit behandelt, nicht durch erfundene Noten ersetzt.
+
+## Entwicklungs- und Abnahmepakete
+
+- Isolierter Alignment-Kern: MIDI-Zeitachse und Notenreferenzen, Phrasensegmentierung, Text-/Silbenmodell und überprüfbare Zuordnung. Offline-Testmaterial mit selbst erstellten Texten und Melodien.
+- Tests: Auftakte, Melismen, Pausen, taktübergreifende Phrasen, Strophen/Refrains, Wiederholungen, zusätzliche/fehlende Noten oder Silben, gezielt falsche Zuordnung in früher Phrase; bestätigte Folgeanker bleiben stabil oder ein Konflikt wird ausdrücklich gemeldet. Keine Änderung der MIDI-Originaldaten.
+- Bedienung und lokale Korrektur in der hellen Studioansicht, gespeicherte Zuordnung erneut öffnen ohne KI-Aufruf; Nutzeraufwand auf musikalische Kontrolle beschränken.
+- Gemeinsame SynthV-Anbindung nach realem Hosttest verwenden; unabhängig vom Entwicklungsstand von Vocal Composition. In REAPER mit einem brauchbaren Song und HALion Sonic oder anderen geeigneten VST-Instrumenten prüfen: verständlicher, rhythmisch passender Gesang ohne fortschreitenden Textversatz; Wiedergabestart, Positionssprung, Speichern/Öffnen; unveränderte Begleitung. Musikalische Hörabnahme zwingend.
+
+## Status und nächster Schritt
+
+Reine Konzeptentscheidung, keine Softwareversion vergeben und keine Implementierung begonnen. Vorgesehener eigener Zweig für die Implementierung: feat/vocal-alignment (eindeutig versionierte Kandidaten nach Entwicklungsbeginn). Gemeinsamer technischer Ausgangspunkt: SynthV-Probe 0.1.1 auf feat/vocal-composition-probe-0.1.0; echter REAPER-Hosttest und automatische Bridge-Anbindung offen. Nächster eigener Schritt: isolierten Alignment-Datenvertrag und synthetische Prüfbeispiele für stabile Phrasenanker entwickeln; parallel gemeinsame Hostprobe absichern. Keine neue Reihenfolge gegenüber anderen Studio-Projekten beschlossen.
+
+## Erweiterung: MIDI Voice Separation
+
+Vom Projektinhaber bestätigt: mehrstimmige MIDI-Spuren müssen vor der Textzuordnung auftrennbar sein. Eigenständiges wiederverwendbares Modul; zunächst Spur-/Kanaltrennung, dann musikalische Linienzuordnung bei gemeinsamer Spur/Kanal. Vorschläge mit Stimmkontinuität, Intervallen, Pausen und möglichen Kreuzungen; Auswahl der Gesangsstimme durch Nutzer. Originaldaten unverändert, vollständige Noten-ID-Partition einschließlich gesondert ausgewiesener überschüssiger exakter Unisono-Ereignisse. Keine automatische Löschung. Hörprüfung erforderlich; keine Garantie der Rekonstruktion ursprünglicher Stimmen aus MIDI allein.
+
+## Erweiterung: Mehrstimmiger Gesang (Planungsentscheidung)
+
+Vocal Alignment von Anfang an für eine Sammlung stabil identifizierter Gesangsstimmen auslegen, nicht für genau eine globale Melodie. Jede bestätigte monophone MIDI-Linie kann Gesang oder Instrument bleiben; Solo, Duett, Ensemble und SATB-Chor sind Zielbesetzungen. Gemeinsame Projektzeitachse, Tempo, Taktkarte, Form und Abschnittsreferenzen; je Stimme eigene Noten-IDs, Textreferenz (gemeinsamer Text als Standard, optional abweichender Text oder stimmbezogene Wiederholung), Silben, Phrasenanker, Melismen, Pausen, Unsicherheiten und Freigabe. Gemeinsame Textanalyse wiederverwenden, aber niemals Sopran-Zuordnung blind auf andere Stimmen kopieren. Gleichzeitige Textstellen bei homophonem Satz koordinieren; eigenständige Einsätze und Textwiederholungen bei Polyphonie zulassen. Korrektur einer Stimme darf bestätigte andere Stimmen nicht verändern. Stimmbezogene SynthV-Zielspur, Stimme/Sprache und ggf. Plugininstanz eindeutig binden; tatsächliche Mehrspur-/Instanzfähigkeit, Rücklesen und Synchronität erst im Host nachweisen. Nur erfolgreich übertragene Gesangslinien reversibel von instrumentaler Wiedergabe ausnehmen, übrige Begleitung und Original-MIDI erhalten; ungelöste Unisono-Ereignisse vor Transfer klären. Keine automatische Erfindung weiterer Gesangslinien.
+
+Abnahme stufenweise: zuerst laufender Solo-Noel-Test, danach zweistimmiger Satz mit unterschiedlichen Notenzahlen und Einsätzen, schließlich vierstimmiger Noel-Satz (nach musikalischer Validierung aller Stimmen), gemeinsamer Text und gezielte lokale Korrektur ohne Verschiebung anderer Stimmen. Hörprüfung von Diktion, zeitlichem Zusammenwirken und Synchronität mit REAPER. Datenmodell und Schnittstellen jetzt mehrstimmigkeitsfähig planen; kein vorgezogener GUI-/Chor-Ausbau vor funktionsfähigem Solo-Workflow. Noch keine Implementierung der Mehrstimmigkeit oder Hostfreigabe.

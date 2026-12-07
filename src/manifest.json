@@ -1983,6 +1983,154 @@
       ]
     },
     {
+      "id": "music/vocal_core",
+      "path": "src/music/vocal_core.lua",
+      "kind": "portable",
+      "exports": [
+        "vocal_core"
+      ],
+      "parameters": [],
+      "provides": [
+        "vocal_core"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "type",
+        "math",
+        "table",
+        "ipairs",
+        "pairs"
+      ],
+      "host_apis": []
+    },
+    {
+      "id": "music/vocal_runner",
+      "path": "src/music/vocal_runner.lua",
+      "kind": "portable",
+      "exports": [
+        "vocal_runner"
+      ],
+      "parameters": [],
+      "provides": [
+        "vocal_runner"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "type",
+        "math",
+        "table",
+        "ipairs",
+        "pairs"
+      ],
+      "host_apis": []
+    },
+    {
+      "id": "music/vocal_protocol",
+      "path": "src/music/vocal_protocol.lua",
+      "kind": "portable",
+      "exports": [
+        "vocal_protocol"
+      ],
+      "parameters": [],
+      "provides": [
+        "vocal_protocol"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "type",
+        "math",
+        "table",
+        "ipairs",
+        "pairs"
+      ],
+      "host_apis": []
+    },
+    {
+      "id": "music/vocal_phrases",
+      "path": "src/music/vocal_phrases.lua",
+      "kind": "portable",
+      "exports": [
+        "vocal_phrases"
+      ],
+      "parameters": [],
+      "provides": [
+        "vocal_phrases"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "type",
+        "math",
+        "table",
+        "ipairs",
+        "pairs"
+      ],
+      "host_apis": []
+    },
+    {
+      "id": "music/vocal_lyrics",
+      "path": "src/music/vocal_lyrics.lua",
+      "kind": "portable",
+      "exports": [
+        "vocal_lyrics"
+      ],
+      "parameters": [],
+      "provides": [
+        "vocal_lyrics"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "type",
+        "math",
+        "table",
+        "ipairs",
+        "pairs"
+      ],
+      "host_apis": []
+    },
+    {
+      "id": "workflow/vocal_alignment",
+      "path": "src/workflow/vocal_alignment.lua",
+      "kind": "workflow",
+      "exports": [],
+      "parameters": [],
+      "provides": [
+        "vocal_alignment"
+      ],
+      "requires": [
+        "busy",
+        "costs",
+        "get_key",
+        "launch",
+        "json_escape",
+        "decode_engine_json",
+        "vocal_core",
+        "vocal_lyrics",
+        "vocal_phrases",
+        "vocal_protocol",
+        "vocal_runner"
+      ],
+      "writes": [
+        "busy"
+      ],
+      "globals": [
+        "assert",
+        "ipairs",
+        "math",
+        "next",
+        "pairs",
+        "pcall",
+        "table",
+        "tostring",
+        "type"
+      ],
+      "host_apis": []
+    },
+    {
       "id": "workflow/jobs",
       "path": "src/workflow/jobs.lua",
       "kind": "workflow",
@@ -2036,7 +2184,8 @@
         "whole_track",
         "work_title",
         "workflow_adapter",
-        "workflow_core"
+        "workflow_core",
+        "vocal_alignment"
       ],
       "writes": [
         "busy",
@@ -2137,6 +2286,102 @@
       ]
     },
     {
+      "id": "host/reaper/vocal_sources",
+      "path": "src/host/reaper/vocal_sources.lua",
+      "kind": "host",
+      "exports": [],
+      "parameters": [],
+      "provides": [
+        "vocal_sources"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "reaper",
+        "ipairs",
+        "table",
+        "math",
+        "tostring",
+        "type"
+      ],
+      "host_apis": [
+        "TimeMap2_timeToBeats",
+        "TimeMap2_QNToTime"
+      ]
+    },
+    {
+      "id": "host/reaper/vocal_export",
+      "path": "src/host/reaper/vocal_export.lua",
+      "kind": "host",
+      "exports": [],
+      "parameters": [],
+      "provides": [
+        "vocal_export"
+      ],
+      "requires": [
+        "vocal_core"
+      ],
+      "writes": [],
+      "globals": [
+        "reaper",
+        "math",
+        "table",
+        "string",
+        "ipairs",
+        "type"
+      ],
+      "host_apis": [
+        "TimeMap2_timeToQN",
+        "TimeMap_GetTimeSigAtTime",
+        "Master_GetTempo",
+        "CountTempoTimeSigMarkers",
+        "GetTempoTimeSigMarker"
+      ]
+    },
+    {
+      "id": "ui/vocal_alignment",
+      "path": "src/ui/vocal_alignment.lua",
+      "kind": "host",
+      "exports": [],
+      "parameters": [],
+      "provides": [
+        "vocal_view"
+      ],
+      "requires": [
+        "vocal_sources",
+        "ctx",
+        "busy",
+        "selected_items",
+        "selected_tracks",
+        "track_context_items",
+        "vocal_alignment",
+        "costs",
+        "vocal_export",
+        "begin_save_panel",
+        "update_status"
+      ],
+      "writes": [],
+      "globals": [
+        "reaper",
+        "ipairs",
+        "table",
+        "math",
+        "tostring",
+        "type"
+      ],
+      "host_apis": [
+        "EnumProjects",
+        "ImGui_Button",
+        "ImGui_RadioButton",
+        "ImGui_InputInt",
+        "ImGui_InputTextMultiline",
+        "ImGui_IsItemActive",
+        "ImGui_SetNextFrameWantCaptureKeyboard",
+        "ImGui_TextWrapped",
+        "ImGui_InputText"
+      ]
+    },
+    {
       "id": "ui/reaper",
       "path": "src/ui/reaper.lua",
       "kind": "ui",
@@ -2210,7 +2455,8 @@
         "whole_track",
         "workflow_adapter",
         "workflow_core",
-        "ai_component_manager"
+        "ai_component_manager",
+        "vocal_view"
       ],
       "writes": [
         "chat_start",

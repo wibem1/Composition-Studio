@@ -27,6 +27,21 @@ for unit in manifest['units']:
 for unit in manifest['units']:
     if unit['id'] in ('music/model', 'music/memory', 'workflow/music_workspace', 'music/whole_track', 'workflow/whole_track', 'diagnostics/partial_response', 'ai/local_components'):
         legacy_runtime = legacy_runtime.replace(inline(unit), '', 1)
+# Remove the independently exercised Vocal Alignment units for the M2 comparison.
+for unit in manifest['units']:
+    if unit['id'] in (
+        'music/vocal_core', 'music/vocal_lyrics', 'music/vocal_phrases',
+        'music/vocal_protocol', 'music/vocal_runner', 'workflow/vocal_alignment',
+        'host/reaper/vocal_sources', 'host/reaper/vocal_export', 'ui/vocal_alignment',
+    ):
+        assert legacy_runtime.count(inline(unit)) == 1
+        legacy_runtime = legacy_runtime.replace(inline(unit), '', 1)
+save_export = next(unit for unit in manifest['units'] if unit['id'] == 'host/reaper/save_export')
+previous_save = subprocess.check_output(
+    ['git', 'show', '138b2399bd1fbff711886a5624911585c0c81bf7:' + save_export['path']],
+    cwd=ROOT, text=True)
+assert legacy_runtime.count(inline(save_export)) == 1
+legacy_runtime = legacy_runtime.replace(inline(save_export), previous_save, 1)
 # Restore only the deliberately changed new-score launcher for the historical
 # byte-for-byte comparison. Apply behavior is covered in test_proposal_guard.
 launcher = next(unit for unit in manifest['units'] if unit['id'] == 'workflow/json_launch')

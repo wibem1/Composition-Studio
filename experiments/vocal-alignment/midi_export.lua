@@ -1,0 +1,101 @@
+-- Standard MIDI file for reviewed vocal lines on their shared project timeline.
+local Export = {version = "0.1.5-dev"}
+
+local function vlq(value)
+    local bytes = string.char(value & 127)
+    value = value >> 7
+    while value > 0 do
+        bytes = string.char((value & 127) | 128) .. bytes
+        value = value >> 7
+    end
+    return bytes
+end
+
+local function meta(kind, payload)
+    return string.char(255, kind) .. vlq(#payload) .. payload
+end
+
+local function integer(value, low, high)
+    return type(value) == "number" and value >= low and value <= high and value % 1 == 0
+end
+
+local function track(events)
+    table.sort(events, function(a, b)
+        if a.tick ~= b.tick then return a.tick < b.tick end
+        if a.priority ~= b.priority then return a.priority < b.priority end
+        return a.sequence < b.sequence
+    end)
+    local previous, bytes = 0, {}
+    for _, event in ipairs(events) do
+        local delta = event.tick - previous
+        if delta > 0x0FFFFFFF then return nil, "MIDI delta exceeds SMF limit" end
+        bytes[#bytes + 1] = vlq(delta) .. event.data
+        previous = event.tick
+    end
+    bytes[#bytes + 1] = "\0" .. meta(47, "")
+    local data = table.concat(bytes)
+    return "MTrk" .. string.pack(">I4", #data) .. data
+end
+
+local function add(events, tick, priority, data)
+    events[#events + 1] = {tick = tick, priority = priority, sequence = #events + 1, data = data}
+end
+
+-- Caller supplies exact integer ticks in a common PPQ and explicit tempo/meter.
+-- Only selected vocal lines are exported. Source items and accompaniment are read-only.
+function Export.encode(core, ppq, timing, voices)
+    if not integer(ppq, 1, 32767) or #voices == 0 or #voices > 65534 then
+        return nil, "invalid MIDI resolution or voice count"
+    end
+    local conductor = {}
+    local hasTempo, hasMeter = false, false
+    for _, row in ipairs(timing) do
+        if not integer(row.tick, 0, 0xFFFFFFFF) then return nil, "invalid timing tick" end
+        if row.tempo then
+            if not integer(row.tempo, 1, 0xFFFFFF) then return nil, "invalid MIDI tempo" end
+            add(conductor, row.tick, 0, meta(81, string.pack(">I3", row.tempo)))
+            hasTempo = hasTempo or row.tick == 0
+        end
+        if row.numerator or row.denominator_power then
+            if not integer(row.numerator, 1, 255) or not integer(row.denominator_power, 0, 7) then
+                return nil, "invalid MIDI meter"
+            end
+            add(conductor, row.tick, 0, meta(88, string.char(row.numerator, row.denominator_power, 24, 8)))
+            hasMeter = hasMeter or row.tick == 0
+        end
+    end
+    if not hasTempo or not hasMeter then return nil, "tempo and meter required at tick zero" end
+    local first, reason = track(conductor)
+    if not first then return nil, reason end
+    local chunks = {first}
+    for _, voice in ipairs(voices) do
+        local ok, errors = core.validate(voice.notes, voice.syllables, voice.anchors, voice.candidate)
+        if not ok then return nil, errors end
+        if #voice.anchors == 0 then return nil, "voice has no vocal phrases" end
+        local events = {}
+        add(events, 0, 0, meta(3, voice.name or "Gesang"))
+        for index, anchor in ipairs(voice.anchors) do
+            for n = anchor.first_note, anchor.last_note do
+                local note, assignment = voice.notes[n], voice.candidate[index][n]
+                if not integer(note.start, 0, 0xFFFFFFFF) or not integer(note.stop, 1, 0xFFFFFFFF)
+                    or not integer(note.pitch, 0, 127) or not integer(note.channel, 0, 15)
+                    or not integer(note.velocity, 1, 127) then
+                    return nil, "invalid MIDI event at note " .. n
+                end
+                local lyric = assignment.kind == "melisma" and "+"
+                    or voice.syllables[assignment.syllable].text
+                if type(lyric) ~= "string" or lyric == "" then return nil, "empty MIDI lyric" end
+                add(events, note.start, 2, meta(5, lyric))
+                add(events, note.start, 3, string.char(0x90 | note.channel, note.pitch, note.velocity))
+                add(events, note.stop, 1, string.char(0x80 | note.channel, note.pitch, 0))
+            end
+        end
+        local chunk
+        chunk, reason = track(events)
+        if not chunk then return nil, reason end
+        chunks[#chunks + 1] = chunk
+    end
+    return "MThd" .. string.pack(">I4I2I2I2", 6, 1, #chunks, ppq) .. table.concat(chunks)
+end
+
+return Export
