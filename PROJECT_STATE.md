@@ -1,3 +1,9 @@
+## 07.12.2026 – Vocal Alignment 1.7-test6-Kandidat (NICHT VERÖFFENTLICHT)
+
+Auf Entwicklungszweig `feat/synthv-performance-test6`, aufgebaut auf dem offenen 1.7-test5-Lyric-Export: bestätigte Gesangslinien schließen im MIDI-Export kurze Lücken zwischen Silben desselben Wortes oder Melismanoten derselben Silbe. Der Grenzwert beträgt 0,20 Viertel; ein Restabstand von 1/64 Viertel bleibt. Phrasenenden, getrennte Wörter, Noteinsätze und Tonhöhen bleiben unverändert. REAPER-Originalitems und Begleitung werden nicht bearbeitet. Lua-Regression ergänzt; native Synthesizer-V-Prüfung steht aus.
+
+Dies ist noch keine vollständige KI-Performanceplanung. Die offiziellen Synthesizer-V-Skriptschnittstellen unterstützen Änderungen an Noten, Phonemattributen, Pitch-Kurven und Automationen; die Anwendung pro Stimme und ein KI-generierter Werteplan fehlen. Kein Testupdate, kein Merge nach `main`, keine Veröffentlichung. Vor einer weiteren Freigabe müssen native Wiedergabe mit Amara und Liam und die Parameterprofile geprüft werden.
+
 # Projektstand – Composition-Studio
 
 ## 07.12.2026 – Vocal Alignment MIDI-Liedtext für Synthesizer V
