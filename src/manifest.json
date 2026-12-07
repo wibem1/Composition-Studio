@@ -2310,6 +2310,35 @@
       ]
     },
     {
+      "id": "host/reaper/vocal_export",
+      "path": "src/host/reaper/vocal_export.lua",
+      "kind": "host",
+      "exports": [],
+      "parameters": [],
+      "provides": [
+        "vocal_export"
+      ],
+      "requires": [
+        "vocal_core"
+      ],
+      "writes": [],
+      "globals": [
+        "reaper",
+        "math",
+        "table",
+        "string",
+        "ipairs",
+        "type"
+      ],
+      "host_apis": [
+        "TimeMap2_timeToQN",
+        "TimeMap_GetTimeSigAtTime",
+        "Master_GetTempo",
+        "CountTempoTimeSigMarkers",
+        "GetTempoTimeSigMarker"
+      ]
+    },
+    {
       "id": "ui/vocal_alignment",
       "path": "src/ui/vocal_alignment.lua",
       "kind": "host",
@@ -2326,7 +2355,10 @@
         "selected_tracks",
         "track_context_items",
         "vocal_alignment",
-        "costs"
+        "costs",
+        "vocal_export",
+        "begin_save_panel",
+        "update_status"
       ],
       "writes": [],
       "globals": [

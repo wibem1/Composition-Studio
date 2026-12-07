@@ -205,3 +205,19 @@ assert(corrected[2]==alignment.candidate[2] and alignment.candidate[1][2].kind==
 assert(not flow.correct(checked,alignment,1,"2 3 4"))
 assert(not flow.correct(checked,alignment,1,"1 3 3"))
 print("Workspace phrase correction preserves later assignments PASS")
+
+local f=assert(io.open("src/host/reaper/vocal_export.lua","r"))
+local code=f:read("*a")
+f:close()
+local exporter=assert(load(code.."\nreturn vocal_export","vocal_export","t",env))()
+local exportVoice={name="Sopran",notes={},prepared=checked,result=alignment}
+for i,n in ipairs(notes) do
+ exportVoice.notes[i]={start=i-0.5,stop=i-0.25,pitch=n.pitch,velocity=73,channel=2}
+end
+local map={{qn=0,tempo=600000,numerator=3,denominator_power=2}}
+local midi=assert(exporter.encode({exportVoice},map))
+assert(midi:sub(1,4)=="MThd" and string.unpack(">I2",midi,13)==960)
+assert(midi:find(string.char(255,5,3).."Mor",1,true))
+exportVoice.notes[1].start=0.123456789
+assert(not exporter.encode({exportVoice},map))
+print("Workspace MIDI export preserves representable positions and rejects rounding PASS")

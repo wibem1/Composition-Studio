@@ -1,5 +1,5 @@
 local vocal_view = (function()
- local view = {open=false,version="0.1.9-dev"}
+ local view = {open=false,version="0.1.10-dev"}
  local project, group, chosen
  local groups, voices = {}, {}
  local status, count = "", 1
@@ -32,7 +32,7 @@ local vocal_view = (function()
   if #groups>0 then
    for i, entry in ipairs(groups) do
     if reaper.ImGui_RadioButton(ctx,entry.name.."##vsource"..i,group==i) and not busy and group~=i then
-     group, chosen, voices = i, 1, {}
+     group, chosen, voices = i, 1, entry.voices or {}
     end
    end
    local changed, value = reaper.ImGui_InputInt(ctx,"Stimmen pro MIDI-Kanal",count)
@@ -40,6 +40,7 @@ local vocal_view = (function()
    if reaper.ImGui_Button(ctx,"Stimmen auftrennen") and not busy then
     local result, extra = vocal_sources.split(groups[group],count)
     if result then
+     groups[group].voices = result
      voices, chosen = result, 1
      status = extra>0 and ("Zusätzliche Unisono-Ereignisse: "..extra) or ""
     else status=tostring(extra) end
@@ -98,6 +99,22 @@ local vocal_view = (function()
     end
    end
   end
+  local exportVoices={}
+  for _, entry in ipairs(groups) do
+   for _, line in ipairs(entry.voices or {}) do
+    if line.result then exportVoices[#exportVoices+1]=line end
+   end
+  end
+  if #exportVoices>0 and reaper.ImGui_Button(ctx,"MIDI mit Liedtext speichern …") and not busy then
+   local timing,err=vocal_export.timing()
+   local bytes
+   if timing then bytes,err=vocal_export.encode(exportVoices,timing) end
+   if bytes then
+    status=""
+    begin_save_panel("vocal_midi","MIDI mit Liedtext speichern","Vocal Alignment.mid","mid",bytes)
+   else status=type(err)=="string" and err or "Die Zuordnung ist für den Export ungültig." end
+  end
+  if update_status~="" then reaper.ImGui_TextWrapped(ctx,update_status) end
   if busy then reaper.ImGui_TextWrapped(ctx,"KI arbeitet …") end
   if status~="" then reaper.ImGui_TextWrapped(ctx,status) end
   reaper.ImGui_TextWrapped(ctx,"Auftrag: "..costs.amount(costs.order))
