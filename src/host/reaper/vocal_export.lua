@@ -43,6 +43,22 @@ local function add(events, tick, priority, data)
     events[#events + 1] = {tick = tick, priority = priority, sequence = #events + 1, data = data}
 end
 
+local function lyric_for(voice, assignment)
+    if assignment.kind == "melisma" then return "-" end
+    local syllable = voice.syllables[assignment.syllable]
+    if not syllable then return nil end
+    local word_index = syllable.word
+    if not word_index then return syllable.text end
+    local previous = voice.syllables[assignment.syllable - 1]
+    if previous and previous.word == word_index then return "+" end
+    local pieces = {}
+    for _, part in ipairs(voice.syllables) do
+        if part.word == word_index then pieces[#pieces + 1] = part.text end
+    end
+    return table.concat(pieces)
+end
+
+
 -- Caller supplies exact integer ticks in a common PPQ and explicit tempo/meter.
 -- Only selected vocal lines are exported. Source items and accompaniment are read-only.
 function Export.encode(core, ppq, timing, voices)
@@ -84,8 +100,7 @@ function Export.encode(core, ppq, timing, voices)
                     or not integer(note.velocity, 1, 127) then
                     return nil, "invalid MIDI event at note " .. n
                 end
-                local lyric = assignment.kind == "melisma" and "+"
-                    or voice.syllables[assignment.syllable].text
+                local lyric = lyric_for(voice, assignment)
                 if type(lyric) ~= "string" or lyric == "" then return nil, "empty MIDI lyric" end
                 add(events, note.start, 2, meta(5, lyric))
                 add(events, note.start, 3, string.char(0x90 | note.channel, note.pitch, note.velocity))

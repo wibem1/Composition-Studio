@@ -1,5 +1,9 @@
 # Projektstand – Composition-Studio
 
+## 07.12.2026 – Vocal Alignment MIDI-Liedtext für Synthesizer V
+
+Der MIDI-Export kodiert nun ein mehrsilbiges Wort als vollständiges Wort auf der ersten Silbe und `+` für weitere Silben desselben Wortes. `-` kennzeichnet die Fortsetzung derselben Silbe bei Melismen. Das folgt der Liedtexteingabe von Synthesizer V. Die MIDI-Notenpositionen waren im Nutzerprojekt bereits synchron zur Begleitung. Geprüft werden muss noch, ob Synthesizer V die Lyric-Metaevents aus diesem Export wie erwartet interpretiert und ob die Aussprache musikalisch überzeugt.
+
 ## 07.12.2026 – Composition Studio 1.7-test4 (Testupdate)
 
 REAPER-MIDI-Auswahl priorisiert ausdrücklich ausgewählte Items. Bei einer geänderten Stimmenzahl oder gescheiterten Auftrennung werden alte Stimmen ausgeblendet. Überlappungsfehler zeigen Takt, Zählzeit und MIDI-Ton. Nach Installation über **Studio-Menü → Update** bitte The First Noel erneut mit genau einem ausgewählten Treble-MIDI-Item prüfen.

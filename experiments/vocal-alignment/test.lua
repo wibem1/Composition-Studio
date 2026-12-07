@@ -217,7 +217,10 @@ end
 local map={{qn=0,tempo=600000,numerator=3,denominator_power=2}}
 local midi=assert(exporter.encode({exportVoice},map))
 assert(midi:sub(1,4)=="MThd" and string.unpack(">I2",midi,13)==960)
-assert(midi:find(string.char(255,5,3).."Mor",1,true))
+assert(midi:find(string.char(255,5,12).."Morgenlicht,",1,true))
+assert(midi:find(string.char(255,5,1).."+",1,true))
+assert(midi:find(string.char(255,5,1).."-",1,true))
+assert(midi:find(string.char(255,5,3).."wir",1,true))
 exportVoice.notes[1].start=0.123456789
 assert(not exporter.encode({exportVoice},map))
 print("Workspace MIDI export preserves representable positions and rejects rounding PASS")
