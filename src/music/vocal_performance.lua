@@ -41,7 +41,7 @@ local vocal_performance = (function()
    local delta=edit.duration_qn/src.duration_qn
    if delta<0.82 or delta>1.18 then return nil,("Note %d: Daueränderung über 18 Prozent."):format(edit.note) end
    local nextNote=notes[edit.note+1]
-   if nextNote and nextNote.phrase==src.phrase and src.start+edit.duration_qn>nextNote.start+1e-6 then
+   if nextNote and nextNote.phrase==src.phrase and src.start_qn+edit.duration_qn>nextNote.start_qn+1e-6 then
     return nil,("Note %d: Dauer würde den nächsten Einsatz überdecken."):format(edit.note)
    end
    durations[edit.note]={note=edit.note,duration_qn=edit.duration_qn,
