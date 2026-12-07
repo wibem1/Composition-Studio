@@ -1,5 +1,5 @@
 local SCRIPT_NAME="Composition Studio"
-local VERSION="1.7-test3"
+local VERSION="1.7-test4"
 local EXT_SECTION="CompositionStudio"
 local COMPOSITION_ENGINE_NAME="Composition Engine"
 local COMPOSITION_ENGINE_VERSION="2.3.2"
