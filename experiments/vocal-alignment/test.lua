@@ -47,6 +47,17 @@ end
 check("assignment acceptance",true,function()local v=A.assignments(M,ar,assignments());return v~=nil and v.review[2].uncertain end)
 check("duplicate note rejected",true,function()local v=assignments();local a=v.phrases[1].assignments;a[#a+1]=a[1];return A.assignments(M,ar,v)==nil end)
 check("shift across confirmed anchor rejected",true,function()local v=assignments();for _,a in ipairs(v.phrases[2].assignments) do if a.note==6 then a.syllable=3 end end;return A.assignments(M,ar,v)==nil end)
+local repair=assert(A.repair_request(ar,{{phrase=1,message="invalid assignment kind at note 4"},{phrase=2,message="wrong syllable sequence at note 7"}}))
+check("assignment repair keeps source and anchors immutable",true,function()
+ return repair.schema==ar.schema and repair.notes==ar.notes and repair.syllables==ar.syllables
+  and repair.anchors==ar.anchors and #repair.validation_errors==2
+  and repair.instruction:find("one allowed repair attempt",1,true)~=nil
+  and repair.validation_errors[2].message=="wrong syllable sequence at note 7"
+end)
+check("assignment repair accepts a global diagnostic",true,function()
+ local r=A.repair_request(ar,"invalid assignment response")
+ return r~=nil and r.validation_errors[1].phrase==0
+end)
 
 local VP=dofile("src/music/vocal_performance.lua").vocal_performance
 local L=dofile("src/music/vocal_lyrics.lua").vocal_lyrics
@@ -143,7 +154,7 @@ assert(R.accept_anchors(A,firstAnchors,response()).anchors[2].first_note==6)
 assert(first.request.original=="Morgenlicht,\nwir gehn" and second.request.original=="Ah")
 print("independent asynchronous request state per voice PASS")
 
-local queued, reports, resets = nil, {}, 0
+local queued, reports, resets, launches = nil, {}, 0, 0
 local env=setmetatable({
  vocal_core=M,vocal_lyrics=L,vocal_phrases=P,vocal_protocol=A,vocal_runner=R,
  json_escape=function(s)return (s:gsub('[%c"\\]',function(v)return string.format("\\u%04x",v:byte()) end)) end,
@@ -152,11 +163,18 @@ local env=setmetatable({
   if value=="lyrics" then return lyric_response() end
   if value=="anchors" then return response() end
   if value=="assignments" then return assignments() end
+  if value=="bad-assignments" then
+   local bad=assignments()
+   bad.phrases[1].assignments[4].kind="continuation"
+   bad.phrases[2].assignments[2].syllable=3
+   return bad
+  end
   error("invalid JSON")
  end,
  costs={begin=function()resets=resets+1 end},
  launch=function(stage,prompt,key,data)
   assert(key=="mock" and prompt:find('"schema"',1,true))
+  launches=launches+1
   queued={stage=stage,prompt=prompt,data=data}
   return true
  end
@@ -177,10 +195,25 @@ assert(flow.confirm(reports[1].result,report))
 assert(env.busy and queued.stage=="vocal_assignments")
 flow.result(queued.stage,"assignments",queued.data,nil,"mock")
 assert(not env.busy and reports[2].result.candidate[2][6].syllable==4 and resets==1)
+assert(flow.confirm(reports[1].result,report))
+local beforeRepair=launches
+flow.result(queued.stage,"bad-assignments",queued.data,nil,"mock")
+assert(env.busy and queued.stage=="vocal_assignments" and queued.data.pending.repair_attempt==1)
+assert(launches==beforeRepair+1 and queued.prompt:find("invalid assignment kind at note 4",1,true))
+assert(queued.prompt:find("wrong syllable sequence at note 7",1,true))
+flow.result(queued.stage,"assignments",queued.data,nil,"mock")
+assert(not env.busy and reports[3].result.candidate[2][6].syllable==4)
+assert(flow.confirm(reports[1].result,report))
+flow.result(queued.stage,"bad-assignments",queued.data,nil,"mock")
+assert(env.busy and queued.data.pending.repair_attempt==1)
+local repairCall=launches
+flow.result(queued.stage,"bad-assignments",queued.data,nil,"mock")
+assert(not env.busy and reports[4].result==nil and type(reports[4].err)=="table")
+assert(launches==repairCall and not env.busy)
 assert(flow.start(notes,"Morgenlicht, wir gehn","de",report))
 flow.result(queued.stage,"invalid",queued.data,nil,"mock")
-assert(not env.busy and reports[3].err:find("JSON",1,true))
-print("Studio queue stages: confirm, busy guard, costs and malformed reply (mock) PASS")
+assert(not env.busy and reports[5].err:find("JSON",1,true))
+print("Studio queue stages: phrase-locked validation retry is bounded to one call; malformed JSON is not retried (mock) PASS")
 
 local host = setmetatable({reaper={
  TimeMap2_QNToTime=function(_,qn)return qn/2 end,

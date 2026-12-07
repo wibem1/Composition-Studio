@@ -1,4 +1,10 @@
-## 07.12.2026 – Composition Studio 1.7-test7: Testfreigabe vorbereitet
+## 07.12.2026 – Composition Studio 1.7-test8-Kandidat: Silbenzuordnungs-Korrektur (UNGETESTET)
+
+Auslöser ist ein Nutzerfehlerbild mit „invalid assignment kind“ in Phrase 4 sowie falscher Silbenfolge/unvollständigem Text in Phrase 6. Der Validator weist die KI-Antwort zurück; es wird keine fehlerhafte Zuordnung übernommen. Ursache im Stand 1.7-test7: Der Prompt spezifiziert die Zähl-/Melisma-Regeln zu knapp und nach einer Validator-Ablehnung gab es keinen gezielten Korrekturversuch.
+
+Geplante Korrektur: klare Regeln für genau einen Silbenstart pro Silben-ID, streng aufsteigende und vollständige Silbenfolge, danach Melisma-Noten mit derselben ID; nach einer strukturell gültigen, aber inhaltlich abgelehnten KI-Antwort genau ein bezahlter Korrekturaufruf mit Validatorfehlern. Er verändert weder bestätigte Phrasenanker noch Noten oder Liedtext. Kein Retry bei Netzwerkfehlern oder ungültigem JSON. Kann auch der eine Versuch die Zuordnung nicht validieren, bleibt sie abgelehnt und die Diagnose wird angezeigt. Zusatzaufruf kann zusätzliche API-Kosten verursachen.
+
+Branch `fix/vocal-assignment-repair-test8`. Kandidat noch nicht gebaut oder getestet; keine Veröffentlichung.
 
 Die Testfassung ergänzt nach bestätigter Silben- und Phrasenzuordnung einen zweiten KI-Auftrag für eine Synthesizer-V-Performance. Die bestehende Anbieter-, Modell- und Denkstufenauswahl gilt auch für diesen Auftrag. Der Validator hält Noteinsätze und geschriebene Tonhöhen fest, beschränkt Notendaueränderungen auf ±18 %, schützt Phrasegrenzen und prüft Wertebereiche der unterstützten SynthV-Parameter.
 
