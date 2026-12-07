@@ -1,5 +1,13 @@
 # Projektstand – Composition-Studio
 
+## 07.12.2026 – Vocal Alignment 0.1.10-dev (STUDIO-ARBEITSBEREICH IN CI GEBAUT)
+
+Die helle Studioansicht enthält einen eigenen Arbeitsbereich. Ausgewählte REAPER-MIDI-Spuren oder MIDI-Items werden eingelesen, nach Spur und MIDI-Kanal gruppiert und in bis zu vier Stimmen je Gruppe aufgetrennt. Zuordnungen bleiben beim Wechsel zwischen Gruppen im Arbeitsbereich erhalten. Pro Stimme gibt es eigenen Liedtext, Phrasenbestätigung und Silbenzuordnung. Eine Phrase lässt sich anhand der Notennummern ihrer Silbeneinsätze korrigieren. Exportiert werden alle zugeordneten Gesangslinien mit MIDI-Text-Events auf gemeinsamer Zeitachse. Der bestehende Speicherdialog schreibt die MIDI-Datei. Der Workflow schreibt keine Daten in REAPER-Quellspuren.
+
+[GitHub Actions 47774581549](https://github.com/wibem1/Composition-Studio/actions/runs/47774581549): 33 Lua-Prüfgruppen einschließlich REAPER-Lesemock, lokaler Phrasenkorrektur und tickgenauem MIDI-Export ohne Rundung. Modularer Build und Syntaxprüfung erfolgreich. Die Smoke-Prüfungen ersetzen keinen nativen REAPER-Test. Export unterstützt diskrete Tempo-/Taktwechsel und verweigert kontinuierliche Tempostrecken oder nicht exakt darstellbare Positionen. Geloopte MIDI-Items werden vom Quelladapter nicht expandiert. Gesang wird per MIDI-Liedtext exportiert; ein Gesangssynthesizer ist nicht angebunden. Erneutes Einlesen startet einen neuen Arbeitsstand; Alignment-Zustand bleibt noch nicht über einen REAPER-Neustart erhalten.
+
+**Offen:** native REAPER-Prüfung mit echten MIDI-Items, Prüfung mit Live-Provider und unabhängiger Sollzuordnung für Twinkle und The First Noel (beide Strophen/Refrains), Update und Rücksicherung im Host. Die vollständige Offline-Regression wurde mit [GitHub Actions 47774618808](https://github.com/wibem1/Composition-Studio/actions/runs/47774618808) gestartet. Kein Release, kein Merge nach `main`.
+
 ## 07.12.2026 – Vocal Alignment 0.1.7-dev (STUDIO-JOBPFAD IN CI GEPRÜFT)
 
 Die modularen Studio-Quellen enthalten nun die vorhandene Text-, Phrasen- und Zuordnungsvalidierung. Der Adapter nutzt `launch` und `poll_job` für Silbenanalyse, Vorschlag fester Phrasenanker und bestätigungspflichtige Notenzuordnung. Er übernimmt die im Studio gewählte Provider-/Modell-/Denk-Konfiguration und die bestehende Kosten- und Verbrauchserfassung. Der musikalische Projektkontext anderer Studio-Arbeitsbereiche wird bei diesen Aufträgen nicht angehängt. Modellantworten werden als Daten gelesen und strukturell validiert.
