@@ -22,3 +22,10 @@ Prüfung: 12 Assertions (acht Kernfälle und vier neue Analysefälle) in Lua 5.4
 `runner.lua` bietet mit `begin`, `accept_lyrics` und `accept_anchors` getrennte Schritte für die asynchrone Studio-Jobwarteschlange. Der Aufrufer hält den Zustand pro Stimme. Vor dem dritten Auftrag fordert `protocol.assignment_request` weiterhin eine explizite Bestätigung. Der Produktivadapter und der Arbeitsbereich stehen aus.
 
 Prüfung: `lua5.4 experiments/vocal-alignment/test.lua` oder GitHub Actions „Vocal Alignment regression“. Providerantworten im Test sind Fixtures. Native REAPER-Prüfung, Live-Aufrufe und unabhängige musikalische Blindtests bleiben offen.
+
+
+## 0.1.6-dev – phrase-aware articulation in Synthesizer V MIDI export
+
+After the AI phrase and syllable assignments are confirmed, the exported vocal copy shortens only short MIDI gaps (at most one fifth of a quarter note) when consecutive notes continue the same word or the same melismatic syllable. It leaves a small articulation gap of at least one sixty-fourth of a quarter note. Phrase endings, distinct words, note onsets, pitch, and source REAPER items remain unchanged. The effect applies only to the exported vocal MIDI; it does not edit the project or accompaniment.
+
+Automated Lua assertions cover within-word notes, melismas, phrase boundaries, separate words, and unchanged source note data. This is a conservative first correction for artificial choppiness, not a complete Synthesizer V performance planner: it does not yet generate voice-specific vocal-mode, phoneme-timing, pitch-curve, or other parameter settings. A native playback check in the user's Synthesizer V 2.3.1 session is still required.
