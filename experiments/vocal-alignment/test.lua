@@ -173,3 +173,26 @@ assert(flow.start(notes,"Morgenlicht, wir gehn","de",report))
 flow.result(queued.stage,"invalid",queued.data,nil,"mock")
 assert(not env.busy and reports[3].err:find("JSON",1,true))
 print("Studio queue stages: confirm, busy guard, costs and malformed reply (mock) PASS")
+
+local host = setmetatable({reaper={
+ TimeMap2_QNToTime=function(_,qn)return qn/2 end,
+ TimeMap2_timeToBeats=function(_,t)return (t*2)%3,math.floor(t*2/3) end
+}},{__index=_G})
+local sourceFile=assert(io.open("src/host/reaper/vocal_sources.lua","r"))
+local sourceCode=sourceFile:read("*a")
+sourceFile:close()
+local sources=assert(load(sourceCode.."\nreturn vocal_sources","vocal_sources","t",host))()
+local item={track_guid="t",track_name="Choir",start_qn=3,end_qn=5,notes={
+ {start_qn=3.5,duration_qn=0.5,pitch=72,channel=0,velocity=73},
+ {start_qn=3.5,duration_qn=0.5,pitch=60,channel=0,velocity=74},
+ {start_qn=4,duration_qn=0.5,pitch=55,channel=1,velocity=75},
+ {start_qn=5,duration_qn=0.5,pitch=88,channel=1,velocity=75}
+}}
+local groups=sources.capture({item})
+assert(#groups==2 and #groups[1].notes==2 and #groups[2].notes==1)
+local voices=assert(sources.split(groups[1],2))
+assert(#voices==2 and voices[1].notes[1].pitch==72 and voices[2].notes[1].pitch==60)
+assert(voices[1].notes[1].start==3.5 and voices[1].notes[1].stop==4)
+assert(voices[1].notes[1].bar==2 and voices[1].notes[1].beat==1.5)
+assert(item.notes[1].pitch==72 and #item.notes==4)
+print("Read-only REAPER source grouping, timing and voice separation (mock) PASS")

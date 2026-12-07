@@ -2286,6 +2286,69 @@
       ]
     },
     {
+      "id": "host/reaper/vocal_sources",
+      "path": "src/host/reaper/vocal_sources.lua",
+      "kind": "host",
+      "exports": [],
+      "parameters": [],
+      "provides": [
+        "vocal_sources"
+      ],
+      "requires": [],
+      "writes": [],
+      "globals": [
+        "reaper",
+        "ipairs",
+        "table",
+        "math",
+        "tostring",
+        "type"
+      ],
+      "host_apis": [
+        "TimeMap2_timeToBeats",
+        "TimeMap2_QNToTime"
+      ]
+    },
+    {
+      "id": "ui/vocal_alignment",
+      "path": "src/ui/vocal_alignment.lua",
+      "kind": "host",
+      "exports": [],
+      "parameters": [],
+      "provides": [
+        "vocal_view"
+      ],
+      "requires": [
+        "vocal_sources",
+        "ctx",
+        "busy",
+        "selected_items",
+        "selected_tracks",
+        "track_context_items",
+        "vocal_alignment",
+        "costs"
+      ],
+      "writes": [],
+      "globals": [
+        "reaper",
+        "ipairs",
+        "table",
+        "math",
+        "tostring",
+        "type"
+      ],
+      "host_apis": [
+        "EnumProjects",
+        "ImGui_Button",
+        "ImGui_RadioButton",
+        "ImGui_InputInt",
+        "ImGui_InputTextMultiline",
+        "ImGui_IsItemActive",
+        "ImGui_SetNextFrameWantCaptureKeyboard",
+        "ImGui_TextWrapped"
+      ]
+    },
+    {
       "id": "ui/reaper",
       "path": "src/ui/reaper.lua",
       "kind": "ui",
@@ -2359,7 +2422,8 @@
         "whole_track",
         "workflow_adapter",
         "workflow_core",
-        "ai_component_manager"
+        "ai_component_manager",
+        "vocal_view"
       ],
       "writes": [
         "chat_start",
