@@ -284,7 +284,7 @@ function group:getParameter(name)
  return {add=function(_,at,value)params[name].points[#params[name].points+1]={at,value} end}
 end
 local ref={getTarget=function()return group end,getVoice=function()return {vocalModeParams={Soft={pitch=0}}} end}
-local mock={clipboard=clipboard,messages={},confirmed=true}
+local mock={clipboard=table.concat({"CSVA1","N|1|0.000000|61","N|2|1.000000|62","D|1|0.900000","A|loudness|1|0.500000|2.000000","A|vocalMode_Soft|1|0.000000|20.000000","A|vocalMode_Soft|2|1.000000|40.000000"},"\n"),messages={},confirmed=true}
 function mock:getHostClipboard()return self.clipboard end
 function mock:getMainEditor()return {getCurrentGroup=function()return ref end} end
 function mock:showMessageBox(_,msg)self.messages[#self.messages+1]=msg end
