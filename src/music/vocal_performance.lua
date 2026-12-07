@@ -60,7 +60,7 @@ local vocal_performance = (function()
      or not finite(point.value) or point.value<range[1] or point.value>range[2] then
      return nil,("Kurve %d enthält einen ungültigen Punkt."):format(i)
     end
-    local position=notes[point.note].start+notes[point.note].duration_qn*point.phase
+    local position=notes[point.note].start_qn+notes[point.note].duration_qn*point.phase
     if last and position<=last then return nil,("Kurve %d ist zeitlich nicht aufsteigend."):format(i) end
     last=position
     points[#points+1]={note=point.note,phase=point.phase,value=point.value}
