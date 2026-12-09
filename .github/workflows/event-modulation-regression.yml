@@ -19,3 +19,4 @@ jobs:
           for f in *.lua; do luac5.4 -p "$f"; done
           lua5.4 test_plan.lua
           lua5.4 test_engine.lua
+          lua5.4 test_bindings.lua
