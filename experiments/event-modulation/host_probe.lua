@@ -1,4 +1,4 @@
--- Event Modulation Studio: isolated native host probe 0.2.2-dev
+-- Event Modulation Studio: isolated native host probe 0.3.0-dev
 -- Run ONLY in a new empty unsaved project. Leaves a test track for listening on success.
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])") or "./"
@@ -6,12 +6,12 @@ local E=dofile(dir.."engine.lua")
 local H=dofile(dir.."host.lua")
 local P,filename=R.EnumProjects(-1,"")
 local ci=os.getenv("EVENT_MODULATION_REPORT")
+local report={}
 local function run()
   assert(filename=="" and R.CountTracks(P)==0 and R.CountMediaItems(P)==0,"Bitte ein neues, leeres, ungespeichertes Projekt öffnen.")
   assert(R.GetPlayState()==0,"Wiedergabe stoppen.")
   if not ci and R.ShowMessageBox("Im leeren Projekt wird eine Testspur mit ReaSynth und zwei Parameterkurven angelegt. Fortfahren?","Event Modulation Host Probe",1)~=1 then return end
   local label="Event Modulation Host Probe "..tostring(R.time_precise())
-  local report={}
   local function log(s) report[#report+1]=s end
   R.Undo_BeginBlock2(P)
   local ok,err=xpcall(function()
@@ -78,6 +78,35 @@ local function run()
     end
     for _,t in ipairs(targets) do t.depth=t.depth*.5; t.points=E.plan(notes,t) end
     H.apply(P,tr,targets)
+    local undo=R.Undo_CanUndo2(P)
+    assert(undo and undo:find("Event Modulation Studio",1,true),"Adapter undo missing")
+    R.Undo_DoUndo2(P)
+    tr=assert(R.GetTrack(P,0))
+    for _,t in ipairs(targets) do
+      local old=assert(H.check(P,tr,fx,t.p,tid))
+      assert(math.abs(old.depth-t.depth*2)<1e-10,"Undo mapping mismatch")
+    end
+    R.Undo_DoRedo2(P)
+    tr=assert(R.GetTrack(P,0))
+    for _,t in ipairs(targets) do
+      local old=assert(H.check(P,tr,fx,t.p,tid))
+      assert(math.abs(old.depth-t.depth)<1e-10,"Redo mapping mismatch")
+    end
+    log("Adapter undo/redo including mappings verified")
+    if ci then
+      local file=ci..".rpp"
+      R.Main_SaveProjectEx(P,file,0)
+      local f=assert(io.open(file,"rb"));f:close()
+      R.Main_openProject(file)
+      P=R.EnumProjects(-1,"")
+      tr=assert(R.GetTrack(P,0))
+      for _,t in ipairs(targets) do
+        local old=assert(H.check(P,tr,fx,t.p,tid))
+        assert(math.abs(old.depth-t.depth)<1e-10,"Reopened mapping mismatch")
+      end
+      log("Saved and reopened project mappings verified")
+    end
+    take=assert(R.GetActiveTake(R.GetTrackMediaItem(tr,0)))
     local t=targets[1]
     local env=assert(R.GetFXEnvelope(tr,fx,t.p,false))
     assert(R.InsertEnvelopePoint(env,3.8,.123,0,0,false,false))
@@ -89,11 +118,11 @@ local function run()
   end,debug.traceback)
   if not ok then error(err) end
   R.UpdateArrange()
-  R.ShowConsoleMsg("Event Modulation Host Probe 0.2.2-dev\n"..table.concat(report,"\n").."\nOFFEN: hörbare Wiedergabe, GUI, erneutes Öffnen, Undo des gemeinsamen Adapters.\n")
+  R.ShowConsoleMsg("Event Modulation Host Probe 0.3.0-dev\n"..table.concat(report,"\n").."\nOFFEN: hörbare Wiedergabe, GUI, Windows.\n")
 end
 local ok,err=xpcall(run,debug.traceback)
 if ci then
   local f=assert(io.open(ci,"w"))
-  f:write(ok and "PASS\n" or ("FAIL\n"..tostring(err).."\n"))
+  f:write((ok and "PASS\n" or ("FAIL\n"..tostring(err).."\n"))..table.concat(report,"\n").."\n")
   f:close()
 elseif not ok then R.ShowConsoleMsg("HOST PROBE FAILED\n"..tostring(err).."\n") end
