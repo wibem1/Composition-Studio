@@ -1,4 +1,4 @@
--- Event Modulation Studio: isolated native host probe 0.2.1-dev
+-- Event Modulation Studio: isolated native host probe 0.2.2-dev
 -- Run ONLY in a new empty unsaved project. Leaves a test track for listening on success.
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])") or "./"
@@ -51,22 +51,16 @@ local function run()
     end
     -- Close fixture undo block before shared adapter starts its own block.
     R.Undo_EndBlock2(P,label,-1)
-    local function inspect(label,p)
-      local fields={}
-      for _,k in ipairs({"mod.active","plink.active","lfo.active","acs.active"}) do
-        local ok,v=R.TrackFX_GetNamedConfigParm(tr,fx,"param."..p.."."..k)
-        fields[#fields+1]=k.."="..tostring(ok).."/"..tostring(v)
-      end
-      return label..": "..table.concat(fields," ")
-    end
     local p=targets[1].p
-    local diagnostics={inspect("fresh",p)}
-    for _,value in ipairs({"1","0"}) do
-      local ok=R.TrackFX_SetNamedConfigParm(tr,fx,"param."..p..".mod.active",value)
-      local lfo=R.TrackFX_SetNamedConfigParm(tr,fx,"param."..p..".lfo.active",value)
-      diagnostics[#diagnostics+1]=inspect("set "..value.." mod="..tostring(ok).." lfo="..tostring(lfo),p)
-    end
-    error("API DIAGNOSTICS\n"..table.concat(diagnostics,"\n"))
+    assert(H.check(P,tr,fx,p,tid)==nil,"Fresh parameter rejected")
+    assert(R.TrackFX_SetNamedConfigParm(tr,fx,"param."..p..".mod.active","1"))
+    assert(R.TrackFX_SetNamedConfigParm(tr,fx,"param."..p..".lfo.active","1"))
+    local accepted,reason=pcall(H.check,P,tr,fx,p,tid)
+    assert(not accepted and tostring(reason):find("Active or unknown modulation",1,true),"Active modulation not protected")
+    assert(R.TrackFX_SetNamedConfigParm(tr,fx,"param."..p..".lfo.active","0"))
+    assert(R.TrackFX_SetNamedConfigParm(tr,fx,"param."..p..".mod.active","0"))
+    assert(H.check(P,tr,fx,p,tid)==nil,"Disabled modulation rejected")
+    log("Fresh and disabled modulation accepted, active modulation protected")
     H.apply(P,tr,targets)
     for _,t in ipairs(targets) do
       local old=assert(H.load(P,tr,fx,t.p))
@@ -95,7 +89,7 @@ local function run()
   end,debug.traceback)
   if not ok then error(err) end
   R.UpdateArrange()
-  R.ShowConsoleMsg("Event Modulation Host Probe 0.2.1-dev\n"..table.concat(report,"\n").."\nOFFEN: hörbare Wiedergabe, GUI, erneutes Öffnen, Undo des gemeinsamen Adapters.\n")
+  R.ShowConsoleMsg("Event Modulation Host Probe 0.2.2-dev\n"..table.concat(report,"\n").."\nOFFEN: hörbare Wiedergabe, GUI, erneutes Öffnen, Undo des gemeinsamen Adapters.\n")
 end
 local ok,err=xpcall(run,debug.traceback)
 if ci then
