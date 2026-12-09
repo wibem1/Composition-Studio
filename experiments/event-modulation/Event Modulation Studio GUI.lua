@@ -1,4 +1,4 @@
--- Event Modulation Studio 0.3.1-dev -- experimental GUI, no MIDI writes
+-- Event Modulation Studio 0.3.2-dev -- experimental GUI, no MIDI writes
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])") or "./"
 local E=dofile(dir.."engine.lua")
@@ -64,8 +64,8 @@ end
 local function prepare()
   assert(project==R.EnumProjects(-1,""),"Projekt gewechselt.")
   assert(track and R.ValidatePtr2(project,track,"MediaTrack*"),"Spur fehlt.")
-  assert(R.GetMediaItemTake_Track(take)==track,"Quellspur geändert.")
   local _,s=read(take)
+  assert(R.GetMediaItemTake_Track(take)==track,"Quellspur geändert.")
   assert(s==signature,"Notenauswahl geändert. Neu einlesen.")
   assert(#rows>0,"Kein Ziel gewählt.")
   local override=R.GetGlobalAutomationOverride()
@@ -96,7 +96,7 @@ local function apply()
   assert(notes and project,"Zuerst Noten einlesen.")
   assert(R.GetPlayState()==0,"Wiedergabe stoppen.")
   local result=prepare()
-  local label="Event Modulation Studio 0.3.1-dev "..tostring(R.time_precise())
+  local label="Event Modulation Studio 0.3.2-dev "..tostring(R.time_precise())
   R.Undo_BeginBlock2(project)
   local ok,err=pcall(function()
     for _,t in ipairs(result) do
@@ -148,7 +148,7 @@ local function preview(row)
   local dl=R.ImGui_GetWindowDrawList(ctx)
   R.ImGui_DrawList_AddRectFilled(dl,x,y,x+w,y+h,0xF0F3F8FF)
   local span=p[#p].t-p[1].t
-  local stride=math.max(1,math.floor(#p/1500))
+  local stride=math.max(1,math.ceil(#p/1500))
   local i=1
   while i<#p do
     local j=math.min(#p,i+stride)
@@ -165,7 +165,7 @@ local function loop()
   R.ImGui_PushStyleColor(ctx,R.ImGui_Col_FrameBg(),0xE2E8F0FF)
   R.ImGui_PushStyleColor(ctx,R.ImGui_Col_Button(),0xDCE7F4FF)
   R.ImGui_PushStyleColor(ctx,R.ImGui_Col_Header(),0xDCE7F4FF)
-  local visible,open=R.ImGui_Begin(ctx,"Event Modulation Studio 0.3.1-dev",true)
+  local visible,open=R.ImGui_Begin(ctx,"Event Modulation Studio 0.3.2-dev",true)
   if visible then
     if R.ImGui_Button(ctx,"Notenauswahl einlesen") then safe(capture) end
     if #available>0 then
