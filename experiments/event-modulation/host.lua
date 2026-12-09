@@ -1,6 +1,6 @@
--- Event Modulation Studio host adapter 0.5.5-dev
+-- Event Modulation Studio host adapter 0.5.6-dev
 local R=reaper
-local M={version="0.5.5-dev"}
+local M={version="0.5.6-dev"}
 local SECTION="P_EXT:EventModulationStudio_"
 local function num(x) assert(type(x)=="number" and x==x and math.abs(x)<math.huge); return string.format("%.17g",x) end
 local function esc(x) return (tostring(x):gsub("([^%w_.-])",function(c)return string.format("%%%02X",c:byte())end)) end
@@ -35,6 +35,26 @@ function M.load(P,track,fx,p)
   for _,k in ipairs({"base","depth","peak","height","duration_ref"}) do num(v[k]) end
   return v
 end
+local function equivalent(a,b)
+  local function parts(s)
+    local out={}
+    for v in s:gmatch("[^;]+") do out[#out+1]=v end
+    return out
+  end
+  local x,y=parts(a),parts(b)
+  if #x~=#y or x[1]~=y[1] or x[2]~=y[2] then return false end
+  for i=3,#x do
+    local u,v={},{}
+    for n in x[i]:gmatch("[^,]+") do u[#u+1]=tonumber(n) end
+    for n in y[i]:gmatch("[^,]+") do v[#v+1]=tonumber(n) end
+    if #u~=4 or #v~=4 then return false end
+    for j=1,4 do
+      if j==3 then if u[j]~=v[j] then return false end
+      elseif math.abs(u[j]-v[j])>1e-10*math.max(1,math.abs(u[j]),math.abs(v[j])) then return false end end
+    end
+  end
+  return true
+end
 local function save(P,track,t,env)
   local s=table.concat({"1",esc(t.take),num(t.base),num(t.depth),t.shape,t.source,num(t.peak),num(t.height),num(t.duration_ref),esc(snap(env))},"\t")
   assert(R.GetSetMediaTrackInfo_String(track,key(track,t.fx,t.p),s,true),"Cannot save mapping")
@@ -48,7 +68,10 @@ function M.check(P,track,fx,p,take)
   local env=R.GetFXEnvelope(track,fx,p,false)
   local old=M.load(P,track,fx,p)
   if env then
-    assert(old and old.take==take and snap(env)==old.snapshot,"Existing or edited automation protected")
+    assert(old,"Existing automation without mapping protected")
+    assert(old.take==take,"Different take protected")
+    local current=snap(env)
+    assert(equivalent(current,old.snapshot),"Existing or edited automation protected; stored="..old.snapshot.." current="..current)
   else
     assert(not old,"Saved envelope missing; undo or reset project state")
   end
@@ -73,7 +96,7 @@ function M.apply(P,track,targets)
     local last=-math.huge
     for _,p in ipairs(t.points) do assert(p.t>last and p.t>=0 and p.v>=0 and p.v<=1); last=p.t end
   end
-  local label="Event Modulation Studio 0.5.5-dev "..tostring(R.time_precise())
+  local label="Event Modulation Studio 0.5.6-dev "..tostring(R.time_precise())
   R.Undo_BeginBlock2(P)
   local ok,err=xpcall(function()
     for _,t in ipairs(targets) do
