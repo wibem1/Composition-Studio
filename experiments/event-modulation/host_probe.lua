@@ -1,8 +1,9 @@
--- Event Modulation Studio: isolated native host probe 0.1.1-dev
+-- Event Modulation Studio: isolated native host probe 0.2.0-dev
 -- Run ONLY in a new empty unsaved project. Leaves a test track for listening on success.
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])") or "./"
 local E=dofile(dir.."engine.lua")
+local H=dofile(dir.."host.lua")
 local P,filename=R.EnumProjects(-1,"")
 local ci=os.getenv("EVENT_MODULATION_REPORT")
 local function run()
@@ -40,49 +41,45 @@ local function run()
       if #chosen==2 then break end
     end
     assert(#chosen==2,"ReaSynth Attack/Release nicht gefunden")
+    local _,tid=R.GetSetMediaItemTakeInfo_String(take,"GUID","",false)
+    local targets={}
     for _,t in ipairs(chosen) do
-      assert(not R.GetFXEnvelope(tr,fx,t.p,false))
       local _,lo,hi=R.TrackFX_GetParam(tr,fx,t.p)
       local base=R.TrackFX_GetParamNormalized(tr,fx,t.p)
       local depth=base<.5 and .3 or -.3
-      local points=E.plan(notes,{base=base,depth=depth,shape="arch",source="velocity"})
-      local env=assert(R.GetFXEnvelope(tr,fx,t.p,true))
-      local mode=R.GetEnvelopeScalingMode(env)
-      for i=R.CountEnvelopePoints(env)-1,0,-1 do assert(R.DeleteEnvelopePointEx(env,-1,i)) end
-      local function put(time,v)
-        assert(R.InsertEnvelopePoint(env,time,R.ScaleToEnvelopeMode(mode,lo+v*(hi-lo)),0,0,false,true))
-      end
-      put(0,base)
-      for _,p in ipairs(points) do put(p.t,p.v) end
-      R.Envelope_SortPoints(env)
-      assert(R.CountEnvelopePoints(env)==#points+1,"Punktanzahl stimmt nicht")
-      for i,p in ipairs(points) do
-        local got,time,value=R.GetEnvelopePoint(env,i)
-        assert(got and math.abs(time-p.t)<1e-6,"Zeitpunkt stimmt nicht")
-        local normalized=(R.ScaleFromEnvelopeMode(mode,value)-lo)/(hi-lo)
-        assert(math.abs(normalized-p.v)<1e-6,"Parameterwert stimmt nicht")
-      end
-      log(t.name..": "..#points.." Kurvenpunkte gelesen und verglichen")
+      targets[#targets+1]={fx=fx,p=t.p,lo=lo,hi=hi,base=base,take=tid,depth=depth,shape="arch",source="velocity",peak=.5,height=1,duration_ref=1,points=E.plan(notes,{base=base,depth=depth,shape="arch",source="velocity"})}
     end
+    -- Close fixture undo block before shared adapter starts its own block.
+    R.Undo_EndBlock2(P,label,-1)
+    H.apply(P,tr,targets)
+    for _,t in ipairs(targets) do
+      local old=assert(H.load(P,tr,fx,t.p))
+      assert(old.take==tid and math.abs(old.depth-t.depth)<1e-10)
+      assert(H.check(P,tr,fx,t.p,tid))
+      local env=assert(R.GetFXEnvelope(tr,fx,t.p,false))
+      local mode=R.GetEnvelopeScalingMode(env)
+      assert(R.CountEnvelopePoints(env)==#t.points+1)
+      for i,p in ipairs(t.points) do
+        local got,time,value=R.GetEnvelopePoint(env,i)
+        assert(got and math.abs(time-p.t)<1e-6)
+        assert(math.abs((R.ScaleFromEnvelopeMode(mode,value)-t.lo)/(t.hi-t.lo)-p.v)<1e-6)
+      end
+      log("Shared adapter points verified: "..#t.points)
+    end
+    for _,t in ipairs(targets) do t.depth=t.depth*.5; t.points=E.plan(notes,t) end
+    H.apply(P,tr,targets)
+    local t=targets[1]
+    local env=assert(R.GetFXEnvelope(tr,fx,t.p,false))
+    assert(R.InsertEnvelopePoint(env,3.8,.123,0,0,false,false))
+    assert(not pcall(H.check,P,tr,fx,t.p,tid),"Manual edit not protected")
+    log("Manual envelope modification protected")
     local afterOk,after=R.MIDI_GetAllEvts(take,"")
     assert(afterOk and before==after,"MIDI verändert")
     log("MIDI bytegleich")
   end,debug.traceback)
-  R.Undo_EndBlock2(P,label,-1)
-  if not ok then
-    if R.Undo_CanUndo2(P)==label then R.Undo_DoUndo2(P) end
-    error(err)
-  end
-  assert(R.Undo_CanUndo2(P)==label,"Undo-Eintrag fehlt")
-  R.Undo_DoUndo2(P)
-  assert(R.CountTracks(P)==0 and R.CountMediaItems(P)==0,"Undo hat Testprojekt nicht geleert")
-  log("Undo: Testspur und MIDI entfernt")
-  assert(R.Undo_CanRedo2(P)==label,"Redo-Eintrag fehlt")
-  R.Undo_DoRedo2(P)
-  assert(R.CountTracks(P)==1 and R.CountMediaItems(P)==1,"Redo fehlgeschlagen")
-  log("Redo: Testspur und MIDI wiederhergestellt")
+  if not ok then error(err) end
   R.UpdateArrange()
-  R.ShowConsoleMsg("Event Modulation Host Probe 0.1.1-dev\n"..table.concat(report,"\n").."\nOFFEN: hörbare Wiedergabe, GUI, aktive Modulationskonflikte.\n")
+  R.ShowConsoleMsg("Event Modulation Host Probe 0.2.0-dev\n"..table.concat(report,"\n").."\nOFFEN: hörbare Wiedergabe, GUI, erneutes Öffnen, Undo des gemeinsamen Adapters.\n")
 end
 local ok,err=xpcall(run,debug.traceback)
 if ci then
