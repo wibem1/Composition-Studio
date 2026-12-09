@@ -27,9 +27,10 @@ for unit in manifest['units']:
 for unit in manifest['units']:
     if unit['id'] in ('music/model', 'music/memory', 'workflow/music_workspace', 'music/whole_track', 'workflow/whole_track', 'diagnostics/partial_response', 'ai/local_components'):
         legacy_runtime = legacy_runtime.replace(inline(unit), '', 1)
-# Remove the independently exercised Vocal Alignment units for the M2 comparison.
+# Remove independently exercised feature units for the M2 comparison.
 for unit in manifest['units']:
     if unit['id'] in (
+        'distribution/event_modulation_update',
         'music/vocal_core', 'music/vocal_lyrics', 'music/vocal_phrases',
         'music/vocal_protocol', 'music/vocal_runner', 'music/vocal_performance',
         'workflow/vocal_alignment', 'host/reaper/vocal_sources',

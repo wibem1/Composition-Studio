@@ -22,6 +22,7 @@ local payloads={
   [versioned.."engine.lua"]=assert(read(released.."engine.lua")),
 }
 local queue,downloads,registered,messages={},{},0,{}
+local reject_registration=false
 local env=setmetatable({read_file=read,write_file=write,trim=function(s)return (s or ""):match("^%s*(.-)%s*$")end},{__index=_G})
 env.reaper={
   GetResourcePath=function()return work end,
@@ -29,13 +30,13 @@ env.reaper={
   defer=function(f)queue[#queue+1]=f end,
   AddRemoveReaScript=function(add,section,p,commit)
     assert(add and section==0 and p==path and commit)
+    if reject_registration then return 0 end
     registered=registered+1
     return 1
   end,
   ShowMessageBox=function(message)messages[#messages+1]=message end,
 }
-local source=assert(read("src/distribution/update.lua"))
-source=assert(source:match("(local function install_event_modulation%(%) .*)") or source:match("(local function install_event_modulation%(%)%s.*)"))
+local source=assert(read("src/distribution/event_modulation_update.lua"))
 local function fetch(url)
   local key=url:match("^[^?]+")
   downloads[#downloads+1]=key
@@ -63,6 +64,7 @@ local function compile_module()
   assert(load(assert(read(path)),"@installed","t",setmetatable({reaper=ui},{__index=_G})))()
   assert(started)
 end
+os.remove(path)
 run()
 assert(#downloads==4 and registered==1)
 compile_module()
@@ -74,7 +76,14 @@ write(path,earlier)
 run()
 assert(registered==3 and read(path)==installed and read(path..".backup")==earlier)
 write(path,earlier)
+reject_registration=true
+run()
+assert(registered==3 and read(path)==earlier and not read(path..".rollback"))
+reject_registration=false
 payloads[versioned.."host.lua"]=nil
 run()
 assert(registered==3 and read(path)==earlier and messages[#messages]:find("HTTP 404",1,true))
-print("PASS install, same-version check, upgrade and safe failed download")
+write(path,"-- unrelated script")
+run()
+assert(registered==3 and read(path)=="-- unrelated script")
+print("PASS install, version check, upgrade, rollback, failed download and unrelated-file protection")

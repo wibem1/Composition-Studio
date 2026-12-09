@@ -218,7 +218,6 @@
       "provides": [
         "complete_update",
         "fetch_update",
-        "install_event_modulation",
         "install_update",
         "poll_update",
         "update_job"
@@ -262,6 +261,48 @@
       ],
       "host_apis": [
         "SetExtState",
+        "ShowMessageBox",
+        "defer",
+        "time_precise"
+      ]
+    },
+    {
+      "id": "distribution/event_modulation_update",
+      "path": "src/distribution/event_modulation_update.lua",
+      "kind": "host",
+      "exports": [],
+      "parameters": [],
+      "provides": [
+        "install_event_modulation"
+      ],
+      "requires": [
+        "busy",
+        "fetch_update",
+        "read_file",
+        "trim",
+        "update_status",
+        "write_file"
+      ],
+      "writes": [
+        "busy",
+        "update_status"
+      ],
+      "trailing": "",
+      "globals": [
+        "assert",
+        "error",
+        "io",
+        "os",
+        "pcall",
+        "reaper",
+        "table",
+        "tonumber",
+        "tostring"
+      ],
+      "host_apis": [
+        "AddRemoveReaScript",
+        "GetResourcePath",
+        "RecursiveCreateDirectory",
         "ShowMessageBox",
         "defer",
         "time_precise"
