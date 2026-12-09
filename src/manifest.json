@@ -267,6 +267,48 @@
       ]
     },
     {
+      "id": "distribution/event_modulation_update",
+      "path": "src/distribution/event_modulation_update.lua",
+      "kind": "host",
+      "exports": [],
+      "parameters": [],
+      "provides": [
+        "install_event_modulation"
+      ],
+      "requires": [
+        "busy",
+        "fetch_update",
+        "read_file",
+        "trim",
+        "update_status",
+        "write_file"
+      ],
+      "writes": [
+        "busy",
+        "update_status"
+      ],
+      "trailing": "",
+      "globals": [
+        "assert",
+        "error",
+        "io",
+        "os",
+        "pcall",
+        "reaper",
+        "table",
+        "tonumber",
+        "tostring"
+      ],
+      "host_apis": [
+        "AddRemoveReaScript",
+        "GetResourcePath",
+        "RecursiveCreateDirectory",
+        "ShowMessageBox",
+        "defer",
+        "time_precise"
+      ]
+    },
+    {
       "id": "ai/response",
       "path": "src/ai/response.lua",
       "kind": "portable",
@@ -2496,7 +2538,8 @@
         "workflow_adapter",
         "workflow_core",
         "ai_component_manager",
-        "vocal_view"
+        "vocal_view",
+        "install_event_modulation"
       ],
       "writes": [
         "chat_start",
