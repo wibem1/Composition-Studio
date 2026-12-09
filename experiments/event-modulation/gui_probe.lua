@@ -17,17 +17,9 @@ local function run()
   assert(R.ImGui_CreateContext,"ReaImGui did not load")
   assert(R.AddRemoveReaScript(true,0,script,true)>0,"Installed action could not be registered")
 
-  local effect=assert(io.open(resource.."/Effects/event_modulation_test","w"))
-  effect:write([[desc:Event Modulation Render Probe
-slider1:0.25<0,1,0.0001>Amplitude
-@sample
-spl0 = slider1;
-spl1 = slider1;
-]])
-  effect:close()
   R.InsertTrackAtIndex(0,true)
   local track=assert(R.GetTrack(project,0))
-  local fx=R.TrackFX_AddByName(track,"JS: Event Modulation Render Probe",false,1)
+  local fx=R.TrackFX_AddByName(track,"JS: render-probe.jsfx",false,1)
   assert(fx>=0,"Test JSFX not found")
   local item=assert(R.CreateNewMIDIItemInProj(track,0,2,false))
   R.SetMediaItemInfo_Value(item,"B_LOOPSRC",0)

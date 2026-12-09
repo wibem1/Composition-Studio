@@ -16,7 +16,7 @@ with wave.open(sys.argv[1], "rb") as audio:
         ]
         return sum(left) / (len(left) * (1 << (8 * width - 1)))
 
-    start, peak, end = map(amplitude_at, (.125, .75, 1.375))
+    start, peak, end = map(amplitude_at, (.125, .45, 1.375))
     assert abs(start - .25) < .02 and abs(end - .25) < .02, (start, peak, end)
     assert abs(peak - (.25 + .3 * 100 / 127)) < .04, (start, peak, end)
     print(f"Native FX render verified: baseline {start:.4f}, peak {peak:.4f}, baseline {end:.4f}")

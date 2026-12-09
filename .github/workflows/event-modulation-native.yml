@@ -50,7 +50,8 @@ jobs:
         run: |
           test_dir="$RUNNER_TEMP/reaper-test"
           profile="$RUNNER_TEMP/reaper-gui"
-          mkdir -p "$profile/Scripts" "$profile/UserPlugins"
+          mkdir -p "$profile/Scripts" "$profile/UserPlugins" "$profile/Effects"
+          cp experiments/event-modulation/render-probe.jsfx "$profile/Effects/"
           touch "$profile/reaper.ini"
           unzip -q "$RUNNER_TEMP/package/Event-Modulation-Studio-0.6.0-test1.zip" -d "$profile/Scripts"
           curl --fail --location --retry 2 https://github.com/cfillion/reaimgui/releases/download/v0.10.0.5/reaper_imgui-x86_64.so -o "$profile/UserPlugins/reaper_imgui-x86_64.so"
