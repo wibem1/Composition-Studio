@@ -218,6 +218,7 @@
       "provides": [
         "complete_update",
         "fetch_update",
+        "install_event_modulation",
         "install_update",
         "poll_update",
         "update_job"
@@ -2496,7 +2497,8 @@
         "workflow_adapter",
         "workflow_core",
         "ai_component_manager",
-        "vocal_view"
+        "vocal_view",
+        "install_event_modulation"
       ],
       "writes": [
         "chat_start",
