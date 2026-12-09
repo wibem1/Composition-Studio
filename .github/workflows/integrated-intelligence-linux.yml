@@ -1,0 +1,66 @@
+name: Integrated Intelligence Linux validation
+on:
+  push:
+    branches: [feat/integrated-intelligence-test10]
+    paths:
+      - 'src/**'
+      - 'tools/test_integrated_intelligence.lua'
+      - 'tools/test_modular_build.py'
+      - '.github/workflows/integrated-intelligence-linux.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y lua5.4 xvfb xauth libgtk-3-0t64 libasound2t64 jackd2
+      - run: python -m pip install lupa==2.8 imgui-bundle==1.93.0
+      - name: Build and verify candidate
+        run: |
+          python tools/build_studio.py
+          python tools/build_studio.py --check
+          luac5.4 -p 'Composition Studio.lua'
+          python tools/test_all.py
+      - name: Native integrated workspaces
+        run: |
+          set -euo pipefail
+          sandbox="$RUNNER_TEMP/integrated-reaper"
+          mkdir -p "$sandbox/config/UserPlugins" "$sandbox/config/Effects"
+          curl -fsSL https://www.reaper.fm/files/7.x/reaper783_linux_x86_64.tar.xz -o "$sandbox/reaper.tar.xz"
+          tar -xJf "$sandbox/reaper.tar.xz" -C "$sandbox"
+          curl -fsSL https://github.com/cfillion/reaimgui/releases/download/v0.10.0.5/reaper_imgui-x86_64.so -o "$sandbox/config/UserPlugins/reaper_imgui-x86_64.so"
+          echo "b967a30b356f1c689ab457f2ce393b936267e4287939ece616e10d74399e2997  $sandbox/config/UserPlugins/reaper_imgui-x86_64.so" | sha256sum -c
+          printf '[reaper]\naudiocfgopen=0\nlinux_audio_mode=0\n' > "$sandbox/config/reaper.ini"
+          jackd --no-realtime -d dummy -r 48000 -p 512 > "$sandbox/jack.log" 2>&1 &
+          jack_pid=$!
+          launcher=
+          trap 'kill "$jack_pid" ${launcher:+"$launcher"} 2>/dev/null || true' EXIT
+          for i in {1..15}; do if jack_lsp > "$sandbox/jack-ports.log" 2>&1; then break; fi; sleep 1; done
+          jack_lsp | grep -q '^system:'
+          export CS_NATIVE_REPORT="$sandbox/report.txt" CS_ROOT="$GITHUB_WORKSPACE"
+          xvfb-run -a -s '-screen 0 1280x900x24' "$sandbox/reaper_linux_x86_64/REAPER/reaper" -newinst -nosplash -cfgfile "$sandbox/config/reaper.ini" "$GITHUB_WORKSPACE/tools/test_integrated_intelligence.lua" > "$sandbox/reaper.log" 2>&1 &
+          launcher=$!
+          for i in {1..95}; do if test -s "$CS_NATIVE_REPORT"; then break; fi; sleep 1; done
+          cat "$sandbox/reaper.log"
+          cat "$CS_NATIVE_REPORT"
+          grep -qx PASS "$CS_NATIVE_REPORT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-native-report
+          path: ${{ runner.temp }}/integrated-reaper/*.txt
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: integrated-test10-candidate
+          path: |
+            Composition Studio.lua
+            Composition-Studio-Update.lua
+            Composition-Studio-Offline-Install.lua
