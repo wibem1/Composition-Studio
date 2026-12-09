@@ -30,7 +30,7 @@ for unit in manifest['units']:
 # Remove independently exercised feature units for the M2 comparison.
 for unit in manifest['units']:
     if unit['id'] in (
-        'distribution/event_modulation_update',
+        'distribution/event_modulation_update', 'ui/event_modulation', 'ui/mix_intelligence',
         'music/vocal_core', 'music/vocal_lyrics', 'music/vocal_phrases',
         'music/vocal_protocol', 'music/vocal_runner', 'music/vocal_performance',
         'workflow/vocal_alignment', 'host/reaper/vocal_sources',
