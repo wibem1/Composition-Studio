@@ -1,7 +1,8 @@
--- Event Modulation Studio 0.3.2-dev -- experimental GUI, no MIDI writes
+-- Event Modulation Studio 0.5.0-dev -- experimental GUI, no MIDI writes
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])") or "./"
 local E=dofile(dir.."engine.lua")
+local H=dofile(dir.."host.lua")
 if not R.ImGui_CreateContext then R.ShowMessageBox("ReaImGui erforderlich.","Event Modulation Studio",0); return end
 local ctx=R.ImGui_CreateContext("Event Modulation Studio")
 local project,take,track,notes,signature
@@ -61,6 +62,11 @@ local function resolve(t)
   end
   error("Plugin fehlt.")
 end
+local function takeid()
+  local ok,id=R.GetSetMediaItemTakeInfo_String(take,"GUID","",false)
+  assert(ok and id~="","Take GUID fehlt.")
+  return id
+end
 local function prepare()
   assert(project==R.EnumProjects(-1,""),"Projekt gewechselt.")
   assert(track and R.ValidatePtr2(project,track,"MediaTrack*"),"Spur fehlt.")
@@ -78,17 +84,13 @@ local function prepare()
     local fx=resolve(t)
     local id=t.guid..":"..t.p
     assert(not seen[id],"Doppeltes Ziel.");seen[id]=true
-    assert(not R.GetFXEnvelope(track,fx,t.p,false),"Vorhandene Automation geschützt: "..t.label)
-    for _,key in ipairs({"mod.active","plink.active","lfo.active","acs.active"}) do
-      local ok,v=R.TrackFX_GetNamedConfigParm(track,fx,"param."..t.p.."."..key)
-      assert(ok and tonumber(v)==0,"Aktive oder unbekannte Parametermodulation: "..t.label)
-    end
-    local base=R.TrackFX_GetParamNormalized(track,fx,t.p)
+    local old=H.check(project,track,fx,t.p,takeid())
+    local base=old and old.base or R.TrackFX_GetParamNormalized(track,fx,t.p)
     local _,lo,hi=R.TrackFX_GetParam(track,fx,t.p)
     assert(hi>lo,"Ungültiger Parameterbereich.")
     local shape=row.shape=="custom" and {{0,0},{row.peak,row.height},{1,0}} or row.shape
     local points=E.plan(notes,{base=base,depth=row.depth,shape=shape,source=row.source,duration_ref=row.duration_ref})
-    result[#result+1]={fx=fx,p=t.p,base=base,lo=lo,hi=hi,points=points}
+    result[#result+1]={fx=fx,p=t.p,base=base,lo=lo,hi=hi,points=points,take=takeid(),depth=row.depth,shape=row.shape,source=row.source,peak=row.peak,height=row.height,duration_ref=row.duration_ref}
   end
   return result
 end
@@ -96,33 +98,25 @@ local function apply()
   assert(notes and project,"Zuerst Noten einlesen.")
   assert(R.GetPlayState()==0,"Wiedergabe stoppen.")
   local result=prepare()
-  local label="Event Modulation Studio 0.3.2-dev "..tostring(R.time_precise())
-  R.Undo_BeginBlock2(project)
-  local ok,err=pcall(function()
-    for _,t in ipairs(result) do
-      local env=assert(R.GetFXEnvelope(track,t.fx,t.p,true),"Automation nicht erzeugt.")
-      assert(R.CountAutomationItems(env)==0,"Unerwartete Automation Items.")
-      for i=R.CountEnvelopePoints(env)-1,0,-1 do assert(R.DeleteEnvelopePointEx(env,-1,i),"Initialpunkt nicht entfernt.") end
-      local mode=R.GetEnvelopeScalingMode(env)
-      local function put(time,v)
-        assert(R.InsertEnvelopePoint(env,time,R.ScaleToEnvelopeMode(mode,t.lo+v*(t.hi-t.lo)),0,0,false,true),"Punkt nicht eingefügt.")
-      end
-      if t.points[1].t>0 then put(0,t.base) end
-      for _,p in ipairs(t.points) do put(p.t,p.v) end
-      R.Envelope_SortPoints(env)
-    end
-  end)
-  R.Undo_EndBlock2(project,label,-1)
-  if not ok then
-    if R.Undo_CanUndo2(project)==label then R.Undo_DoUndo2(project) end
-    error(err)
-  end
-  R.UpdateArrange()
+  H.apply(project,track,result)
   status="Automation für "..#result.." Ziele erzeugt. Rückgängig über REAPER."
 end
 local function safe(f)
   local ok,err=pcall(f)
   if not ok then status=tostring(err) end
+end
+local function restore()
+  assert(notes and project==R.EnumProjects(-1,""),"Zuerst Noten einlesen.")
+  local restored={}
+  for _,t in ipairs(available) do
+    local old=H.load(project,track,resolve(t),t.p)
+    if old and old.take==takeid() then
+      old.target=t; restored[#restored+1]=old
+    end
+  end
+  assert(#restored>0,"Keine gespeicherten Zuordnungen für diesen Take.")
+  rows=restored
+  status=#rows.." Zuordnungen geladen. Aktuelle Notenauswahl wird erst beim Anwenden neu gebunden."
 end
 local function combo(label,value,options)
   if R.ImGui_BeginCombo(ctx,label,value) then
@@ -134,7 +128,8 @@ end
 local function preview(row)
   if project~=R.EnumProjects(-1,"") or not R.ValidatePtr2(project,track,"MediaTrack*") then return end
   local fx=resolve(row.target)
-  local base=R.TrackFX_GetParamNormalized(track,fx,row.target.p)
+  local old=H.load(project,track,fx,row.target.p)
+  local base=old and old.base or R.TrackFX_GetParamNormalized(track,fx,row.target.p)
   local shape=row.shape=="custom" and {{0,0},{row.peak,row.height},{1,0}} or row.shape
   local key=table.concat({base,row.depth,row.shape,row.source,row.peak,row.height,row.duration_ref},";")
   if row.preview_key~=key then
@@ -165,9 +160,10 @@ local function loop()
   R.ImGui_PushStyleColor(ctx,R.ImGui_Col_FrameBg(),0xE2E8F0FF)
   R.ImGui_PushStyleColor(ctx,R.ImGui_Col_Button(),0xDCE7F4FF)
   R.ImGui_PushStyleColor(ctx,R.ImGui_Col_Header(),0xDCE7F4FF)
-  local visible,open=R.ImGui_Begin(ctx,"Event Modulation Studio 0.3.2-dev",true)
+  local visible,open=R.ImGui_Begin(ctx,"Event Modulation Studio 0.5.0-dev",true)
   if visible then
     if R.ImGui_Button(ctx,"Notenauswahl einlesen") then safe(capture) end
+    if R.ImGui_Button(ctx,"Gespeicherte Ziele laden") then safe(restore) end
     if #available>0 then
       if R.ImGui_BeginCombo(ctx,"Parameter",available[selected] and available[selected].label or "Auswählen") then
         for i,t in ipairs(available) do if R.ImGui_Selectable(ctx,t.label.."##"..i,i==selected) then selected=i end end
@@ -196,7 +192,9 @@ local function loop()
       R.ImGui_PopID(ctx)
     end
     if remove then table.remove(rows,remove) end
-    if R.ImGui_Button(ctx,"Alle Modulationen anwenden") then safe(apply) end
+    if R.ImGui_Button(ctx,"Alle Modulationen anwenden") then
+      if R.ShowMessageBox("Aktuelle Notenauswahl verbindlich zuordnen und eigene unveränderte Kurven ersetzen?","Event Modulation Studio",1)==1 then safe(apply) end
+    end
     R.ImGui_TextWrapped(ctx,status)
     R.ImGui_End(ctx)
   end
