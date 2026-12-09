@@ -1,3 +1,9 @@
+## 09.12.2026 – Composition Studio 1.7-test10 (UNGETESTETER INTEGRATIONSKANDIDAT)
+
+Nutzerauftrag: Event Modulation und Mix Intelligence als Arbeitsbereiche derselben Anwendung, keine getrennte Installation oder Aktionsliste. Branch `feat/integrated-intelligence-test10`: Event-Modulation-Kern und GUI aus Release 0.6.0-test1 eingebettet; Mix-Kern 0.3.0-test2 aus dem bisherigen Entwicklungsbranch übernommen, gfx-Bedienung durch ReaImGui ersetzt, versionierte JSFX bei Bedarf aus eingebetteten Daten bereitgestellt; gemeinsamer UI-Loop, Mix-Sitzungsabbruch und Rücknahme beim Schließen. Header und Session auf 1.7-test10 gesetzt. Keine lokalen Work-Dateien. Keine generierten Installationsartefakte, keine Tests, keine Veröffentlichung; main bleibt 1.7-test9.
+
+Nächster Schritt: Integration statisch prüfen (Lua-Syntax, Manifest, Lokallimit, vollständiger Build), Lebenszyklus und Konflikte insbesondere bei Update/Projektwechsel sowie JSFX-Installation prüfen, native REAPER-Linux-Tests beider Arbeitsbereiche und Regressionen ausführen. Erst nach bestandenen Prüfungen regulären Updatekanal veröffentlichen. Alte separate Installationen und Projekte nicht automatisch löschen. Danach umfassende technische Prüfung von Composition Studio, erst anschließend Performance Intelligence.
+
 ## 09.12.2026 – Composition Studio 1.7-test9 (ÜBER UPDATE VERFÜGBAR)
 
 **Studio-Menü → Update** lädt 1.7-test9. Danach installiert oder aktualisiert **Event Modulation Studio installieren / aktualisieren** im selben Menü das separate REAPER-Modul. ReaImGui bleibt Voraussetzung. Das Modul startet aus der REAPER-Aktionsliste. Der freigegebene Teststand im Versionskanal `event-modulation-version.txt` ist [0.6.0-test1](https://github.com/wibem1/Composition-Studio/releases/tag/event-modulation-studio-0.6.0-test1). Bei künftigen Testreleases den Kanal nach Veröffentlichung und Prüfung auf das neue Release-Tag setzen.
