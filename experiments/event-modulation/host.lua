@@ -1,6 +1,6 @@
--- Event Modulation Studio host adapter 0.5.0-dev
+-- Event Modulation Studio host adapter 0.5.1-dev
 local R=reaper
-local M={version="0.5.0-dev"}
+local M={version="0.5.1-dev"}
 local SECTION="EventModulationStudio"
 local function num(x) assert(type(x)=="number" and x==x and math.abs(x)<math.huge); return string.format("%.17g",x) end
 local function esc(x) return (tostring(x):gsub("([^%w_.-])",function(c)return string.format("%%%02X",c:byte())end)) end
@@ -51,10 +51,14 @@ function M.check(P,track,fx,p,take)
   else
     assert(not old,"Saved envelope missing; undo or reset project state")
   end
+  local absent,disabled=0,0
   for _,k in ipairs({"mod.active","plink.active","lfo.active","acs.active"}) do
     local ok,v=R.TrackFX_GetNamedConfigParm(track,fx,"param."..p.."."..k)
-    assert(ok and tonumber(v)==0,"Active or unknown modulation: "..k)
+    if not ok and v=="" then absent=absent+1
+    elseif ok and tonumber(v)==0 then disabled=disabled+1
+    else error("Active or unknown modulation: "..k) end
   end
+  assert(absent==4 or disabled==4,"Inconsistent modulation state")
   return old
 end
 function M.apply(P,track,targets)
@@ -68,7 +72,7 @@ function M.apply(P,track,targets)
     local last=-math.huge
     for _,p in ipairs(t.points) do assert(p.t>last and p.t>=0 and p.v>=0 and p.v<=1); last=p.t end
   end
-  local label="Event Modulation Studio 0.5.0-dev "..tostring(R.time_precise())
+  local label="Event Modulation Studio 0.5.1-dev "..tostring(R.time_precise())
   R.Undo_BeginBlock2(P)
   local ok,err=xpcall(function()
     for _,t in ipairs(targets) do
