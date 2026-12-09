@@ -45,6 +45,17 @@ jobs:
           for i in {1..15}; do if jack_lsp > "$sandbox/jack-ports.log" 2>&1; then break; fi; sleep 1; done
           jack_lsp | grep -q '^system:'
           export CS_NATIVE_REPORT="$sandbox/report.txt" CS_ROOT="$GITHUB_WORKSPACE"
+          python - <<'PY'
+          import math, os, struct, wave
+          from pathlib import Path
+          folder = Path(os.environ["CS_NATIVE_REPORT"]).parent
+          for name, gain, hz in (("lead", .075, 1000), ("pad", .24, 1000), ("kick", .075, 63), ("bass", .24, 63)):
+              with wave.open(str(folder / (name + ".wav")), "wb") as stream:
+                  stream.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
+                  stream.writeframes(b"".join(struct.pack("<hh", n, n) for n in (
+                      round(32767 * gain * (.55 if i < 48000 else 1) * math.sin(2 * math.pi * hz * i / 48000))
+                      for i in range(48000 * 5))))
+          PY
           xvfb-run -a -s '-screen 0 1280x900x24' "$sandbox/reaper_linux_x86_64/REAPER/reaper" -newinst -nosplash -cfgfile "$sandbox/config/reaper.ini" "$GITHUB_WORKSPACE/tools/test_integrated_intelligence.lua" > "$sandbox/reaper.log" 2>&1 &
           launcher=$!
           for i in {1..95}; do if test -s "$CS_NATIVE_REPORT"; then break; fi; sleep 1; done
