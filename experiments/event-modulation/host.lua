@@ -1,7 +1,7 @@
--- Event Modulation Studio host adapter 0.5.3-dev
+-- Event Modulation Studio host adapter 0.5.4-dev
 local R=reaper
-local M={version="0.5.3-dev"}
-local SECTION="EventModulationStudio"
+local M={version="0.5.4-dev"}
+local SECTION="P_EXT:EventModulationStudio_"
 local function num(x) assert(type(x)=="number" and x==x and math.abs(x)<math.huge); return string.format("%.17g",x) end
 local function esc(x) return (tostring(x):gsub("([^%w_.-])",function(c)return string.format("%%%02X",c:byte())end)) end
 local function unesc(x) return (x:gsub("%%(%x%x)",function(h)return string.char(tonumber(h,16))end)) end
@@ -11,7 +11,7 @@ local function split(s)
   return t
 end
 local function key(track,fx,p)
-  return R.GetTrackGUID(track)..":"..R.TrackFX_GetFXGUID(track,fx)..":"..p
+  return SECTION..R.TrackFX_GetFXGUID(track,fx):gsub("[^%w]","").."_"..p
 end
 local function snap(env)
   local ok,guid=R.GetSetEnvelopeInfo_String(env,"GUID","",false)
@@ -26,8 +26,9 @@ local function snap(env)
   return table.concat(t,";")
 end
 function M.load(P,track,fx,p)
-  local ok,s=R.GetProjExtState(P,SECTION,key(track,fx,p))
-  if ok==0 then return nil end
+  local ok,s=R.GetSetMediaTrackInfo_String(track,key(track,fx,p),"",false)
+  assert(ok,"Cannot read track mapping")
+  if s=="" then return nil end
   local t=split(s)
   assert(#t==10 and t[1]=="1","Invalid saved modulation")
   local v={take=unesc(t[2]),base=tonumber(t[3]),depth=tonumber(t[4]),shape=t[5],source=t[6],peak=tonumber(t[7]),height=tonumber(t[8]),duration_ref=tonumber(t[9]),snapshot=unesc(t[10])}
@@ -36,7 +37,7 @@ function M.load(P,track,fx,p)
 end
 local function save(P,track,t,env)
   local s=table.concat({"1",esc(t.take),num(t.base),num(t.depth),t.shape,t.source,num(t.peak),num(t.height),num(t.duration_ref),esc(snap(env))},"\t")
-  assert(R.SetProjExtState(P,SECTION,key(track,t.fx,t.p),s)>0,"Cannot save mapping")
+  assert(R.GetSetMediaTrackInfo_String(track,key(track,t.fx,t.p),s,true),"Cannot save mapping")
 end
 function M.check(P,track,fx,p,take)
   assert(P==R.EnumProjects(-1,"") and R.ValidatePtr2(P,track,"MediaTrack*"),"Project or track changed")
@@ -72,7 +73,7 @@ function M.apply(P,track,targets)
     local last=-math.huge
     for _,p in ipairs(t.points) do assert(p.t>last and p.t>=0 and p.v>=0 and p.v<=1); last=p.t end
   end
-  local label="Event Modulation Studio 0.5.3-dev "..tostring(R.time_precise())
+  local label="Event Modulation Studio 0.5.4-dev "..tostring(R.time_precise())
   R.Undo_BeginBlock2(P)
   local ok,err=xpcall(function()
     for _,t in ipairs(targets) do
