@@ -3,7 +3,7 @@ on:
   push:
     branches: [feat/event-modulation-studio]
     paths:
-      - 'experiments/event-modulation/host_probe.lua'
+      - 'experiments/event-modulation/**'
       - '.github/workflows/event-modulation-native.yml'
 permissions:
   contents: read
