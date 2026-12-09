@@ -25,7 +25,9 @@ local function run()
  R.SetMediaItemSelected(item,true)
  R.Main_OnCommand(40153,0)
  R.SetExtState("CompositionStudio","InterfaceMode","studio",false)
- local steps={"Event Modulation","Notenauswahl einlesen","Ziel hinzufügen","Alle Modulationen anwenden","Mix Intelligence","Spurauswahl einlesen","Abbrechen / Verwerfen","Zur Komposition##mix"}
+ local steps={"Event Modulation","Notenauswahl einlesen","Ziel hinzufügen","Alle Modulationen anwenden","Mix Intelligence","Spurauswahl einlesen","Mix analysieren","A · Original","B · Korrektur","Übernehmen","Zur Komposition##mix"}
+ local tracks,baseline_guid={},nil
+ local mix_ready=false
  local step=1
  local seen,preview={},false
  local start=R.time_precise()
@@ -54,13 +56,31 @@ local function run()
   R.defer(function()
    local ok,err=xpcall(function()
     frame=frame+1
-    assert(R.time_precise()-start<25,"Timed out at button: "..tostring(steps[step]))
-    if step==5 then
+    assert(R.time_precise()-start<75,"Timed out at button: "..tostring(steps[step]))
+    if step==5 and not mix_ready then
      assert(preview,"No modulation preview")
      local env=assert(R.GetFXEnvelope(tr,fx,0,false),"No generated envelope")
      assert(R.CountEnvelopePoints(env)>=4)
      assert(select(2,R.MIDI_GetAllEvts(take,""))==midi,"MIDI changed")
-     R.SetTrackSelected(tr,true)
+     R.DeleteTrack(tr)
+     R.Audio_Init()
+     for i,name in ipairs({"lead","pad","kick","bass"}) do
+      R.InsertTrackAtIndex(i-1,true)
+      local ptr=R.GetTrack(p,i-1)
+      R.GetSetMediaTrackInfo_String(ptr,"P_NAME",name,true)
+      local item=R.AddMediaItemToTrack(ptr)
+      local take=R.AddTakeToMediaItem(item)
+      local wav=report:match("^(.*)/[^/]+$").."/"..name..".wav"
+      assert(R.SetMediaItemTake_Source(take,assert(R.PCM_Source_CreateFromFile(wav))))
+      R.SetMediaItemInfo_Value(item,"D_LENGTH",5)
+      R.SetTrackSelected(ptr,true)
+      tracks[i]=ptr
+     end
+     assert(R.TrackFX_AddByName(tracks[1],"ReaEQ",false,-1)==0)
+     baseline_guid=R.TrackFX_GetFXGUID(tracks[1],0)
+     R.GetSet_LoopTimeRange2(p,true,false,.3,3.3,false)
+     R.UpdateArrange()
+     mix_ready=true
     end
     if step>#steps then
      assert(R.GetExtState("MixIntelligencePrototype","lock")=="","Mix lock leaked")
@@ -68,8 +88,14 @@ local function run()
       local f=assert(io.open(resource.."/Effects/Mix Intelligence/0.3.0-test2/"..name,"rb"))
       assert(#f:read("*a")>100); f:close()
      end
-     assert(seen["Spurauswahl einlesen"] and seen["Abbrechen / Verwerfen"])
-     finish(true,"REAPER "..R.GetAppVersion().."; actual Studio window; Event modulation preview and envelope; MIDI unchanged; embedded Mix session, automatic JSFX creation and cleanup. Full mix playback not covered by this probe.")
+     assert(seen["Spurauswahl einlesen"] and seen["Übernehmen"])
+     assert(R.TrackFX_GetCount(tracks[2])==1 and R.TrackFX_GetCount(tracks[4])==1,"Expected independent pad and bass corrections")
+     assert(R.TrackFX_GetCount(tracks[1])==1 and R.TrackFX_GetFXGUID(tracks[1],0)==baseline_guid and R.TrackFX_GetCount(tracks[3])==0,"Original effects changed")
+     assert(R.TrackFX_GetCount(R.GetMasterTrack(p))==0,"Master preview trim remained")
+     assert(R.Undo_CanUndo2(p):find("Mix Intelligence",1,true))
+     R.Undo_DoUndo2(p)
+     assert(R.TrackFX_GetCount(tracks[2])==0 and R.TrackFX_GetCount(tracks[4])==0,"Undo failed")
+     finish(true,"REAPER "..R.GetAppVersion().."; actual Studio window; Event modulation preview and envelope; MIDI unchanged; four-track native Mix measurement, A/B switching, commit, undo, automatic JSFX creation and cleanup.")
      return
     end
     callback()
