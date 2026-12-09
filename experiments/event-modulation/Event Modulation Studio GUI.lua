@@ -1,10 +1,12 @@
--- Event Modulation Studio 0.3.0-dev -- experimental GUI, no MIDI writes
+-- Event Modulation Studio 0.3.1-dev -- experimental GUI, no MIDI writes
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])") or "./"
 local E=dofile(dir.."engine.lua")
+if not R.ImGui_CreateContext then R.ShowMessageBox("ReaImGui erforderlich.","Event Modulation Studio",0); return end
 local ctx=R.ImGui_CreateContext("Event Modulation Studio")
 local project,take,track,notes,signature
 local available,rows={},{}
+local selected=1
 local status="MIDI-Editor öffnen, Noten markieren und Auswahl einlesen."
 local shapes={"arch","rise","fall","pulse","custom"}
 local sources={"constant","velocity","pitch","duration"}
@@ -29,6 +31,9 @@ local function read(t)
   return n,table.concat(s,";")
 end
 local function capture()
+  notes,signature,track,take=nil,nil,nil,nil
+  available,rows={},{}
+  selected=1
   project=R.EnumProjects(-1,"")
   local ed=R.MIDIEditor_GetActive()
   take=ed and R.MIDIEditor_GetTake(ed)
@@ -58,7 +63,8 @@ local function resolve(t)
 end
 local function prepare()
   assert(project==R.EnumProjects(-1,""),"Projekt gewechselt.")
-  assert(R.ValidatePtr2(project,track,"MediaTrack*"),"Spur fehlt.")
+  assert(track and R.ValidatePtr2(project,track,"MediaTrack*"),"Spur fehlt.")
+  assert(R.GetMediaItemTake_Track(take)==track,"Quellspur geändert.")
   local _,s=read(take)
   assert(s==signature,"Notenauswahl geändert. Neu einlesen.")
   assert(#rows>0,"Kein Ziel gewählt.")
@@ -87,9 +93,10 @@ local function prepare()
   return result
 end
 local function apply()
+  assert(notes and project,"Zuerst Noten einlesen.")
   assert(R.GetPlayState()==0,"Wiedergabe stoppen.")
   local result=prepare()
-  local label="Event Modulation Studio 0.3.0-dev "..tostring(R.time_precise())
+  local label="Event Modulation Studio 0.3.1-dev "..tostring(R.time_precise())
   R.Undo_BeginBlock2(project)
   local ok,err=pcall(function()
     for _,t in ipairs(result) do
@@ -117,7 +124,6 @@ local function safe(f)
   local ok,err=pcall(f)
   if not ok then status=tostring(err) end
 end
-local selected=1
 local function combo(label,value,options)
   if R.ImGui_BeginCombo(ctx,label,value) then
     for _,v in ipairs(options) do if R.ImGui_Selectable(ctx,v,v==value) then value=v end end
@@ -130,16 +136,25 @@ local function preview(row)
   local fx=resolve(row.target)
   local base=R.TrackFX_GetParamNormalized(track,fx,row.target.p)
   local shape=row.shape=="custom" and {{0,0},{row.peak,row.height},{1,0}} or row.shape
-  local p=E.plan(notes,{base=base,depth=row.depth,shape=shape,source=row.source,duration_ref=row.duration_ref})
+  local key=table.concat({base,row.depth,row.shape,row.source,row.peak,row.height,row.duration_ref},";")
+  if row.preview_key~=key then
+    row.preview_points=E.plan(notes,{base=base,depth=row.depth,shape=shape,source=row.source,duration_ref=row.duration_ref})
+    row.preview_key=key
+  end
+  local p=row.preview_points
   local x,y=R.ImGui_GetCursorScreenPos(ctx)
   local w=math.max(100,select(1,R.ImGui_GetContentRegionAvail(ctx)))
   local h=90
   local dl=R.ImGui_GetWindowDrawList(ctx)
   R.ImGui_DrawList_AddRectFilled(dl,x,y,x+w,y+h,0xF0F3F8FF)
   local span=p[#p].t-p[1].t
-  for i=2,#p do
-    local a,b=p[i-1],p[i]
+  local stride=math.max(1,math.floor(#p/1500))
+  local i=1
+  while i<#p do
+    local j=math.min(#p,i+stride)
+    local a,b=p[i],p[j]
     R.ImGui_DrawList_AddLine(dl,x+w*(a.t-p[1].t)/span,y+h*(1-a.v),x+w*(b.t-p[1].t)/span,y+h*(1-b.v),0x2466B5FF,2)
+    i=j
   end
   R.ImGui_Dummy(ctx,w,h)
 end
@@ -150,7 +165,7 @@ local function loop()
   R.ImGui_PushStyleColor(ctx,R.ImGui_Col_FrameBg(),0xE2E8F0FF)
   R.ImGui_PushStyleColor(ctx,R.ImGui_Col_Button(),0xDCE7F4FF)
   R.ImGui_PushStyleColor(ctx,R.ImGui_Col_Header(),0xDCE7F4FF)
-  local visible,open=R.ImGui_Begin(ctx,"Event Modulation Studio 0.3.0-dev",true)
+  local visible,open=R.ImGui_Begin(ctx,"Event Modulation Studio 0.3.1-dev",true)
   if visible then
     if R.ImGui_Button(ctx,"Notenauswahl einlesen") then safe(capture) end
     if #available>0 then
