@@ -1,0 +1,45 @@
+name: Event Modulation Native REAPER
+on:
+  push:
+    branches: [feat/event-modulation-studio]
+    paths:
+      - 'experiments/event-modulation/host_probe.lua'
+      - '.github/workflows/event-modulation-native.yml'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux host dependencies
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgtk-3-0t64 libasound2t64
+      - name: Fetch REAPER 7.83 from vendor
+        run: |
+          curl --fail --location --retry 2 https://www.reaper.fm/files/7.x/reaper783_linux_x86_64.tar.xz -o "$RUNNER_TEMP/reaper.tar.xz"
+          tar -xJf "$RUNNER_TEMP/reaper.tar.xz" -C "$RUNNER_TEMP"
+      - name: Execute host probe
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/reaper-test"
+          export EVENT_MODULATION_REPORT="$RUNNER_TEMP/reaper-test/report.txt"
+          touch "$RUNNER_TEMP/reaper-test/reaper.ini"
+          xvfb-run -a "$RUNNER_TEMP/reaper_linux_x86_64/REAPER/reaper" -newinst -cfgfile "$RUNNER_TEMP/reaper-test/reaper.ini" -nosplash -new "$GITHUB_WORKSPACE/experiments/event-modulation/host_probe.lua" > "$RUNNER_TEMP/reaper-test/host.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if test -s "$EVENT_MODULATION_REPORT" && grep -qE '^(PASS|FAIL)$' "$EVENT_MODULATION_REPORT"; then break; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/reaper-test/host.log"
+          test -s "$EVENT_MODULATION_REPORT"
+          cat "$EVENT_MODULATION_REPORT"
+          grep -qx PASS "$EVENT_MODULATION_REPORT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-host-report
+          path: |
+            ${{ runner.temp }}/reaper-test/report.txt
+            ${{ runner.temp }}/reaper-test/host.log
