@@ -42,7 +42,7 @@ end
 
 local fresh=[====[
 -- @description Composition Studio
--- @version 1.7-test8
+-- @version 1.7-test9
 -- @author Klangwerke
 -- @about Dockable AI chat, controlled REAPER actions and MIDI composition.
 
@@ -86,7 +86,7 @@ local workflow_core=create_workflow_core({["version"]="1.0.0",["format"]="Compos
 -- END SHARED WORKFLOW CORE
 
 local SCRIPT_NAME="Composition Studio"
-local VERSION="1.7-test8"
+local VERSION="1.7-test9"
 local EXT_SECTION="CompositionStudio"
 local COMPOSITION_ENGINE_NAME="Composition Engine"
 local COMPOSITION_ENGINE_VERSION="2.3.2"
@@ -364,6 +364,120 @@ local function poll_update()
  if not restarting then reaper.ShowMessageBox(update_status,SCRIPT_NAME.." – Update",0) end
 end
 
+-- Install the optional module independently through the same HTTP transport.
+local function install_event_modulation()
+ if busy then return end
+ local channel="https://raw.githubusercontent.com/wibem1/Composition-Studio/main/event-modulation-version.txt"
+ local files={"Event%20Modulation%20Studio%20GUI.lua","engine.lua","host.lua"}
+ local bodies={}
+ local version,source
+ local function finish(message)
+  busy=false
+  update_status=message
+  reaper.ShowMessageBox(message,"Event Modulation Studio – Update",0)
+ end
+ local function request(url,receive)
+  local job=fetch_update(url,false)
+  if not job then finish("Download konnte nicht gestartet werden."); return end
+  local function poll()
+   local status=read_file(job.cd)
+   if not status and reaper.time_precise()<job.deadline then reaper.defer(poll); return end
+   local data=read_file(job.rs)
+   os.remove(job.rs); os.remove(job.cd)
+   if trim(status)~="200" or not data then
+    finish("Download fehlgeschlagen (HTTP "..tostring(status or "Timeout")..").")
+    return
+   end
+   local ok,err=pcall(receive,data)
+   if not ok then finish("Update abgebrochen: "..tostring(err)) end
+  end
+  reaper.defer(poll)
+ end
+ local function number_parts(v)
+  local a,b,c,d=v:match("^(%d+)%.(%d+)%.(%d+)%-test(%d+)$")
+  if a then return {tonumber(a),tonumber(b),tonumber(c),tonumber(d)} end
+ end
+ local function newer(remote,installed)
+  local a,b=number_parts(remote),number_parts(installed)
+  if not b then return true end
+  for i=1,4 do if a[i]~=b[i] then return a[i]>b[i] end end
+  return false
+ end
+ local path=reaper.GetResourcePath().."/Scripts/Event Modulation Studio/Event Modulation Studio GUI.lua"
+ local function installed_source()
+  local f,err,code=io.open(path,"rb")
+  if not f then
+   assert(code==2,err)
+   return nil
+  end
+  local content,read_error=f:read("*a")
+  f:close()
+  assert(content,read_error)
+  assert(content:match("^%-%- Event Modulation Studio [%w%.%-]+"),"Vorhandene Skriptdatei gehört nicht zum Modul.")
+  return content
+ end
+ local function register()
+  assert(reaper.AddRemoveReaScript(true,0,path,true)>0,"REAPER konnte die Aktion nicht registrieren.")
+ end
+ local function installation()
+  local gui,engine,host=table.unpack(bodies)
+  assert(gui:match("^%-%- Event Modulation Studio ([%w%.%-]+)") == version,"Versionsangabe der Oberfläche passt nicht.")
+  local function inline(label,code)
+   assert(load(code,"@"..label,"t"))
+   return "local "..label.."=(function()\n"..code.."\nend)()"
+  end
+  local n,m
+  gui,n=gui:gsub('local E=dofile%(dir%.%."engine%.lua"%)',function() return inline("E",engine) end,1)
+  gui,m=gui:gsub('local H=dofile%(dir%.%."host%.lua"%)',function() return inline("H",host) end,1)
+  assert(n==1 and m==1 and load(gui,"@Event Modulation Studio","t"),"Lua-Paket ist ungültig.")
+  local previous=installed_source()
+  local folder=path:match("^(.*)/[^/]+$")
+  reaper.RecursiveCreateDirectory(folder,0)
+  local staged,backup=path..".pending",path..".backup"
+  local rollback=path..".rollback"
+  assert(not read_file(rollback),"Eine Sicherung aus einem unterbrochenen Update liegt neben dem Skript.")
+  if previous then assert(write_file(backup,previous) and read_file(backup)==previous,"Sicherung konnte nicht geschrieben werden.") end
+  if not write_file(staged,gui) or read_file(staged)~=gui then
+   os.remove(staged); error("Skript konnte nicht sicher vorbereitet werden.")
+  end
+  if previous and not os.rename(path,rollback) then os.remove(staged); error("Installierte Datei konnte nicht gesichert werden.") end
+  if not os.rename(staged,path) then
+   if previous then os.rename(rollback,path) end
+   os.remove(staged); error("Skript konnte nicht installiert werden.")
+  end
+  local ok,err=pcall(register)
+  if not ok then
+   os.remove(path)
+   if previous then os.rename(rollback,path) end
+   error(err)
+  end
+  if previous then os.remove(rollback) end
+  finish(version.." installiert. Event Modulation Studio über die REAPER-Aktionsliste starten oder neu öffnen.")
+ end
+ local function next_file()
+  local file=files[#bodies+1]
+  if not file then installation(); return end
+  request(source..file,function(data)
+   assert(#data>100 and #data<1024*1024,"Ungültige Skriptdatei.")
+   bodies[#bodies+1]=data
+   next_file()
+  end)
+ end
+ busy=true
+ update_status="Event Modulation Studio wird geprüft …"
+ request(channel.."?nocache="..os.time(),function(data)
+  version=trim(data)
+  assert(#version<40 and number_parts(version),"Ungültiger Versionskanal.")
+  local installed=(installed_source() or ""):match("^%-%- Event Modulation Studio ([%w%.%-]+)") or ""
+  if not newer(version,installed) then
+   register()
+   finish("Installierte Version ist aktuell: "..installed)
+   return
+  end
+  source="https://raw.githubusercontent.com/wibem1/Composition-Studio/event-modulation-studio-"..version.."/experiments/event-modulation/"
+  next_file()
+ end)
+end
 local function utf8(cp) if cp<=0x7f then return string.char(cp) elseif cp<=0x7ff then return string.char(0xc0+math.floor(cp/64),0x80+cp%64) elseif cp<=0xffff then return string.char(0xe0+math.floor(cp/4096),0x80+math.floor(cp/64)%64,0x80+cp%64) else return string.char(0xf0+math.floor(cp/262144),0x80+math.floor(cp/4096)%64,0x80+cp%64) end end
 local function read_json_string(raw,q) local out,i={},q+1; while i<=#raw do local c=raw:sub(i,i); if c=='"' then return table.concat(out) end; if c=="\\" then i=i+1; local e=raw:sub(i,i); if e=="n" then out[#out+1]="\n" elseif e=="r" then out[#out+1]="\r" elseif e=="t" then out[#out+1]="\t" elseif e=='"' then out[#out+1]='"' elseif e=="\\" then out[#out+1]="\\" elseif e=="u" then local h=raw:sub(i+1,i+4); local cp=tonumber(h,16); if cp then i=i+4; out[#out+1]=utf8(cp) end else out[#out+1]=e end else out[#out+1]=c end; i=i+1 end; return table.concat(out) end
 local function response_text(raw) local s,e=raw:find('"type"%s*:%s*"output_text"'); if not s then return nil end; local ts,te=raw:find('"text"%s*:',e+1); if not ts then return nil end; local q=raw:find('"',te+1,true); return q and read_json_string(raw,q) or nil end
@@ -5094,7 +5208,8 @@ end
 -- END WHOLE TRACK MENU
 if reaper.ImGui_MenuItem(ctx,"Schrift kleiner (A-)") then set_font_size(font_size-1) end
 if reaper.ImGui_MenuItem(ctx,"Schrift größer (A+)") then set_font_size(font_size+1) end
-if reaper.ImGui_MenuItem(ctx,"Schrift Standard (14)") then set_font_size(14) end; if reaper.ImGui_MenuItem(ctx,"MIDI exportieren …") then export_last_midi() end; if reaper.ImGui_MenuItem(ctx,"SWAM-MIDI exportieren …") then export_swam_midi() end; if reaper.ImGui_MenuItem(ctx,"Diagnose speichern …") then save_diagnosis() end; if reaper.ImGui_MenuItem(ctx,"LilyPond-Pfad einstellen ...") then set_lily_exe() end; if reaper.ImGui_MenuItem(ctx,"Notenansicht vorbereiten") then local ok,msg=open_score_workspace(); add("KI",msg) end; if reaper.ImGui_MenuItem(ctx,"Piano-Roll öffnen") then local ok,msg=open_score_workspace("pianoroll"); add("KI",msg) end; if reaper.ImGui_MenuItem(ctx,"Update") then install_update() end; reaper.ImGui_Separator(ctx); if reaper.ImGui_MenuItem(ctx,"OpenAI API-Key ...") then edit_key("openai") end; if reaper.ImGui_MenuItem(ctx,"Anthropic API-Key ...") then edit_key("anthropic") end; if reaper.ImGui_MenuItem(ctx,"Google API-Key ...") then edit_key("google") end; reaper.ImGui_EndPopup(ctx) end; local model_width=reaper.ImGui_GetContentRegionAvail(ctx); draw_model_picker(model_width)
+if reaper.ImGui_MenuItem(ctx,"Schrift Standard (14)") then set_font_size(14) end; if reaper.ImGui_MenuItem(ctx,"MIDI exportieren …") then export_last_midi() end; if reaper.ImGui_MenuItem(ctx,"SWAM-MIDI exportieren …") then export_swam_midi() end; if reaper.ImGui_MenuItem(ctx,"Diagnose speichern …") then save_diagnosis() end; if reaper.ImGui_MenuItem(ctx,"LilyPond-Pfad einstellen ...") then set_lily_exe() end; if reaper.ImGui_MenuItem(ctx,"Notenansicht vorbereiten") then local ok,msg=open_score_workspace(); add("KI",msg) end; if reaper.ImGui_MenuItem(ctx,"Piano-Roll öffnen") then local ok,msg=open_score_workspace("pianoroll"); add("KI",msg) end; if reaper.ImGui_MenuItem(ctx,"Update") then install_update() end;
+if reaper.ImGui_MenuItem(ctx,"Event Modulation Studio installieren / aktualisieren") then install_event_modulation() end; reaper.ImGui_Separator(ctx); if reaper.ImGui_MenuItem(ctx,"OpenAI API-Key ...") then edit_key("openai") end; if reaper.ImGui_MenuItem(ctx,"Anthropic API-Key ...") then edit_key("anthropic") end; if reaper.ImGui_MenuItem(ctx,"Google API-Key ...") then edit_key("google") end; reaper.ImGui_EndPopup(ctx) end; local model_width=reaper.ImGui_GetContentRegionAvail(ctx); draw_model_picker(model_width)
 if reaper.ImGui_Button(ctx,"Denken: "..REASONING_LABELS[reasoning_mode].." v##reasoning",model_width) and not busy then reaper.ImGui_OpenPopup(ctx,"##reasoning_menu") end
 if reaper.ImGui_BeginPopup(ctx,"##reasoning_menu") then
  for _,choice in ipairs({"low","medium","high","auto"}) do
