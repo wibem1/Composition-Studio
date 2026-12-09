@@ -1,13 +1,14 @@
--- Event Modulation Studio: isolated native host probe 0.1.0-dev
+-- Event Modulation Studio: isolated native host probe 0.1.1-dev
 -- Run ONLY in a new empty unsaved project. Leaves a test track for listening on success.
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])") or "./"
 local E=dofile(dir.."engine.lua")
 local P,filename=R.EnumProjects(-1,"")
+local ci=os.getenv("EVENT_MODULATION_REPORT")
 local function run()
   assert(filename=="" and R.CountTracks(P)==0 and R.CountMediaItems(P)==0,"Bitte ein neues, leeres, ungespeichertes Projekt öffnen.")
   assert(R.GetPlayState()==0,"Wiedergabe stoppen.")
-  if R.ShowMessageBox("Im leeren Projekt wird eine Testspur mit ReaSynth und zwei Parameterkurven angelegt. Fortfahren?","Event Modulation Host Probe",1)~=1 then return end
+  if not ci and R.ShowMessageBox("Im leeren Projekt wird eine Testspur mit ReaSynth und zwei Parameterkurven angelegt. Fortfahren?","Event Modulation Host Probe",1)~=1 then return end
   local label="Event Modulation Host Probe "..tostring(R.time_precise())
   local report={}
   local function log(s) report[#report+1]=s end
@@ -81,7 +82,11 @@ local function run()
   assert(R.CountTracks(P)==1 and R.CountMediaItems(P)==1,"Redo fehlgeschlagen")
   log("Redo: Testspur und MIDI wiederhergestellt")
   R.UpdateArrange()
-  R.ShowConsoleMsg("Event Modulation Host Probe 0.1.0-dev\n"..table.concat(report,"\n").."\nOFFEN: hörbare Wiedergabe, GUI, aktive Modulationskonflikte.\n")
+  R.ShowConsoleMsg("Event Modulation Host Probe 0.1.1-dev\n"..table.concat(report,"\n").."\nOFFEN: hörbare Wiedergabe, GUI, aktive Modulationskonflikte.\n")
 end
 local ok,err=xpcall(run,debug.traceback)
-if not ok then R.ShowConsoleMsg("HOST PROBE FAILED\n"..tostring(err).."\n") end
+if ci then
+  local f=assert(io.open(ci,"w"))
+  f:write(ok and "PASS\n" or ("FAIL\n"..tostring(err).."\n"))
+  f:close()
+elseif not ok then R.ShowConsoleMsg("HOST PROBE FAILED\n"..tostring(err).."\n") end
