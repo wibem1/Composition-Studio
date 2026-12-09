@@ -1,3 +1,9 @@
+## 09.12.2026 – Composition Studio 1.7-test9 (ÜBER UPDATE VERFÜGBAR)
+
+**Studio-Menü → Update** lädt 1.7-test9. Danach installiert oder aktualisiert **Event Modulation Studio installieren / aktualisieren** im selben Menü das separate REAPER-Modul. ReaImGui bleibt Voraussetzung. Das Modul startet aus der REAPER-Aktionsliste. Der freigegebene Teststand im Versionskanal `event-modulation-version.txt` ist [0.6.0-test1](https://github.com/wibem1/Composition-Studio/releases/tag/event-modulation-studio-0.6.0-test1). Bei künftigen Testreleases den Kanal nach Veröffentlichung und Prüfung auf das neue Release-Tag setzen.
+
+[PR #40](https://github.com/wibem1/Composition-Studio/pull/40) wurde in `main` veröffentlicht. [Kandidatenbuild und Regressionen](https://github.com/wibem1/Composition-Studio/actions/runs/48325381953) bestanden, einschließlich Erstinstallation mit Dateien aus dem verifizierten Release, Versionsprüfung, Upgrade, Wiederherstellung nach Registrierungsfehler, Downloadfehler und Schutz einer fremden Skriptdatei. Im nativen REAPER 7.83 unter Linux wurde die Installation mit den Release-Dateien und die Registrierung in der Aktionsliste bestätigt. Der native Installationsprobe wurden die Downloads aus dem Release-ZIP zugespielt. Die native Überprüfung des neuen Menüwegs unter Windows und macOS steht aus.
+
 ## 07.12.2026 – Composition Studio 1.7-test8 (ÜBER UPDATE VERFÜGBAR)
 
 Auslöser war ein Nutzerfehlerbild mit „invalid assignment kind“ in Phrase 4 sowie falscher Silbenfolge/unvollständigem Text in Phrase 6. Der Validator weist solche KI-Antworten zurück; fehlerhafte Zuordnungen werden nicht übernommen.
