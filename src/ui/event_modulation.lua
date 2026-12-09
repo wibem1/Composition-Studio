@@ -1,4 +1,5 @@
 -- Integrated Event Modulation, upstream 0.6.0-test1
+;(function()
 local event_modulation_view=(function()
 local R=reaper
 local E=(function()
