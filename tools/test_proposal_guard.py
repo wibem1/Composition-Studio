@@ -154,6 +154,8 @@ local ctx=0;local VERSION="test";local open=true;local restarting=false;local bu
 local REASONING_LABELS={medium="Mittel"};local EXT_SECTION="test";local buttons={};local inside=false
 local workflow_adapter={pending={stage="composition",state=STATE},labels={composition="Überarbeitung"},states={ready="Vorschlag"},models={poll=function()end},apply=function()end}
 local function noop()end
+local mix_intelligence_view={poll=noop,close=noop,active=function()return false end,draw=noop}
+local event_modulation_view={draw=noop}
 local focused_or_last_notation_editor,poll_update,poll_job,finish_save_panel,check_project_change=noop,noop,noop,noop,noop
 local selected_items,selected_tracks=function()return {}end,function()return {}end
 local push_font,pop_font=function()return false end,noop

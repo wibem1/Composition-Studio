@@ -21,6 +21,8 @@ def case(width,height,font_size,state,mode,exercise_switch=False):
     lua.execute('''
     local dummy=function()end
     reaper={}
+    mix_intelligence_view={poll=dummy,close=dummy,active=function()return false end,draw=dummy}
+    event_modulation_view={draw=dummy}
     ctx=0;VERSION="1.1.2";font_size=FONT_SIZE;open=true;restarting=false;input="";busy=false
     current_project=0;EXT_SECTION="test";WINDOW_STATE_KEY="WindowOpen";provider="openai";model="test"
     composition_mode="concept";reasoning_mode="auto";REASONING_LABELS={auto="Automatisch"}

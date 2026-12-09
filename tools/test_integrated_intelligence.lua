@@ -25,7 +25,7 @@ local function run()
  R.SetMediaItemSelected(item,true)
  R.Main_OnCommand(40153,0)
  R.SetExtState("CompositionStudio","InterfaceMode","studio",false)
- local steps={"Event Modulation","Notenauswahl einlesen","Ziel hinzufügen","Alle Modulationen anwenden","Mix Intelligence","Spurauswahl einlesen","Mix analysieren","A · Original","B · Korrektur","Übernehmen","Zur Komposition##mix"}
+ local steps={"...","Event Modulation","Notenauswahl einlesen","Ziel hinzufügen","Alle Modulationen anwenden","...","Mix Intelligence","Spurauswahl einlesen","Mix analysieren","A · Original","B · Korrektur","Übernehmen","Zur Komposition"}
  local tracks,baseline_guid={},nil
  local mix_ready=false
  local step=1
@@ -44,6 +44,11 @@ local function run()
   end
   return actual
  end
+ ui.ImGui_MenuItem=function(ctx,label,...)
+  local actual=R.ImGui_MenuItem(ctx,label,...)
+  if label==steps[step] and lastclick~=frame then lastclick=frame; seen[label]=true; step=step+1; return true end
+  return actual
+ end
  ui.ImGui_DrawList_AddLine=function(...)
   preview=true
   return R.ImGui_DrawList_AddLine(...)
@@ -57,7 +62,7 @@ local function run()
    local ok,err=xpcall(function()
     frame=frame+1
     assert(R.time_precise()-start<75,"Timed out at button: "..tostring(steps[step]))
-    if step==5 and not mix_ready then
+    if seen["Alle Modulationen anwenden"] and not mix_ready then
      assert(preview,"No modulation preview")
      local env=assert(R.GetFXEnvelope(tr,fx,0,false),"No generated envelope")
      assert(R.CountEnvelopePoints(env)>=4)

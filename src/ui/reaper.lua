@@ -246,6 +246,8 @@ end
 if reaper.ImGui_MenuItem(ctx,"Schrift kleiner (A-)") then set_font_size(font_size-1) end
 if reaper.ImGui_MenuItem(ctx,"Schrift größer (A+)") then set_font_size(font_size+1) end
 if reaper.ImGui_MenuItem(ctx,"Schrift Standard (14)") then set_font_size(14) end; if reaper.ImGui_MenuItem(ctx,"MIDI exportieren …") then export_last_midi() end; if reaper.ImGui_MenuItem(ctx,"SWAM-MIDI exportieren …") then export_swam_midi() end; if reaper.ImGui_MenuItem(ctx,"Diagnose speichern …") then save_diagnosis() end; if reaper.ImGui_MenuItem(ctx,"LilyPond-Pfad einstellen ...") then set_lily_exe() end; if reaper.ImGui_MenuItem(ctx,"Notenansicht vorbereiten") then local ok,msg=open_score_workspace(); add("KI",msg) end; if reaper.ImGui_MenuItem(ctx,"Piano-Roll öffnen") then local ok,msg=open_score_workspace("pianoroll"); add("KI",msg) end; if reaper.ImGui_MenuItem(ctx,"Update",nil,false,not mix_intelligence_view.active()) then install_update() end;
+if is_studio and reaper.ImGui_MenuItem(ctx,"Event Modulation",nil,intelligence_workspace=="event",not busy and not mix_intelligence_view.active()) then intelligence_workspace="event"; if vocal_view then vocal_view.open=false end end
+if is_studio and reaper.ImGui_MenuItem(ctx,"Mix Intelligence",nil,intelligence_workspace=="mix",not busy) then intelligence_workspace="mix"; if vocal_view then vocal_view.open=false end end
 reaper.ImGui_Separator(ctx); if reaper.ImGui_MenuItem(ctx,"OpenAI API-Key ...") then edit_key("openai") end; if reaper.ImGui_MenuItem(ctx,"Anthropic API-Key ...") then edit_key("anthropic") end; if reaper.ImGui_MenuItem(ctx,"Google API-Key ...") then edit_key("google") end; reaper.ImGui_EndPopup(ctx) end; local model_width=reaper.ImGui_GetContentRegionAvail(ctx); draw_model_picker(model_width)
 if reaper.ImGui_Button(ctx,"Denken: "..REASONING_LABELS[reasoning_mode].." v##reasoning",model_width) and not busy then reaper.ImGui_OpenPopup(ctx,"##reasoning_menu") end
 if reaper.ImGui_BeginPopup(ctx,"##reasoning_menu") then
@@ -257,21 +259,11 @@ if reaper.ImGui_BeginPopup(ctx,"##reasoning_menu") then
  reaper.ImGui_EndPopup(ctx)
 end
 
-if is_studio then
- if reaper.ImGui_Button(ctx,intelligence_workspace=="event" and "Zur Komposition##event" or "Event Modulation") and not busy and not mix_intelligence_view.active() then
-  if intelligence_workspace=="event" then intelligence_workspace=nil else intelligence_workspace="event" end
-  if vocal_view then vocal_view.open=false end
- end
- reaper.ImGui_SameLine(ctx)
- if reaper.ImGui_Button(ctx,intelligence_workspace=="mix" and "Zur Komposition##mix" or "Mix Intelligence") and not busy then
-  if intelligence_workspace=="mix" then mix_intelligence_view.close(); intelligence_workspace=nil else intelligence_workspace="mix" end
-  if vocal_view then vocal_view.open=false end
- end
-end
 if not is_studio and intelligence_workspace then mix_intelligence_view.close(); intelligence_workspace=nil end
 if is_studio and not intelligence_workspace and vocal_view and reaper.ImGui_Button(ctx,vocal_view.open and "Zur Komposition" or "Vocal Alignment") then
  vocal_view.open=not vocal_view.open
 end
+if is_studio and intelligence_workspace and reaper.ImGui_Button(ctx,"Zur Komposition") then mix_intelligence_view.close(); intelligence_workspace=nil end
 if is_studio and intelligence_workspace then
  local vw,vh=reaper.ImGui_GetContentRegionAvail(ctx)
  if reaper.ImGui_BeginChild(ctx,"##intelligence_workspace",vw,vh,reaper.ImGui_ChildFlags_Borders()) then
