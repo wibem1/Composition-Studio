@@ -1,4 +1,4 @@
--- Event Modulation Studio: isolated native host probe 0.3.0-dev
+-- Event Modulation Studio: isolated native host probe 0.6.0-test1
 -- Run ONLY in a new empty unsaved project. Leaves a test track for listening on success.
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])") or "./"
@@ -52,73 +52,88 @@ local function run()
     -- Close fixture undo block before shared adapter starts its own block.
     R.Undo_EndBlock2(P,label,-1)
     local p=targets[1].p
-    assert(H.check(P,tr,fx,p,tid)==nil,"Fresh parameter rejected")
+    H.check(P,tr,fx,p)
     assert(R.TrackFX_SetNamedConfigParm(tr,fx,"param."..p..".mod.active","1"))
     assert(R.TrackFX_SetNamedConfigParm(tr,fx,"param."..p..".lfo.active","1"))
-    local accepted,reason=pcall(H.check,P,tr,fx,p,tid)
+    local accepted,reason=pcall(H.check,P,tr,fx,p)
     assert(not accepted and tostring(reason):find("Active or unknown modulation",1,true),"Active modulation not protected")
     assert(R.TrackFX_SetNamedConfigParm(tr,fx,"param."..p..".lfo.active","0"))
     assert(R.TrackFX_SetNamedConfigParm(tr,fx,"param."..p..".mod.active","0"))
-    assert(H.check(P,tr,fx,p,tid)==nil,"Disabled modulation rejected")
+    H.check(P,tr,fx,p)
     log("Fresh and disabled modulation accepted, active modulation protected")
     H.apply(P,tr,targets)
-    for _,t in ipairs(targets) do
-      local old=assert(H.load(P,tr,fx,t.p))
-      assert(old.take==tid and math.abs(old.depth-t.depth)<1e-10)
-      assert(H.check(P,tr,fx,t.p,tid))
-      local env=assert(R.GetFXEnvelope(tr,fx,t.p,false))
-      local mode=R.GetEnvelopeScalingMode(env)
-      assert(R.CountEnvelopePoints(env)==#t.points+1)
-      for i,p in ipairs(t.points) do
-        local got,time,value=R.GetEnvelopePoint(env,i)
-        assert(got and math.abs(time-p.t)<1e-6)
-        assert(math.abs((R.ScaleFromEnvelopeMode(mode,value)-t.lo)/(t.hi-t.lo)-p.v)<1e-6)
+    local function verify_curves()
+      for _,t in ipairs(targets) do
+        local old=assert(H.load(tr,fx,t.p),"Missing saved settings")
+        assert(old.take==tid and math.abs(old.depth-t.depth)<1e-10)
+        local env=assert(R.GetFXEnvelope(tr,fx,t.p,false))
+        local mode=R.GetEnvelopeScalingMode(env)
+        assert(R.CountEnvelopePoints(env)==#t.points+1)
+        for i,p in ipairs(t.points) do
+          local got,time,value=R.GetEnvelopePoint(env,i)
+          assert(got and math.abs(time-p.t)<1e-6)
+          assert(math.abs((R.ScaleFromEnvelopeMode(mode,value)-t.lo)/(t.hi-t.lo)-p.v)<1e-6)
+          local evaluated,actual=R.Envelope_Evaluate(env,p.t,48000,1)
+          assert(evaluated>0 and math.abs(actual-value)<1e-6,"REAPER envelope evaluation mismatch")
+        end
+        log("REAPER FX envelope points and evaluation verified: "..#t.points)
       end
-      log("Shared adapter points verified: "..#t.points)
     end
-    for _,t in ipairs(targets) do t.depth=t.depth*.5; t.points=E.plan(notes,t) end
-    H.apply(P,tr,targets)
+    verify_curves()
     local undo=R.Undo_CanUndo2(P)
     assert(undo and undo:find("Event Modulation Studio",1,true),"Adapter undo missing")
-    R.Undo_DoUndo2(P)
+    assert(R.Undo_DoUndo2(P)>0)
     tr=assert(R.GetTrack(P,0))
     for _,t in ipairs(targets) do
-      local old=assert(H.check(P,tr,fx,t.p,tid))
-      assert(math.abs(old.depth-t.depth*2)<1e-10,"Undo mapping mismatch")
+      assert(not R.GetFXEnvelope(tr,fx,t.p,false),"Undo left automation behind")
+      assert(not H.load(tr,fx,t.p),"Undo left settings behind")
     end
-    R.Undo_DoRedo2(P)
+    assert(R.Undo_DoRedo2(P)>0)
     tr=assert(R.GetTrack(P,0))
-    for _,t in ipairs(targets) do
-      local old=assert(H.check(P,tr,fx,t.p,tid))
-      assert(math.abs(old.depth-t.depth)<1e-10,"Redo mapping mismatch")
-    end
-    log("Adapter undo/redo including mappings verified")
+    verify_curves()
+    log("Native undo/redo verified for envelopes and settings")
     if ci then
       local file=ci..".rpp"
       R.Main_SaveProjectEx(P,file,0)
       local f=assert(io.open(file,"rb"));f:close()
-      R.Main_openProject(file)
-      P=R.EnumProjects(-1,"")
+      R.Main_openProject("noprompt:"..file)
+      local opened
+      P,opened=R.EnumProjects(-1,"")
+      assert(opened==file,"REAPER did not reopen saved project")
       tr=assert(R.GetTrack(P,0))
-      for _,t in ipairs(targets) do
-        local old=assert(H.check(P,tr,fx,t.p,tid))
-        assert(math.abs(old.depth-t.depth)<1e-10,"Reopened mapping mismatch")
-      end
-      log("Saved and reopened project mappings verified")
+      verify_curves()
+      log("Saved and reopened project: both envelopes and settings retained")
     end
     take=assert(R.GetActiveTake(R.GetTrackMediaItem(tr,0)))
     local t=targets[1]
     local env=assert(R.GetFXEnvelope(tr,fx,t.p,false))
     assert(R.InsertEnvelopePoint(env,3.8,.123,0,0,false,false))
-    assert(not pcall(H.check,P,tr,fx,t.p,tid),"Manual edit not protected")
-    log("Manual envelope modification protected")
+    local _,edited=R.GetEnvelopeStateChunk(env,"",false)
+    assert(not pcall(H.apply,P,tr,targets),"Replacement of an edited envelope was allowed")
+    assert(select(2,R.GetEnvelopeStateChunk(env,"",false))==edited,"Edited curve changed")
+    local foreign=0
+    while foreign==targets[1].p or foreign==targets[2].p do foreign=foreign+1 end
+    local foreign_env=assert(R.GetFXEnvelope(tr,fx,foreign,true))
+    local _,foreign_before=R.GetEnvelopeStateChunk(foreign_env,"",false)
+    local candidate={}
+    for k,v in pairs(t) do candidate[k]=v end
+    local free=foreign+1
+    while free==targets[1].p or free==targets[2].p do free=free+1 end
+    candidate.p=free
+    local conflict={}
+    for k,v in pairs(t) do conflict[k]=v end
+    conflict.p=foreign
+    assert(not pcall(H.apply,P,tr,{candidate,conflict}),"Foreign curve was accepted")
+    assert(not R.GetFXEnvelope(tr,fx,free,false),"Conflicting batch partially applied")
+    assert(select(2,R.GetEnvelopeStateChunk(foreign_env,"",false))==foreign_before,"Foreign curve changed")
+    log("Existing, edited and foreign automation protected; conflicting batch left untouched")
     local afterOk,after=R.MIDI_GetAllEvts(take,"")
     assert(afterOk and before==after,"MIDI verändert")
     log("MIDI bytegleich")
   end,debug.traceback)
   if not ok then error(err) end
   R.UpdateArrange()
-  R.ShowConsoleMsg("Event Modulation Host Probe 0.3.0-dev\n"..table.concat(report,"\n").."\nOFFEN: hörbare Wiedergabe, GUI, Windows.\n")
+  R.ShowConsoleMsg("Event Modulation Host Probe 0.6.0-test1\n"..table.concat(report,"\n").."\nOFFEN: hörbare Wiedergabe, GUI, Windows.\n")
 end
 local ok,err=xpcall(run,debug.traceback)
 if ci then

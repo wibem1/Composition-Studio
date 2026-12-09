@@ -1,9 +1,9 @@
--- Event Modulation Studio 0.5.0-dev -- experimental GUI, no MIDI writes
+-- Event Modulation Studio 0.6.0-test1 -- experimental GUI, no MIDI writes
 local R=reaper
 local dir=debug.getinfo(1,"S").source:sub(2):match("^(.*[/\\])") or "./"
 local E=dofile(dir.."engine.lua")
 local H=dofile(dir.."host.lua")
-if not R.ImGui_CreateContext then R.ShowMessageBox("ReaImGui erforderlich.","Event Modulation Studio",0); return end
+if not R.ImGui_CreateContext then R.ShowMessageBox("ReaImGui 0.10 erforderlich. In ReaPack nach „ReaImGui“ suchen, installieren und REAPER neu starten.","Event Modulation Studio",0); return end
 local ctx=R.ImGui_CreateContext("Event Modulation Studio")
 local project,take,track,notes,signature
 local available,rows={},{}
@@ -79,18 +79,19 @@ local function prepare()
   local mode=R.GetTrackAutomationMode(track)
   assert(mode==0 or mode==1,"Spur nicht im Lesemodus.")
   local result,seen={},{}
+  local take_guid=takeid()
   for _,row in ipairs(rows) do
     local t=row.target
     local fx=resolve(t)
     local id=t.guid..":"..t.p
     assert(not seen[id],"Doppeltes Ziel.");seen[id]=true
-    local old=H.check(project,track,fx,t.p,takeid())
-    local base=old and old.base or R.TrackFX_GetParamNormalized(track,fx,t.p)
+    H.check(project,track,fx,t.p)
+    local base=R.TrackFX_GetParamNormalized(track,fx,t.p)
     local _,lo,hi=R.TrackFX_GetParam(track,fx,t.p)
     assert(hi>lo,"Ungültiger Parameterbereich.")
     local shape=row.shape=="custom" and {{0,0},{row.peak,row.height},{1,0}} or row.shape
     local points=E.plan(notes,{base=base,depth=row.depth,shape=shape,source=row.source,duration_ref=row.duration_ref})
-    result[#result+1]={fx=fx,p=t.p,base=base,lo=lo,hi=hi,points=points,take=takeid(),depth=row.depth,shape=row.shape,source=row.source,peak=row.peak,height=row.height,duration_ref=row.duration_ref}
+    result[#result+1]={fx=fx,p=t.p,base=base,lo=lo,hi=hi,points=points,take=take_guid,depth=row.depth,shape=row.shape,source=row.source,peak=row.peak,height=row.height,duration_ref=row.duration_ref}
   end
   return result
 end
@@ -107,16 +108,19 @@ local function safe(f)
 end
 local function restore()
   assert(notes and project==R.EnumProjects(-1,""),"Zuerst Noten einlesen.")
+  assert(track and R.ValidatePtr2(project,track,"MediaTrack*"),"Spur fehlt.")
+  local take_guid=takeid()
   local restored={}
   for _,t in ipairs(available) do
-    local old=H.load(project,track,resolve(t),t.p)
-    if old and old.take==takeid() then
+    local fx=resolve(t)
+    local old=H.load(track,fx,t.p)
+    if old and old.take==take_guid and R.GetFXEnvelope(track,fx,t.p,false) then
       old.target=t; restored[#restored+1]=old
     end
   end
   assert(#restored>0,"Keine gespeicherten Zuordnungen für diesen Take.")
   rows=restored
-  status=#rows.." Zuordnungen geladen. Aktuelle Notenauswahl wird erst beim Anwenden neu gebunden."
+  status=#rows.." Einstellungen zur Ansicht geladen. Vorhandene Kurven sind geschützt."
 end
 local function combo(label,value,options)
   if R.ImGui_BeginCombo(ctx,label,value) then
@@ -128,8 +132,8 @@ end
 local function preview(row)
   if project~=R.EnumProjects(-1,"") or not R.ValidatePtr2(project,track,"MediaTrack*") then return end
   local fx=resolve(row.target)
-  local old=H.load(project,track,fx,row.target.p)
-  local base=old and old.base or R.TrackFX_GetParamNormalized(track,fx,row.target.p)
+  local old=H.load(track,fx,row.target.p)
+  local base=old and R.GetFXEnvelope(track,fx,row.target.p,false) and old.base or R.TrackFX_GetParamNormalized(track,fx,row.target.p)
   local shape=row.shape=="custom" and {{0,0},{row.peak,row.height},{1,0}} or row.shape
   local key=table.concat({base,row.depth,row.shape,row.source,row.peak,row.height,row.duration_ref},";")
   if row.preview_key~=key then
@@ -160,7 +164,7 @@ local function loop()
   R.ImGui_PushStyleColor(ctx,R.ImGui_Col_FrameBg(),0xE2E8F0FF)
   R.ImGui_PushStyleColor(ctx,R.ImGui_Col_Button(),0xDCE7F4FF)
   R.ImGui_PushStyleColor(ctx,R.ImGui_Col_Header(),0xDCE7F4FF)
-  local visible,open=R.ImGui_Begin(ctx,"Event Modulation Studio 0.5.0-dev",true)
+  local visible,open=R.ImGui_Begin(ctx,"Event Modulation Studio 0.6.0-test1",true)
   if visible then
     if R.ImGui_Button(ctx,"Notenauswahl einlesen") then safe(capture) end
     if R.ImGui_Button(ctx,"Gespeicherte Ziele laden") then safe(restore) end
@@ -193,7 +197,7 @@ local function loop()
     end
     if remove then table.remove(rows,remove) end
     if R.ImGui_Button(ctx,"Alle Modulationen anwenden") then
-      if R.ShowMessageBox("Aktuelle Notenauswahl verbindlich zuordnen und eigene unveränderte Kurven ersetzen?","Event Modulation Studio",1)==1 then safe(apply) end
+      if R.ShowMessageBox("Neue Automationskurven für die markierten Noten erzeugen? Alle Zielparameter müssen frei sein.","Event Modulation Studio",1)==1 then safe(apply) end
     end
     R.ImGui_TextWrapped(ctx,status)
     R.ImGui_End(ctx)
