@@ -1,3 +1,7 @@
+# 09.12.2026 – Event Modulation Studio 0.1.0-dev (UNGETESTET)
+
+Branch `feat/event-modulation-studio`. Standalone ReaScript in [experiments/event-modulation](experiments/event-modulation), source commit 6462bb6960745dbdc60698bb87cb3458aa76d083; planner assertions in 6a64bac4371a8331dad390dbe6cd6fe8d3b21dcb. Reads selected unmuted notes in active MIDI take, target track FX parameter, signed velocity-scaled depth, three curves, generates new native parameter envelope with one undo block. Existing envelopes rejected, loop-source items and overlapping/adjacent notes rejected. MIDI untouched by design. No host test or executed regression yet. Native parameter scaling, global automation mode, existing parameter links/modulation and rollback require verification. Static time-based curves do not follow subsequent note edits. No real-time JSFX, audio sources, persistent event mapping or full GUI. No main merge or release. Next: execute Lua regression, verify API safety and parameter scaling, then one controlled native REAPER test with an unused FX parameter on a disposable project. No local Work files created.
+
 ## 07.12.2026 – Composition Studio 1.7-test8 (ÜBER UPDATE VERFÜGBAR)
 
 Auslöser war ein Nutzerfehlerbild mit „invalid assignment kind“ in Phrase 4 sowie falscher Silbenfolge/unvollständigem Text in Phrase 6. Der Validator weist solche KI-Antworten zurück; fehlerhafte Zuordnungen werden nicht übernommen.
