@@ -9,6 +9,8 @@ permissions:
   contents: read
 jobs:
   native:
+    outputs:
+      publish: ${{ steps.package.outputs.publish }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -36,10 +38,70 @@ jobs:
           test -s "$EVENT_MODULATION_REPORT"
           cat "$EVENT_MODULATION_REPORT"
           grep -qx PASS "$EVENT_MODULATION_REPORT"
+      - name: Package the standalone module
+        id: package
+        run: |
+          bash experiments/event-modulation/package.sh "$RUNNER_TEMP/package"
+          if test -f experiments/event-modulation/PUBLISH-0.6.0-test1; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install the ZIP and test the GUI and rendered automation
+        shell: bash
+        run: |
+          test_dir="$RUNNER_TEMP/reaper-test"
+          profile="$RUNNER_TEMP/reaper-gui"
+          mkdir -p "$profile/Scripts" "$profile/UserPlugins"
+          touch "$profile/reaper.ini"
+          unzip -q "$RUNNER_TEMP/package/Event-Modulation-Studio-0.6.0-test1.zip" -d "$profile/Scripts"
+          curl --fail --location --retry 2 https://github.com/cfillion/reaimgui/releases/download/v0.10.0.5/reaper_imgui-x86_64.so -o "$profile/UserPlugins/reaper_imgui-x86_64.so"
+          echo "b967a30b356f1c689ab457f2ce393b936267e4287939ece616e10d74399e2997  $profile/UserPlugins/reaper_imgui-x86_64.so" | sha256sum --check
+          export EVENT_MODULATION_GUI_REPORT="$test_dir/gui-report.txt"
+          xvfb-run -a -s '-screen 0 1280x900x24' "$RUNNER_TEMP/reaper_linux_x86_64/REAPER/reaper" -newinst -cfgfile "$profile/reaper.ini" -nosplash -new "$GITHUB_WORKSPACE/experiments/event-modulation/gui_probe.lua" > "$test_dir/gui.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 45); do
+            if test -s "$EVENT_MODULATION_GUI_REPORT"; then break; fi
+            sleep 1
+          done
+          cat "$test_dir/gui.log"
+          cat "$EVENT_MODULATION_GUI_REPORT"
+          grep -qx PASS "$EVENT_MODULATION_GUI_REPORT"
+          python experiments/event-modulation/verify_render.py "$test_dir/parameter-automation.wav" | tee "$test_dir/render-report.txt"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: native-host-report
-          path: |
-            ${{ runner.temp }}/reaper-test/report.txt
-            ${{ runner.temp }}/reaper-test/host.log
+          path: ${{ runner.temp }}/reaper-test/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: event-modulation-install-package
+          path: ${{ runner.temp }}/package/
+  publish:
+    needs: native
+    if: needs.native.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: event-modulation-install-package
+          path: package
+      - name: Verify, publish and download the release ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=event-modulation-studio-0.6.0-test1
+          asset=Event-Modulation-Studio-0.6.0-test1.zip
+          (cd package && sha256sum --check "$asset.sha256" && unzip -t "$asset")
+          unzip -p "package/$asset" 'Event Modulation Studio/README.md' > release-notes.md
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" "package/$asset" "package/$asset.sha256" \
+              --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Event Modulation Studio 0.6.0-test1" --notes-file release-notes.md
+          fi
+          gh release download "$tag" --dir verified --pattern "$asset" --pattern "$asset.sha256"
+          cmp "package/$asset" "verified/$asset"
+          (cd verified && sha256sum --check "$asset.sha256" && unzip -t "$asset")
