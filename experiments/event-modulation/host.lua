@@ -1,6 +1,6 @@
--- Event Modulation Studio host adapter 0.5.4-dev
+-- Event Modulation Studio host adapter 0.5.5-dev
 local R=reaper
-local M={version="0.5.4-dev"}
+local M={version="0.5.5-dev"}
 local SECTION="P_EXT:EventModulationStudio_"
 local function num(x) assert(type(x)=="number" and x==x and math.abs(x)<math.huge); return string.format("%.17g",x) end
 local function esc(x) return (tostring(x):gsub("([^%w_.-])",function(c)return string.format("%%%02X",c:byte())end)) end
@@ -27,8 +27,8 @@ local function snap(env)
 end
 function M.load(P,track,fx,p)
   local ok,s=R.GetSetMediaTrackInfo_String(track,key(track,fx,p),"",false)
-  assert(ok,"Cannot read track mapping")
   if s=="" then return nil end
+  assert(ok,"Cannot read track mapping")
   local t=split(s)
   assert(#t==10 and t[1]=="1","Invalid saved modulation")
   local v={take=unesc(t[2]),base=tonumber(t[3]),depth=tonumber(t[4]),shape=t[5],source=t[6],peak=tonumber(t[7]),height=tonumber(t[8]),duration_ref=tonumber(t[9]),snapshot=unesc(t[10])}
@@ -73,7 +73,7 @@ function M.apply(P,track,targets)
     local last=-math.huge
     for _,p in ipairs(t.points) do assert(p.t>last and p.t>=0 and p.v>=0 and p.v<=1); last=p.t end
   end
-  local label="Event Modulation Studio 0.5.4-dev "..tostring(R.time_precise())
+  local label="Event Modulation Studio 0.5.5-dev "..tostring(R.time_precise())
   R.Undo_BeginBlock2(P)
   local ok,err=xpcall(function()
     for _,t in ipairs(targets) do
