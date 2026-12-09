@@ -551,7 +551,7 @@ return M
 end)()
 
 local effects={
-["MI Meter.jsfx"]=[====[desc:Mix Intelligence Meter (0.3.0-test2)
+["MI Meter.jsfx"]=[==[desc:Mix Intelligence Meter (0.3.0-test2)
 options:gmem=CompositionStudio_MixIntelligence_020
 in_pin:left
 in_pin:right
@@ -633,8 +633,8 @@ playing && token>0 ? (
   n+=1;
 );
 samplepos+=1;
-]====],
-["MI Cut.jsfx"]=[====[desc:Mix Intelligence Cut (0.3.0-test2)
+]==],
+["MI Cut.jsfx"]=[==[desc:Mix Intelligence Cut (0.3.0-test2)
 slider1:250<63,8000,1>Frequency (Hz)
 slider2:0<-3,0,0.01>Gain (dB)
 slider3:1<0.7,2,0.01>Q
@@ -662,7 +662,7 @@ l=spl0; r=spl1;
 yl=b0*l+z1l; z1l=b1*l-a1*yl+z2l; z2l=b2*l-a2*yl;
 yr=b0*r+z1r; z1r=b1*r-a1*yr+z2r; z2r=b2*r-a2*yr;
 spl0=yl*gain; spl1=yr*gain;
-]====],
+]==],
 }
 
 local NS="MixIntelligencePrototype"
