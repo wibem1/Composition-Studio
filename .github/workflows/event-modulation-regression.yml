@@ -1,0 +1,21 @@
+name: Event Modulation Regression
+on:
+  push:
+    branches: [feat/event-modulation-studio]
+    paths:
+      - 'experiments/event-modulation/**'
+      - '.github/workflows/event-modulation-regression.yml'
+permissions:
+  contents: read
+jobs:
+  lua:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - name: Syntax and regression
+        working-directory: experiments/event-modulation
+        run: |
+          for f in *.lua; do luac5.4 -p "$f"; done
+          lua5.4 test_plan.lua
+          lua5.4 test_engine.lua
