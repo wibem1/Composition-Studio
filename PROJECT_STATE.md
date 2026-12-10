@@ -1,3 +1,7 @@
+## 10.12.2026 – Composition Studio 1.8-test2 (Testfreigabe erteilt)
+
+Integrierte Tabs Event Modulation und Mix Intelligence neben Vocal Alignment. Kandidatenbuild mit vollständigen automatisierten Regressionen 48546999495 und Vocal Alignment 48546999834 bestanden; generierte Runtime und Installer in d7b1d4f7dca9e3c48e1030ea0499405477e31090. Native GUI-/Host-Abnahme der neuen Einbettung noch offen; ausdrücklich zur Testveröffentlichung freigegeben. Update nach Merge über Studio-Menü. Mix-Vorschau wird bei Tabwechsel beendet und zurückgenommen.
+
 ## 10.12.2026 – 1.8-test2 (UNGETESTET)
 
 Kandidatenbuild 48544887263 und Vocal-Regression 48544887085 scheiterten am Lua-Limit von 200 lokalen Variablen im Hauptchunk. Beide eingebetteten Views werden nun im bestehenden vocal_view-Namensraum gehalten, ohne zusätzliche Top-Level-Locals. Nächster Schritt: erneuter Build und Regressionen. Keine Veröffentlichung.
