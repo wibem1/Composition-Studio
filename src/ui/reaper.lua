@@ -257,19 +257,19 @@ if reaper.ImGui_BeginPopup(ctx,"##reasoning_menu") then
  reaper.ImGui_EndPopup(ctx)
 end
 
-if is_studio and vocal_view and event_view and mix_view then
+if is_studio and vocal_view and vocal_view.event and vocal_view.mix then
  for i,name in ipairs({"Komposition","Vocal Alignment","Event Modulation","Mix Intelligence"}) do
   if i>1 then reaper.ImGui_SameLine(ctx) end
   if reaper.ImGui_Button(ctx,name) then
-   if studio_window.tool_tab~=i then mix_view.close() end
+   if studio_window.tool_tab~=i then vocal_view.mix.close() end
    studio_window.tool_tab=i
   end
  end
 end
 local tab=is_studio and (studio_window.tool_tab or 1) or 1
-if tab~=4 and mix_view then mix_view.close() end
+if tab~=4 and vocal_view and vocal_view.mix then vocal_view.mix.close() end
 if tab>1 then
- local view=({vocal_view,event_view,mix_view})[tab-1]
+ local view=({vocal_view,vocal_view.event,vocal_view.mix})[tab-1]
  local vw,vh=reaper.ImGui_GetContentRegionAvail(ctx)
  if reaper.ImGui_BeginChild(ctx,"##studio_tool_"..tab,vw,vh,reaper.ImGui_ChildFlags_Borders()) then
   if view then view.draw() end
@@ -344,7 +344,7 @@ if ai_component_manager and ai_component_manager.open then
  reaper.ImGui_End(ctx)
 end
 if theme_count>0 then reaper.ImGui_PopStyleColor(ctx,theme_count) end
-if open then reaper.defer(loop) else if mix_view then mix_view.close() end; if not restarting then remember_closed() end end
+if open then reaper.defer(loop) else if vocal_view and vocal_view.mix then vocal_view.mix.close() end; if not restarting then remember_closed() end end
 end
 loop()
 end)()

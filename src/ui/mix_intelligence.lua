@@ -1,5 +1,5 @@
 -- Embedded from Mix Intelligence 0.3.0-test2; original processing and rollback retained.
-local mix_view=(function()
+vocal_view.mix=(function()
 local R=reaper
 local core=(function()
 local M={centers={63,125,250,500,1000,2000,4000,8000}}

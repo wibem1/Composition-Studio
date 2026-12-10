@@ -1,3 +1,7 @@
+## 10.12.2026 – 1.8-test2 (UNGETESTET)
+
+Kandidatenbuild 48544887263 und Vocal-Regression 48544887085 scheiterten am Lua-Limit von 200 lokalen Variablen im Hauptchunk. Beide eingebetteten Views werden nun im bestehenden vocal_view-Namensraum gehalten, ohne zusätzliche Top-Level-Locals. Nächster Schritt: erneuter Build und Regressionen. Keine Veröffentlichung.
+
 ## 10.12.2026 – Composition Studio 1.8-test1 (ENTWICKLUNG, UNGETESTET)
 
 Branch `feat/integrated-studio-tools`: Event Modulation und Mix Intelligence als eingebettete Arbeitsbereiche neben Vocal Alignment, basierend auf veröffentlichten Modulständen 0.6.0-test1 und 0.3.0-test2. Mix-Controller und DSP unverändert; UI auf ReaImGui umgestellt, Schließen/Tabwechsel beendet Vorschau und versucht Rollback. JSFX-Dateien werden bei Bedarf bereitgestellt, vorhandene abweichende Dateien nicht überschrieben. Kandidatenbuild, Regressionen und native Host-/GUI-Prüfung stehen aus. Keine Veröffentlichung; main bleibt unverändert. Nächster Schritt: CI-Ergebnisse prüfen und native Integration testen.

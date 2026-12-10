@@ -2469,11 +2469,10 @@
       "kind": "host",
       "exports": [],
       "parameters": [],
-      "provides": [
-        "event_view"
-      ],
+      "provides": [],
       "requires": [
-        "ctx"
+        "ctx",
+        "vocal_view"
       ],
       "writes": [],
       "globals": [
@@ -2558,11 +2557,10 @@
       "kind": "host",
       "exports": [],
       "parameters": [],
-      "provides": [
-        "mix_view"
-      ],
+      "provides": [],
       "requires": [
-        "ctx"
+        "ctx",
+        "vocal_view"
       ],
       "writes": [],
       "globals": [
@@ -2725,9 +2723,7 @@
         "workflow_core",
         "ai_component_manager",
         "vocal_view",
-        "install_event_modulation",
-        "event_view",
-        "mix_view"
+        "install_event_modulation"
       ],
       "writes": [
         "chat_start",

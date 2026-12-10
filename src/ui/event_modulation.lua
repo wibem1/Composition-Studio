@@ -1,5 +1,5 @@
 -- Embedded from reviewed Event Modulation Studio 0.6.0-test1.
-local event_view=(function()
+vocal_view.event=(function()
 local R=reaper
 local E=(function()
 -- Event Modulation Engine 0.2.0-dev
