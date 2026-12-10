@@ -1,3 +1,7 @@
+## 10.12.2026 – Composition Studio 1.8-test1 (ENTWICKLUNG, UNGETESTET)
+
+Branch `feat/integrated-studio-tools`: Event Modulation und Mix Intelligence als eingebettete Arbeitsbereiche neben Vocal Alignment, basierend auf veröffentlichten Modulständen 0.6.0-test1 und 0.3.0-test2. Mix-Controller und DSP unverändert; UI auf ReaImGui umgestellt, Schließen/Tabwechsel beendet Vorschau und versucht Rollback. JSFX-Dateien werden bei Bedarf bereitgestellt, vorhandene abweichende Dateien nicht überschrieben. Kandidatenbuild, Regressionen und native Host-/GUI-Prüfung stehen aus. Keine Veröffentlichung; main bleibt unverändert. Nächster Schritt: CI-Ergebnisse prüfen und native Integration testen.
+
 ## 09.12.2026 – Composition Studio 1.7-test9 (ÜBER UPDATE VERFÜGBAR)
 
 **Studio-Menü → Update** lädt 1.7-test9. Danach installiert oder aktualisiert **Event Modulation Studio installieren / aktualisieren** im selben Menü das separate REAPER-Modul. ReaImGui bleibt Voraussetzung. Das Modul startet aus der REAPER-Aktionsliste. Der freigegebene Teststand im Versionskanal `event-modulation-version.txt` ist [0.6.0-test1](https://github.com/wibem1/Composition-Studio/releases/tag/event-modulation-studio-0.6.0-test1). Bei künftigen Testreleases den Kanal nach Veröffentlichung und Prüfung auf das neue Release-Tag setzen.
