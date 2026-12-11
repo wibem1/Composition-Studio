@@ -27,8 +27,11 @@ local busy=false
 local update_status=""
 local function message(s)reaper.ShowMessageBox(s,SCRIPT_NAME.." – Offline-Installation",0)end
 '''
-    assert ']====]' not in s
-    payload='local fresh=[====[\n'+s+']====]\n'
+    # Choose a delimiter that cannot close inside the embedded runtime.
+    eq='===='
+    while ']'+eq+']' in s:
+        eq+='='
+    payload='local fresh=['+eq+'[\n'+s+']'+eq+']\n'
     footer='''
 local previous=SCRIPT_PATH~="" and read_file(SCRIPT_PATH) or nil
 if not previous or not previous:find('local SCRIPT_NAME="Composition Studio"',1,true) then
