@@ -46,7 +46,7 @@ jobs:
           cat "$RUNNER_TEMP/report/host.log"
           cat "$EVENT_REALTIME_REPORT"
           grep -qx PASS "$EVENT_REALTIME_REPORT"
-          python experiments/event-realtime/verify_render.py "$RUNNER_TEMP/report/realtime-test.wav"
+          python experiments/event-realtime/verify_render.py "$RUNNER_TEMP/report"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
