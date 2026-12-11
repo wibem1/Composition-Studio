@@ -47,6 +47,23 @@ jobs:
           cat "$EVENT_REALTIME_REPORT"
           grep -qx PASS "$EVENT_REALTIME_REPORT"
           python experiments/event-realtime/verify_render.py "$RUNNER_TEMP/report"
+      - name: Native Studio link controller
+        run: |
+          mkdir -p "$RUNNER_TEMP/studio-profile/Effects"
+          touch "$RUNNER_TEMP/studio-profile/reaper.ini"
+          cp 'experiments/event-realtime/Realtime Probe Target.jsfx' "$RUNNER_TEMP/studio-profile/Effects/"
+          export EVENT_REALTIME_REPORT="$RUNNER_TEMP/report/studio-link.txt"
+          export EVENT_REALTIME_ROOT="$GITHUB_WORKSPACE"
+          xvfb-run -a "$RUNNER_TEMP/reaper_linux_x86_64/REAPER/reaper" -newinst -cfgfile "$RUNNER_TEMP/studio-profile/reaper.ini" -nosplash -new "$GITHUB_WORKSPACE/experiments/event-realtime/studio_link_probe.lua" > "$RUNNER_TEMP/report/studio-link.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            test -s "$EVENT_REALTIME_REPORT" && break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/report/studio-link.log"
+          cat "$EVENT_REALTIME_REPORT"
+          grep -qx PASS "$EVENT_REALTIME_REPORT"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
