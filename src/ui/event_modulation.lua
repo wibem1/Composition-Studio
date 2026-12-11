@@ -314,7 +314,7 @@ local function preview(row)
 end
 
 
--- Realtime candidate 0.7.1-dev; no automation envelopes are written.
+-- Realtime candidate 0.7.2-dev; no automation envelopes are written.
 local live=(function()
   local s={source=1,target=1,depth=.3,attack=10,release=100,targets={},status="Eine Instrumentenspur auswählen."}
   local filename="CompositionStudio_EventRealtime_071.jsfx"
@@ -423,10 +423,12 @@ sliderchange(255);
     s.project=R.EnumProjects(-1,"")
     s.track=R.GetSelectedTrack(s.project,0)
     s.targets={};s.target=1
+    assert(R.CountSelectedTracks(s.project)==1,"Genau eine Instrumentenspur auswählen.")
     assert(s.track,"Instrumentenspur auswählen.")
     for i=0,R.TrackFX_GetCount(s.track)-1 do
       local _,name=R.TrackFX_GetFXName(s.track,i,"")
       local _,original=R.TrackFX_GetNamedConfigParm(s.track,i,"original_name")
+      original=original or ""
       if not name:find("Event Modulation Realtime",1,true) and not original:find(filename,1,true) then
         for p=0,R.TrackFX_GetNumParams(s.track,i)-1 do
           local _,pn=R.TrackFX_GetParamName(s.track,i,p,"")
@@ -453,7 +455,7 @@ sliderchange(255);
     assert(pn==t.pn,"Parameter geändert.")
     H.check(P,tr,fx,t.p)
     install()
-    local label="Event Modulation Realtime 0.7.1-dev "..tostring(R.time_precise())
+    local label="Event Modulation Realtime 0.7.2-dev "..tostring(R.time_precise())
     R.Undo_BeginBlock2(P)
     local ok,err=xpcall(function()
       local src=R.TrackFX_AddByName(tr,fxname,false,0)
@@ -480,6 +482,8 @@ sliderchange(255);
     end
     s.status="Echtzeitverknüpfung eingerichtet. Keine Automationskurve. Rückgängig über REAPER."
   end
+  s.refresh=refresh
+  s.link=link
   local function attempt(f) local ok,e=pcall(f);if not ok then s.status=tostring(e) end end
   function s.draw()
     R.ImGui_TextWrapped(ctx,"Echtzeit: MIDI auf der gewählten Spur steuert Pluginparameter ohne Automationskurven.")
@@ -544,5 +548,5 @@ local function draw()
     R.ImGui_TextWrapped(ctx,status)
 
 end
-return {draw=draw}
+return {draw=draw,live=live}
 end)()
