@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/build-realtime-studio.yml'
       - 'src/**'
+      - 'tools/build_offline_installer.py'
       - 'tools/test_event_modulation_update.lua'
       - 'event-modulation-version.txt'
 permissions:
@@ -31,7 +32,10 @@ jobs:
           (cd "$work" && curl -fsSLO "$url/$asset" && curl -fsSLO "$url/$asset.sha256" && sha256sum -c "$asset.sha256" && unzip -q "$asset")
           lua5.4 tools/test_event_modulation_update.lua "$work"
       - run: python tools/build_studio.py && python tools/build_studio.py --check
-      - run: luac5.4 -p 'Composition Studio.lua'
+      - run: |
+          luac5.4 -p 'Composition Studio.lua'
+          luac5.4 -p Composition-Studio-Offline-Install.lua
+          luac5.4 -p Composition-Studio-Update.lua
       - run: python tools/test_all.py
       - name: Commit verified runtime artifacts to candidate branch
         run: |
