@@ -22,11 +22,11 @@ local function run()
  assert(R.TrackFX_SetParam(tr,src,8,0))
  assert(R.TrackFX_SetParam(tr,src,9,0))
  local function set(k,v) assert(R.TrackFX_SetNamedConfigParm(tr,dst,"param.0."..k,tostring(v)),k) end
- set("plink.effect",src);set("plink.param",1);set("plink.scale",1);set("plink.offset",0);set("mod.baseline",0);set("mod.active",1);set("plink.active",1)
+ set("plink.effect",src);set("plink.scale",1);set("plink.offset",0);set("mod.baseline",0);set("mod.active",1);set("plink.active",1)
  assert(not R.GetFXEnvelope(tr,dst,0,false),"Unexpected automation")
  local item=assert(R.CreateNewMIDIItemInProj(tr,0,4,false))
  local take=assert(R.GetActiveTake(item))
- for _,a in ipairs({{0.25,1.25,60,32},{1.5,2.5,67,96},{2.75,3.75,64,127}}) do
+ for _,a in ipairs({{0.25,1.25,60,32},{0.75,1.5,67,96},{1.75,2.25,67,127},{2.75,3.75,55,64}}) do
   assert(R.MIDI_InsertNote(take,false,false,R.MIDI_GetPPQPosFromProjTime(take,a[1]),R.MIDI_GetPPQPosFromProjTime(take,a[2]),0,a[3],a[4],true))
  end
  R.MIDI_Sort(take)
@@ -38,9 +38,13 @@ local function run()
  R.GetSetProjectInfo(P,"RENDER_SRATE",48000,true)
  R.GetSetProjectInfo(P,"RENDER_CHANNELS",2,true)
  R.GetSetProjectInfo_String(P,"RENDER_FILE",report:match("^(.*)/"),true)
- R.GetSetProjectInfo_String(P,"RENDER_PATTERN","realtime-test",true)
+ 
  R.GetSetProjectInfo_String(P,"RENDER_FORMAT","ZXZhdxgAAA==",true)
- R.Main_OnCommand(42230,0)
+ for source=0,7 do
+  set("plink.param",source)
+  R.GetSetProjectInfo_String(P,"RENDER_PATTERN","realtime-source-"..source,true)
+  R.Main_OnCommand(42230,0)
+ end
  assert(select(2,R.MIDI_GetAllEvts(take,""))==before,"MIDI changed")
  assert(not R.GetFXEnvelope(tr,dst,0,false),"Automation created")
  log[#log+1]="Host configured and render requested; waveform verification required."
