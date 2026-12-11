@@ -313,7 +313,201 @@ local function preview(row)
   R.ImGui_Dummy(ctx,w,h)
 end
 
+
+-- Realtime candidate 0.7.1-dev; no automation envelopes are written.
+local live=(function()
+  local s={source=1,target=1,depth=.3,attack=10,release=100,targets={},status="Eine Instrumentenspur auswählen."}
+  local filename="CompositionStudio_EventRealtime_071.jsfx"
+  local fxname="JS:"..filename
+  local code=[====[desc:Composition Studio - Event Modulation Realtime 0.7.1-dev
+tags:MIDI modulation
+slider1:0<0,1,0.001>Pitch output
+slider2:0<0,1,0.001>Velocity output
+slider3:0<0,1,0.001>Interval output
+slider4:0<0,1,0.001>Repeat output
+slider5:0<0,1,0.001>Chord density output
+slider6:0<0,1,0.001>Legato output
+slider7:0<0,1,0.001>Random output
+slider8:0<0,1,0.001>Gate envelope output
+slider9:10<0,2000,1>Attack (ms)
+slider10:100<0,5000,1>Release (ms)
+slider11:6<1,16,1>Chord density reference
+slider12:0<0,1,1{Run,Reset}>Reset
+in_pin:none
+out_pin:none
+
+@init
+ext_noinit=1;
+function clear_notes() (
+  memset(0,0,2048);
+  held=0; last_pitch=-1; prev_valid=0;
+  tp=tv=ti=tr=tc=tl=tn=tg=0;
+  slider1=slider2=slider3=slider4=slider5=slider6=slider7=slider8=0;
+);
+clear_notes();
+prev_transport=-1;
+prev_pos=-1;
+
+@slider
+slider12==1 ? (
+  clear_notes();
+  slider12=0;
+);
+
+@block
+// Reset on transport discontinuities, but keep stopped live MIDI functional.
+running=(play_state&1)||(play_state&4);
+was_running=(prev_transport&1)||(prev_transport&4);
+prev_transport>=0 && running!=was_running ? clear_notes();
+running && was_running && prev_pos>=0 && abs(play_position-prev_pos)>max(0.1,4*samplesblock/srate) ? clear_notes();
+prev_transport=play_state;
+prev_pos=running ? play_position+samplesblock/srate : -1;
+while(midirecv(offset,msg1,msg2,msg3)) (
+  status=msg1&240;
+  channel=msg1&15;
+  key=channel*128+msg2;
+  status==144 && msg3>0 ? (
+    tl=held>0;
+    ti=prev_valid ? abs(msg2-last_pitch)/127 : 0;
+    tr=prev_valid && msg2==last_pitch;
+    tp=msg2/127;
+    tv=msg3/127;
+    tn=rand(1);
+    last_pitch=msg2;
+    prev_valid=1;
+    key[0]==0 ? held+=1;
+    key[0]+=1;
+  ) : (
+    (status==128 || (status==144 && msg3==0)) ? (
+      key[0]>0 ? (
+        key[0]-=1;
+        key[0]==0 ? held=max(0,held-1);
+      );
+    ) : (
+      status==176 && (msg2==120 || msg2==123) ? (
+        i=channel*128;
+        loop(128,
+          i[0]>0 ? held=max(0,held-1);
+          i[0]=0;
+          i+=1;
+        );
+      );
+    );
+  );
+  midisend(offset,msg1,msg2,msg3);
+);
+tc=min(1,held/max(1,slider11));
+tg=held>0;
+// Block-rate source outputs, intentionally not per-voice or sample-accurate.
+function smooth(current,target) local(ms,a) (
+  ms=target>current ? slider9 : slider10;
+  a=ms<=0 ? 1 : 1-exp(-samplesblock/(srate*ms*0.001));
+  current+(target-current)*a;
+);
+slider1=smooth(slider1,tp);
+slider2=smooth(slider2,tv);
+slider3=smooth(slider3,ti);
+slider4=smooth(slider4,tr);
+slider5=smooth(slider5,tc);
+slider6=smooth(slider6,tl);
+slider7=smooth(slider7,tn);
+slider8=smooth(slider8,tg);
+sliderchange(255);
+]====]
+  local names={"Tonhöhe","Anschlag","Intervall","Wiederholung","Akkorddichte","Legato","Zufall","Gate"}
+  local function locate(tr,guid)
+    for i=0,R.TrackFX_GetCount(tr)-1 do if R.TrackFX_GetFXGUID(tr,i)==guid then return i end end
+    error("Plugin nicht mehr vorhanden.")
+  end
+  local function refresh()
+    s.project=R.EnumProjects(-1,"")
+    s.track=R.GetSelectedTrack(s.project,0)
+    s.targets={};s.target=1
+    assert(s.track,"Instrumentenspur auswählen.")
+    for i=0,R.TrackFX_GetCount(s.track)-1 do
+      local _,name=R.TrackFX_GetFXName(s.track,i,"")
+      local _,original=R.TrackFX_GetNamedConfigParm(s.track,i,"original_name")
+      if not name:find("Event Modulation Realtime",1,true) and not original:find(filename,1,true) then
+        for p=0,R.TrackFX_GetNumParams(s.track,i)-1 do
+          local _,pn=R.TrackFX_GetParamName(s.track,i,p,"")
+          s.targets[#s.targets+1]={guid=R.TrackFX_GetFXGUID(s.track,i),p=p,pn=pn,label=name.." / "..pn}
+        end
+      end
+    end
+    s.status=#s.targets.." Zielparameter gefunden."
+  end
+  local function install()
+    local path=R.GetResourcePath().."/Effects/"..filename
+    local f=io.open(path,"rb")
+    if f then local old=f:read("*a");f:close();assert(old==code,"Abweichende JSFX-Datei geschützt.") 
+    else
+      f=assert(io.open(path,"wb"));local ok=f:write(code);local closed=f:close();assert(ok and closed,"JSFX konnte nicht geschrieben werden.")
+    end
+  end
+  local function link()
+    local tr,P=s.track,s.project
+    assert(P==R.EnumProjects(-1,"") and tr and R.ValidatePtr2(P,tr,"MediaTrack*"),"Spur oder Projekt gewechselt.")
+    local t=assert(s.targets[s.target],"Kein Ziel.")
+    local fx=locate(tr,t.guid)
+    local _,pn=R.TrackFX_GetParamName(tr,fx,t.p,"")
+    assert(pn==t.pn,"Parameter geändert.")
+    H.check(P,tr,fx,t.p)
+    install()
+    local label="Event Modulation Realtime 0.7.1-dev "..tostring(R.time_precise())
+    R.Undo_BeginBlock2(P)
+    local ok,err=xpcall(function()
+      local src=R.TrackFX_AddByName(tr,fxname,false,0)
+      if src<0 then src=R.TrackFX_AddByName(tr,fxname,false,-1000) end
+      assert(src>=0,"JSFX konnte nicht geladen werden.")
+      fx=locate(tr,t.guid)
+      assert(src<fx,"Echtzeitmodulator muss vor dem Ziel stehen.")
+      assert(R.TrackFX_GetNumParams(tr,src)>=12,"Unerwartete JSFX-Parameter.")
+      local base=R.TrackFX_GetParamNormalized(tr,fx,t.p)
+      assert(R.TrackFX_SetParam(tr,src,8,s.attack))
+      assert(R.TrackFX_SetParam(tr,src,9,s.release))
+      local prefix="param."..t.p.."."
+      local function set(k,v) assert(R.TrackFX_SetNamedConfigParm(tr,fx,prefix..k,tostring(v)),"Parameterlink: "..k) end
+      set("plink.effect",src);set("plink.param",s.source-1)
+      set("plink.scale",s.depth);set("plink.offset",0);set("mod.baseline",base)
+      set("mod.active",1);set("plink.active",1)
+      local read,v=R.TrackFX_GetNamedConfigParm(tr,fx,prefix.."plink.active")
+      assert(read and tonumber(v)==1,"Parameterlink nicht aktiv.")
+    end,debug.traceback)
+    R.Undo_EndBlock2(P,label,-1)
+    if not ok then
+      if R.Undo_CanUndo2(P)==label then R.Undo_DoUndo2(P) end
+      error(err)
+    end
+    s.status="Echtzeitverknüpfung eingerichtet. Keine Automationskurve. Rückgängig über REAPER."
+  end
+  local function attempt(f) local ok,e=pcall(f);if not ok then s.status=tostring(e) end end
+  function s.draw()
+    R.ImGui_TextWrapped(ctx,"Echtzeit: MIDI auf der gewählten Spur steuert Pluginparameter ohne Automationskurven.")
+    if R.ImGui_Button(ctx,"Instrumentenspur einlesen##live") then attempt(refresh) end
+    if R.ImGui_BeginCombo(ctx,"Quelle##live",names[s.source]) then
+      for i,n in ipairs(names) do if R.ImGui_Selectable(ctx,n,i==s.source) then s.source=i end end
+      R.ImGui_EndCombo(ctx)
+    end
+    if R.ImGui_BeginCombo(ctx,"Ziel##live",s.targets[s.target] and s.targets[s.target].label or "Auswählen") then
+      for i,t in ipairs(s.targets) do if R.ImGui_Selectable(ctx,t.label.."##live"..i,s.target==i) then s.target=i end end
+      R.ImGui_EndCombo(ctx)
+    end
+    local changed
+    changed,s.depth=R.ImGui_SliderDouble(ctx,"Intensität##live",s.depth,-1,1)
+    changed,s.attack=R.ImGui_SliderDouble(ctx,"Attack (ms)##live",s.attack,0,2000)
+    changed,s.release=R.ImGui_SliderDouble(ctx,"Release (ms)##live",s.release,0,5000)
+    if R.ImGui_Button(ctx,"Echtzeitverknüpfung erstellen") then attempt(link) end
+    R.ImGui_TextWrapped(ctx,s.status)
+  end
+  return s
+end)()
+local realtime_mode=true
 local function draw()
+    if R.ImGui_Button(ctx,"Echtzeitmodulation") then realtime_mode=true end
+    R.ImGui_SameLine(ctx)
+    if R.ImGui_Button(ctx,"Automationsgenerator") then realtime_mode=false end
+    R.ImGui_Separator(ctx)
+    if realtime_mode then live.draw();return end
     if R.ImGui_Button(ctx,"Notenauswahl einlesen") then safe(capture) end
     if R.ImGui_Button(ctx,"Gespeicherte Ziele laden") then safe(restore) end
     if #available>0 then
