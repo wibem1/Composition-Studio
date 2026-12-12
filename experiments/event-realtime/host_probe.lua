@@ -12,7 +12,7 @@ local function run()
  assert(name=="" and R.CountTracks(P)==0,"Expected new empty project")
  R.InsertTrackAtIndex(0,true)
  local tr=assert(R.GetTrack(P,0))
- local src=R.TrackFX_AddByName(tr,"JS:CompositionStudio_EventRealtime_090.jsfx",false,1)
+ local src=R.TrackFX_AddByName(tr,"JS:CompositionStudio_EventRealtime_091.jsfx",false,1)
  assert(src>=0,"JSFX missing")
  local dst=R.TrackFX_AddByName(tr,"JS:Realtime Probe Target.jsfx",false,1)
  assert(dst>src,"Target missing")
@@ -47,8 +47,8 @@ local function run()
  end
  set("plink.param",16)
  assert(R.TrackFX_SetParam(tr,src,15,2))
- for _,c in ipairs({{"range-low",.2,.6,.5},{"range-high",.2,.6,2},{"range-reverse",.8,-.6,2},{"range-user",.09,.03,.1},{"range-user-full",.09,.03,8}}) do
-  assert(R.TrackFX_SetParam(tr,src,13,c[2]));assert(R.TrackFX_SetParam(tr,src,14,c[2]+c[3]));assert(R.TrackFX_SetParam(tr,src,12,c[4]))
+ for _,c in ipairs({{"range-low",.4,.05,.1,.5,1,0},{"range-high",.4,.05,.1,2,1,0},{"range-reverse",.4,.05,.1,2,1,1},{"zero",.37,0,0,8,1,0},{"disabled",.37,.2,.3,8,0,0},{"zero-origin",0,0,0,8,1,0}}) do
+  assert(R.TrackFX_SetParam(tr,src,17,c[2]));assert(R.TrackFX_SetParam(tr,src,13,c[3]));assert(R.TrackFX_SetParam(tr,src,14,c[4]));assert(R.TrackFX_SetParam(tr,src,12,c[5]));assert(R.TrackFX_SetParam(tr,src,18,c[6]));assert(R.TrackFX_SetParam(tr,src,19,c[7]))
   R.GetSetProjectInfo_String(P,"RENDER_PATTERN",c[1],true);R.Main_OnCommand(42230,0)
  end
  assert(select(2,R.MIDI_GetAllEvts(take,""))==before,"MIDI changed")
