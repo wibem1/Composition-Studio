@@ -7,13 +7,19 @@ local function run()
  assert(name=="" and R.CountTracks(P)==0,"Expected empty project")
  R.InsertTrackAtIndex(0,true)
  local tr=assert(R.GetTrack(P,0))
- local dst=-1
+ local dst=R.TrackFX_AddByName(tr,"VST3i: Surge XT",false,1)
+ if dst<0 then dst=R.TrackFX_AddByName(tr,"Surge XT",false,1) end
  for i=0,10000 do
+  if dst>=0 then break end
   local ok,n=R.EnumInstalledFX(i)
   if not ok then break end
-  if n:find("VST3i:",1,true) and n:find("Surge XT",1,true) then dst=R.TrackFX_AddByName(tr,n,false,1);if dst>=0 then log[#log+1]=n;break end end
+  log[#log+1]="Installed: "..n
+  if n:find("Surge XT",1,true) and not n:find("Effects",1,true) and n:find("VST3",1,true) then dst=R.TrackFX_AddByName(tr,n,false,1);if dst>=0 then log[#log+1]=n;break end end
  end
  assert(dst>=0,"Surge XT VST3 instrument not discovered")
+ local _,actualName=R.TrackFX_GetFXName(tr,dst,"")
+ assert(actualName:find("VST3",1,true) and actualName:find("Surge XT",1,true) and not actualName:find("Effects",1,true),"Wrong plugin: "..actualName)
+ log[#log+1]="Loaded: "..actualName
  local p
  for i=0,R.TrackFX_GetNumParams(tr,dst)-1 do
   local _,n=R.TrackFX_GetParamName(tr,dst,i,"")
