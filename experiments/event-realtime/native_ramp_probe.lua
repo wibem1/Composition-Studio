@@ -117,7 +117,14 @@ end
 local function run()
   assert(filename == "" and R.CountTracks(P) == 0, "Expected empty project")
   log("REAPER %s | audio running %s", R.GetAppVersion(), tostring(R.Audio_IsRunning()))
-  assert(R.Audio_IsRunning(), "Dummy audio engine is stopped")
+  R.Audio_Init()
+  wait(.25)
+  local audio = R.Audio_IsRunning()
+  local _, mode = R.GetAudioDeviceInfo("MODE")
+  local _, rate = R.GetAudioDeviceInfo("SRATE")
+  local _, block = R.GetAudioDeviceInfo("BSIZE")
+  log("audio running %s | mode %s | rate %s | block %s", tostring(audio), mode or "", rate or "", block or "")
+  assert(audio == 1 or audio == true, "Live audio engine is stopped")
   local all = true
   for _, spec in ipairs({
     {"Bazille", "VST3", {"^filt.*cutoff", "cutoff"}},

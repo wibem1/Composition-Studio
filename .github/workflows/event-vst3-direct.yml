@@ -8,6 +8,8 @@ on:
       - 'experiments/event-realtime/verify_instrument_audio.py'
       - 'experiments/event-realtime/native_ramp_probe.lua'
       - 'experiments/event-realtime/Instrument Link Ramp.jsfx'
+      - 'experiments/event-realtime/instrument_controller_probe.lua'
+      - 'src/ui/event_modulation.lua'
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +19,7 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgtk-3-0t64 libasound2t64 libxcb-keysyms1 lua5.4
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgtk-3-0t64 libasound2t64 libxcb-keysyms1 jackd2 lua5.4
       - name: Install REAPER 7.86 and isolated instrument bundles
         id: install
         run: |
@@ -43,7 +45,7 @@ jobs:
         run: |
           luac5.4 -p experiments/event-realtime/vst3_direct_probe.lua
           mkdir -p "$RUNNER_TEMP/profile" "$RUNNER_TEMP/report"
-          printf '[audioconfig]\naudiodev=dummy\nmode=0\n\n[reaper]\naudiocfgopen=0\nvstpath=%s/.vst3\nvstpath64=%s/.vst3\n' "$HOME" "$HOME" > "$RUNNER_TEMP/profile/reaper.ini"
+          printf '[audioconfig]\naudiodev=dummy\nmode=0\n\n[reaper]\naudiocfgopen=0\nlinux_audio_mode=0\nlinux_audio_srate=48000\nlinux_audio_bsize=128\nvstpath=%s/.vst3\nvstpath64=%s/.vst3\n' "$HOME" "$HOME" > "$RUNNER_TEMP/profile/reaper.ini"
           export EVENT_REALTIME_REPORT="$RUNNER_TEMP/report/result.txt"
           xvfb-run -a "$RUNNER_TEMP/reaper_linux_x86_64/REAPER/reaper" -newinst -cfgfile "$RUNNER_TEMP/profile/reaper.ini" -nosplash -new "$GITHUB_WORKSPACE/experiments/event-realtime/vst3_direct_probe.lua" > "$RUNNER_TEMP/report/host.log" 2>&1 &
           pid=$!
@@ -58,6 +60,12 @@ jobs:
           cat "$EVENT_REALTIME_REPORT"
           grep -qx PASS "$EVENT_REALTIME_REPORT"
           python experiments/event-realtime/verify_instrument_audio.py "$RUNNER_TEMP/report"
+      - name: Start live JACK dummy device
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          jackd -r -d dummy -r 48000 -p 128 > "$RUNNER_TEMP/report/jack.log" 2>&1 &
+          jack_wait -w -t 10
+          jack_lsp
       - name: Isolate JSFX to real instrument transfer
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
@@ -77,6 +85,33 @@ jobs:
           cat "$RUNNER_TEMP/report/native-ramp-host.log"
           cat "$EVENT_REALTIME_REPORT"
           grep -qx PASS "$EVENT_REALTIME_REPORT"
+      - name: Compare release and research controller in the native host
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          luac5.4 -p experiments/event-realtime/instrument_controller_probe.lua
+          mkdir -p "$RUNNER_TEMP/controller-profile/Effects"
+          cp "$RUNNER_TEMP/profile/reaper.ini" "$RUNNER_TEMP/controller-profile/reaper.ini"
+          curl -fsSL "https://raw.githubusercontent.com/wibem1/Composition-Studio/8a6affc3ba0ce75cde5a61c10b557c824a9c1be3/src/ui/event_modulation.lua" -o "$RUNNER_TEMP/test5.lua"
+          status=0
+          for version in test5 research; do
+            export EVENT_REALTIME_REPORT="$RUNNER_TEMP/report/controller-$version.txt"
+            export EVENT_REALTIME_CONTROLLER="$RUNNER_TEMP/test5.lua"
+            if [[ "$version" == research ]]; then
+              export EVENT_REALTIME_CONTROLLER="$GITHUB_WORKSPACE/src/ui/event_modulation.lua"
+            fi
+            xvfb-run -a "$RUNNER_TEMP/reaper_linux_x86_64/REAPER/reaper" -newinst -cfgfile "$RUNNER_TEMP/controller-profile/reaper.ini" -nosplash -new "$GITHUB_WORKSPACE/experiments/event-realtime/instrument_controller_probe.lua" > "$RUNNER_TEMP/report/controller-$version-host.log" 2>&1 &
+            pid=$!
+            for i in $(seq 1 60); do
+              test -s "$EVENT_REALTIME_REPORT" && break
+              kill -0 "$pid" || break
+              sleep 1
+            done
+            kill "$pid" 2>/dev/null || true
+            cat "$RUNNER_TEMP/report/controller-$version-host.log"
+            if test -s "$EVENT_REALTIME_REPORT"; then cat "$EVENT_REALTIME_REPORT"; fi
+            if [[ "$version" == research ]]; then grep -qx PASS "$EVENT_REALTIME_REPORT" || status=1; fi
+          done
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

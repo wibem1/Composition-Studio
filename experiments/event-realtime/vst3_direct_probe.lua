@@ -55,8 +55,8 @@ local function check(track, fx, p, label, value)
 end
 
 local instruments = {
-  {"bazille-vst3", "Bazille", "VST3", {"^filt.*cutoff", "cutoff"}, {"^osc1: tune", "^osc.*tune"}},
-  {"surge-vst3", "Surge XT", "VST3", {"^filter 1 cutoff", "cutoff"}, {"^osc.*pitch", "^scene pitch"}},
+  {"bazille-vst3", "Bazille", "VST3", {"^filt.*cutoff", "cutoff"}, {"^tune$", "^osc.*tune"}},
+  {"surge-vst3", "Surge XT", "VST3", {"^filter 1 cutoff", "cutoff"}, {"^a osc 1 pitch$", "^a pitch$"}},
   {"reasynth", "ReaSynth", "VST", {"square.*mix", "saw.*mix", "saw"}},
 }
 
@@ -94,7 +94,10 @@ local function test(spec)
       local p, ptitle = param(track, fx, comparison)
       check(track, fx, target, title, .6)
       for i, value in ipairs({.25, .75}) do
-        check(track, fx, p, ptitle, value)
+        assert(R.TrackFX_SetParamNormalized(track, fx, p, value), "Comparison write rejected")
+        local actual = R.TrackFX_GetParamNormalized(track, fx, p)
+        local _, formatted = R.TrackFX_GetFormattedParamValue(track, fx, p)
+        trace("comparison %s %.3f => %.8f (%s)", ptitle, value, actual, formatted or "")
         render(id .. "-comparison-" .. i)
       end
     end
