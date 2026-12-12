@@ -469,7 +469,8 @@ sliderchange(255+65536);
         for p=0,R.TrackFX_GetNumParams(s.track,i)-1 do
           local _,pn=R.TrackFX_GetParamName(s.track,i,p,"")
           local category,score=classify(name,pn)
-          s.targets[#s.targets+1]={guid=R.TrackFX_GetFXGUID(s.track,i),p=p,pn=pn,label=name.." / "..pn,category=category,score=score}
+          local _,ident=R.TrackFX_GetParamIdent(s.track,i,p,"")
+          s.targets[#s.targets+1]={guid=R.TrackFX_GetFXGUID(s.track,i),p=p,pn=pn,ident=ident,label=name.." / "..pn.." [#"..p.."]",category=category,score=score}
         end
       end
     end
@@ -514,6 +515,7 @@ sliderchange(255+65536);
     local fx=locate(tr,t.guid)
     local _,pn=R.TrackFX_GetParamName(tr,fx,t.p,"")
     assert(pn==t.pn,"Parameter geändert.")
+    if t.ident and t.ident~="" then local ok,id=R.TrackFX_GetParamIdent(tr,fx,t.p,"");assert(ok and id==t.ident,"Parameter-ID geändert. Spur neu einlesen.") end
     return tr,P,t,fx
   end
   local function owned(tr,fx,p)
@@ -558,7 +560,7 @@ sliderchange(255+65536);
       if ok then
         local _,pn=R.TrackFX_GetParamName(s.track,fx,t.p,"")
         local m=pn==t.pn and owned(s.track,fx,t.p)
-        if m then m.index=i;m.label=t.label;m.actual=R.TrackFX_GetParamNormalized(s.track,fx,t.p);out[#out+1]=m end
+        if m then m.index=i;m.label=t.label;m.actual=R.TrackFX_GetParamNormalized(s.track,fx,t.p);local _,formatted=R.TrackFX_GetFormattedParamValue(s.track,fx,t.p,"");m.formatted=formatted;out[#out+1]=m end
       end
     end
     return out
@@ -583,11 +585,18 @@ sliderchange(255+65536);
     local tr,P,t,fx=selected()
     writable(P,tr)
     local m=assert(owned(tr,fx,t.p),"Keine eigene Verknüpfung.")
-    assert(m.absolute,"Altverbindung zuerst bearbeiten und Änderungen übernehmen.")
+    
     transaction(P,"Event Modulation A/B",function()
-      assert(R.TrackFX_SetParam(tr,m.src,18,m.active and 0 or 1))
+      local prefix="param."..t.p.."."
       if m.active then
-        assert(R.TrackFX_SetParam(tr,m.src,16,m.base))
+        assert(R.TrackFX_SetNamedConfigParm(tr,fx,prefix.."plink.active","0"))
+        assert(R.TrackFX_SetNamedConfigParm(tr,fx,prefix.."mod.active","0"))
+        if m.absolute then assert(R.TrackFX_SetParam(tr,m.src,18,0)) end
+        assert(R.TrackFX_SetParamNormalized(tr,fx,t.p,m.base))
+      else
+        if m.absolute then assert(R.TrackFX_SetParam(tr,m.src,18,1)) end
+        assert(R.TrackFX_SetNamedConfigParm(tr,fx,prefix.."mod.active","1"))
+        assert(R.TrackFX_SetNamedConfigParm(tr,fx,prefix.."plink.active","1"))
       end
     end)
     s.status=m.active and "Modulation deaktiviert; Grundwert bleibt erhalten." or "Modulation aktiviert."
@@ -614,7 +623,10 @@ sliderchange(255+65536);
     local function set(k,v) assert(R.TrackFX_SetNamedConfigParm(tr,fx,prefix..k,tostring(v)),"Parameterlink: "..k) end
     set("plink.effect",src);set("plink.param",16)
     set("plink.scale",1);set("plink.offset",0);set("mod.baseline",0)
-    set("mod.active",1);set("plink.active",1)
+    set("mod.active",0);set("plink.active",0)
+    assert(R.TrackFX_SetParamNormalized(tr,fx,t.p,base),"Grundwert konnte nicht gesetzt werden.")
+    assert(math.abs(R.TrackFX_GetParamNormalized(tr,fx,t.p)-base)<.002,"Grundwert-Rücklesung abweichend.")
+    set("mod.active",active and 1 or 0);set("plink.active",active and 1 or 0)
     local m=assert(owned(tr,fx,t.p),"Verknüpfung nicht lesbar.")
     assert(m.absolute and m.src==src and m.source==s.source and m.active==active and math.abs(m.low-lo)<.0002 and math.abs(m.high-hi)<.0002 and math.abs(m.base-base)<.0002,"Parameterlink stimmt nicht.")
   end
@@ -712,7 +724,7 @@ sliderchange(255+65536);
     R.ImGui_Separator(ctx)
     R.ImGui_TextWrapped(ctx,"Aktive und deaktivierte Verknüpfungen dieser Spur")
     for _,m in ipairs(matrix()) do
-      R.ImGui_TextWrapped(ctx,names[m.source].." → "..m.label..(m.active and " (aktiv)" or " (aus)")..string.format(" | Ziel: %.1f %%",100*m.actual)..(m.bounded and string.format(" | Ausgang: %.1f %%",100*m.raw) or " | Altverbindung"))
+      R.ImGui_TextWrapped(ctx,names[m.source].." → "..m.label..(m.active and " (aktiv)" or " (aus)")..string.format(" | Ziel: %.1f %%",100*m.actual)..(m.formatted and " ("..m.formatted..")" or "")..(m.bounded and string.format(" | Ausgang: %.1f %%",100*m.raw) or " | Altverbindung"))
       if R.ImGui_Button(ctx,"Bearbeiten##matrix"..m.index) then s.target=m.index;attempt(load_settings) end
       R.ImGui_SameLine(ctx)
       if R.ImGui_Button(ctx,(m.active and "Deaktivieren" or "Aktivieren").."##matrix"..m.index) then s.target=m.index;attempt(toggle) end
