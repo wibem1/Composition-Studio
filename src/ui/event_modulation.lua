@@ -314,7 +314,7 @@ local function preview(row)
 end
 
 
--- Realtime candidate 0.7.3-dev; no automation envelopes are written.
+-- Realtime candidate 0.7.4-dev; no automation envelopes are written.
 local live=(function()
   local s={source=2,target=1,depth=.65,attack=10,release=100,targets={},all=false,filter="",status="Eine Instrumentenspur auswählen."}
   local filename="CompositionStudio_EventRealtime_073.jsfx"
@@ -416,21 +416,23 @@ sliderchange(255);
 ]====]
   local names={"Tonhöhe","Anschlag","Intervall","Wiederholung","Akkorddichte","Legato","Zufall","Gate"}
 
-  -- Names verified in VANIX 1.0.3 LV2 metadata; audibility depends on preset/scene.
+  -- Plugin-independent semantic hints; never infer actual audibility from a name.
   local function classify(plugin,param)
-    local n=param:lower():gsub("^%s+",""):gsub("%s+$","")
-    local vanix=plugin:lower():find("vanix",1,true)
-    local k=n:gsub("^s[12] ",""):gsub("^morph ","")
-    if n=="morph" and vanix then return "Scene Morph",100 end
-    if k=="filter cutoff" or k=="cutoff" or k=="filter frequency" then return "Filter",95 end
-    if k=="fm depth" or k=="sync depth" then return "FM / Sync",90 end
-    if k:match("^osc[12] pulse width$") or k:match("^osc[12] edge$") then return "Wellenform",85 end
-    if k=="filter reso" or k=="filter resonance" or k=="resonance" then return "Resonanz",80 end
-    if k:match("^osc[12] level$") or k=="ring mod level" or k=="noise level" then return "Klangmischung",70 end
-    if k=="filter eg depth" or k=="filter lfo depth" or k=="hpf cutoff" then return "Filterbewegung",65 end
-    if k=="unison detune" or k=="stereo spread" then return "Breite",55 end
-    if k=="delay return" or k=="reverb return" or k=="var dry/wet" then return "Effekte",45 end
-    if vanix and n:match("^macro [1-8]$") then return "Macro (presetabhängig)",30 end
+    local n=param:lower():gsub("([a-z])([0-9])","%1 %2"):gsub("[_%-/%.]"," "):gsub("%s+"," "):gsub("^%s+",""):gsub("%s+$","")
+    local function has(w) return (" "..n.." "):find(" "..w.." ",1,true)~=nil end
+    local function any(words) for _,w in ipairs(words) do if has(w) then return true end end return false end
+    if any({"bypass","enable","enabled","on off","category","preset","program","algorithm","algo","mode","source","target","select","type","sync on","master gain","master volume","output gain","output volume","latency","tempo","split point"}) then return nil,0 end
+    if n=="morph" or any({"scene morph","wavetable position","wave table position","wave position","table position","wave index","wave scan","shape morph","spectral morph","timbre","brightness","harmonics","harmonic content","formant","spectral tilt"}) then return "Klangfarbe / Morph",100 end
+    if any({"cutoff","cut off","filter frequency","filter freq","filter freq hz","filter hz","vcf frequency","vcf freq","vcf cutoff","hpf frequency","lpf frequency"}) then return "Filter",95 end
+    if any({"fm depth","fm amount","fm index","fm intensity","frequency modulation depth","phase modulation","phase distortion","sync depth","sync amount","fold","wavefold","wave fold","fold amount","warp","distortion","drive","saturation"}) then return "Klangsynthese",90 end
+    if any({"pulse width","pulsewidth","pwm depth","pwm amount","edge","wave shape","waveshape","shape amount"}) then return "Wellenform",85 end
+    if any({"resonance","reso","filter q"}) then return "Resonanz",80 end
+    if any({"osc 1 level","osc 2 level","osc 3 level","oscillator 1 level","oscillator 2 level","oscillator mix","osc mix","osc balance","ring mod level","ring modulation","noise level","noise mix","sub level","sub mix","oscillator balance"}) then return "Klangmischung",70 end
+    if any({"filter eg depth","filter env amount","filter envelope amount","filter lfo depth","env amount","envelope depth","mod depth","mod amount","lfo depth","lfo rate"}) then return "Klangbewegung",65 end
+    if any({"unison detune","detune","stereo spread","stereo width","spread","pan","panning"}) then return "Breite / Schwebung",55 end
+    if any({"delay return","reverb return","dry wet","wet dry","effect mix","fx mix","delay mix","reverb mix","delay feedback","chorus depth","reverb decay"}) then return "Effekte",45 end
+    if any({"attack","decay","sustain","release","portamento","glide time"}) then return "Artikulation",40 end
+    if n:match("^macro %d+$") or n:match("^mod wheel$") or n:match("^expression$") then return "Spielregler (presetabhängig)",30 end
     return nil,0
   end
   s.classify=classify
@@ -448,7 +450,7 @@ sliderchange(255);
       local _,name=R.TrackFX_GetFXName(s.track,i,"")
       local _,original=R.TrackFX_GetNamedConfigParm(s.track,i,"original_name")
       original=original or ""
-      if not name:find("Event Modulation Realtime",1,true) and not original:find(filename,1,true) then
+      if not name:find("Event Modulation Realtime",1,true) and not original:find("CompositionStudio_EventRealtime_",1,true) then
         for p=0,R.TrackFX_GetNumParams(s.track,i)-1 do
           local _,pn=R.TrackFX_GetParamName(s.track,i,p,"")
           local category,score=classify(name,pn)
@@ -458,7 +460,8 @@ sliderchange(255);
     end
     table.sort(s.targets,function(a,b) if a.score~=b.score then return a.score>b.score end return a.label<b.label end)
     local count=0;for _,t in ipairs(s.targets) do if t.score>0 then count=count+1 end end
-    if count==0 then s.all=true end
+    s.all=count==0
+    s.filter=""
     s.status=count.." klangrelevante Empfehlungen / "..#s.targets.." Parameter. Empfehlungen sind presetabhängig."
   end
   local function install()
@@ -478,7 +481,7 @@ sliderchange(255);
     assert(pn==t.pn,"Parameter geändert.")
     H.check(P,tr,fx,t.p)
     install()
-    local label="Event Modulation Realtime 0.7.3-dev "..tostring(R.time_precise())
+    local label="Event Modulation Realtime 0.7.4-dev "..tostring(R.time_precise())
     R.Undo_BeginBlock2(P)
     local ok,err=xpcall(function()
       local src=R.TrackFX_AddByName(tr,fxname,false,0)
@@ -530,7 +533,7 @@ sliderchange(255);
     changed,s.depth=R.ImGui_SliderDouble(ctx,"Intensität##live",s.depth,-1,1)
     changed,s.attack=R.ImGui_SliderDouble(ctx,"Attack (ms)##live",s.attack,0,2000)
     changed,s.release=R.ImGui_SliderDouble(ctx,"Release (ms)##live",s.release,0,5000)
-    R.ImGui_TextWrapped(ctx,"VANIX: Morph und aktive Szene beachten. Makros und Morph-Parameter wirken nur abhängig vom Preset. Intervall: Oktave = 100 %, Akkorddichte: drei Töne = 100 %.")
+    R.ImGui_TextWrapped(ctx,"Empfehlungen anhand der Parameternamen, unabhängig vom Plugin. Klangwirkung hängt vom Preset und Signalweg ab. Intervall: Oktave = 100 %, Akkorddichte: drei Töne = 100 %.")
     if R.ImGui_Button(ctx,"Echtzeitverknüpfung erstellen") then attempt(link) end
     R.ImGui_TextWrapped(ctx,s.status)
   end
