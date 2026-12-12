@@ -33,3 +33,12 @@ for source,targets in enumerate(expected):
         for actual,target in zip(vals,targets):
             assert abs(actual-target)<.035,(source,actual,target)
 print('PASS: all eight linked realtime sources in native renders')
+
+for name,base,scale,sensitivity in [('range-low',.2,.6,.5),('range-high',.2,.6,2),('range-reverse',.8,-.6,2)]:
+    with wave.open(str(root/(name+'.wav')),'rb') as f:
+        width=f.getsampwidth(); data=f.readframes(f.getnframes())
+    for (a,b),velocity in zip(windows,expected[1]):
+        actual=statistics.mean(int.from_bytes(data[i:i+width],'little',signed=True)/(2**(8*width-1)) for i in range(int(a*48000)*2*width,int(b*48000)*2*width,2*width))*2
+        target=base+scale*min(1,velocity*sensitivity)
+        assert abs(actual-target)<.035,(name,actual,target)
+print('PASS: range and sensitivity measured in native audio')

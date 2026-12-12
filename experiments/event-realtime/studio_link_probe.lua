@@ -78,6 +78,17 @@ local function run()
  assert(math.abs(a.scale-1)<1e-6 and math.abs(b.scale+.6)<1e-6 and math.abs(b.base-.8)<1e-6,"Range config incorrect")
  assert(math.abs(R.TrackFX_GetParam(tr,a.src,8))<1e-6 and math.abs(R.TrackFX_GetParam(tr,b.src,8)-25)<1e-6,"Independent smoothing failed")
  live.refresh();assert(#live.matrix()==2,"Matrix rediscovery failed")
+ for _,m in ipairs(live.matrix()) do if m.source==3 then live.target=m.index end end
+ live.load_settings()
+ assert(math.abs(live.low-.2)<1e-6 and math.abs(live.high-.8)<1e-6 and live.reverse)
+ live.low=.3;live.high=.7;live.reverse=false;live.sensitivity=2;live.update_link()
+ assert(R.TrackFX_GetCount(tr)==4,"Unexpected new FX")
+ for _,m in ipairs(live.matrix()) do
+  if m.source==3 then
+   assert(math.abs(m.base-.3)<1e-6 and math.abs(m.scale-.4)<1e-6)
+   assert(math.abs(R.TrackFX_GetParam(tr,m.src,12)-2)<1e-6)
+  else assert(math.abs(m.scale-1)<1e-6) end
+ end
  local ok,chunk=R.GetTrackStateChunk(tr,"",false)
  assert(ok and chunk:find("PLINK",1,true),"No persisted native link state")
 end
