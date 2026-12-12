@@ -39,7 +39,7 @@ local function run()
   local ok,v=R.TrackFX_GetNamedConfigParm(tr,target,"param.0."..k)
   assert(ok,k);return tonumber(v)
  end
- assert(get("plink.active")==1 and get("plink.effect")==0 and get("plink.param")==1)
+ assert(get("plink.active")==1 and get("plink.effect")==0 and get("plink.param")==16)
  assert(math.abs(get("plink.scale")-1)<1e-6)
  assert(not R.GetFXEnvelope(tr,target,0,false),"Unexpected automation")
  assert(not pcall(live.link),"Existing link overwritten")
@@ -89,6 +89,10 @@ local function run()
    assert(math.abs(R.TrackFX_GetParam(tr,m.src,12)-2)<1e-6)
   else assert(math.abs(m.scale-1)<1e-6) end
  end
+ live.range=true;live.low=.09;live.high=.12;live.reverse=false;live.sensitivity=.1;live.update_link()
+ live.load_settings()
+ assert(math.abs(live.low-.09)<.0001 and math.abs(live.high-.12)<.0001)
+ assert(math.abs(live.sensitivity-.1)<.0001)
  local ok,chunk=R.GetTrackStateChunk(tr,"",false)
  assert(ok and chunk:find("PLINK",1,true),"No persisted native link state")
 end
