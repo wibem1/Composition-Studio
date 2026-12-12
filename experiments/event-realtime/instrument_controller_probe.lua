@@ -65,6 +65,11 @@ local function exercise(label, format, patterns)
   end
   assert(p, "Missing target on " .. label)
   assert(R.TrackFX_SetParamNormalized(track, fx, p, .67))
+  if s.set_absolute then
+    s.set_absolute(0)
+    assert(R.TrackFX_GetParamNormalized(track, fx, p)==0, "Immediate direct zero failed")
+    s.set_absolute(.67)
+  end
   s.source, s.absolute, s.low, s.high = 2, .4, .05, .1
   s.attack, s.release, s.reverse, s.sensitivity = 0, 0, false, 1
   s.link()
@@ -110,8 +115,15 @@ local function exercise(label, format, patterns)
   end
   R.OnStopButton()
 
-  s.absolute, s.low, s.high = 0, 0, 0
-  s.update_link()
+  if s.zero then
+    s.zero()
+    wait(.15)
+    overall = snap("immediate zero depth at nonzero base", .4) and overall
+    s.set_absolute(0)
+  else
+    s.absolute, s.low, s.high = 0, 0, 0
+    s.update_link()
+  end
   wait(.25)
   overall = snap("zero base / zero depth", 0) and overall
   R.StuffMIDIMessage(0, 0x90, 60, 127)
@@ -127,6 +139,17 @@ local function exercise(label, format, patterns)
   assert(R.TrackFX_SetParamNormalized(track, fx, p, .82))
   wait(.15)
   overall = snap("manual after disable", .82) and overall
+  if s.remove then
+    assert(#s.matrix()==1 and not s.matrix()[1].active, "Disabled link mapping missing")
+    s.toggle()
+    wait(.15)
+    overall = snap("reactivated", 0) and overall
+    s.remove()
+    assert(#s.matrix()==0, "Removed link still appears in the matrix")
+    assert(R.TrackFX_SetParamNormalized(track, fx, p, .29))
+    wait(.15)
+    overall = snap("manual after unlink", .29) and overall
+  end
   R.DeleteTrack(track)
   return overall
 end

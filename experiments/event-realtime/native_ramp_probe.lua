@@ -80,11 +80,11 @@ local function check_transfer(label, format, patterns)
       wait(.072)
       local source, actual = snapshot(phase)
       minimum, maximum = math.min(minimum, actual), math.max(maximum, actual)
-      local expected = math.max(0, math.min(1, source * scale + baseline + offset))
+      local expected = math.max(0, math.min(1, (source + offset) * scale + baseline))
       maxerr = math.max(maxerr, math.abs(actual - expected))
     end
     log("%s spread %.6f max absolute tracking error %.6f", phase, maximum - minimum, maxerr)
-    return maximum - minimum > .08 and maxerr < .12
+    return maximum - minimum > .08 and maxerr < .006
   end
   assert(R.TrackFX_SetParamNormalized(track, fx, p, .37))
   snapshot("direct")
@@ -102,7 +102,7 @@ local function check_transfer(label, format, patterns)
   set("plink.scale", .5)
   set("mod.baseline", .2)
   set("plink.offset", .1)
-  transfer("scaled", .5, .2, .1)
+  local scaled = transfer("scaled", .5, .2, .1)
   R.OnStopButton()
   set("plink.active", 0)
   set("mod.active", 0)
@@ -111,7 +111,7 @@ local function check_transfer(label, format, patterns)
   local _, released = snapshot("released")
   assert(math.abs(released) < .002, "Released target did not accept zero")
   R.DeleteTrack(track)
-  return stopped and playing
+  return stopped and playing and scaled
 end
 
 local function run()

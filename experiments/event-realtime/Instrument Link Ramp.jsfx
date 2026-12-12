@@ -11,5 +11,6 @@ cursor = 0;
 
 @block
 cursor += samplesblock / srate;
-slider1 = slider2 ? slider3 : 0.4 + (2 * abs((cursor % 2) - 1) - 1) * 0.25;
+phase = cursor - 2 * floor(cursor / 2);
+slider1 = slider2 ? slider3 : 0.4 + (2 * abs(phase - 1) - 1) * 0.25;
 sliderchange(1);
