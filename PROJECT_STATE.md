@@ -1,5 +1,14 @@
 ## 12.12.2026 – 1.9-test5: Anwenderabnahme FEHLGESCHLAGEN
 
+## 12.12.2026 – Native Instrumentenprüfung für 1.9-test6 (in Arbeit)
+
+Entwicklungszweig `research/event-modulation-direct`, Ausgangscommit `4f84a9909ae959ca3beb7b3f7f2826497d898324`. Die vorhandene Integration löst 091-Links beim Deaktivieren auf und liest normierte Werte zurück. Der gemeldete Bazille-Ausfall aus 1.9-test5 ist dadurch noch nicht reproduziert oder behoben.
+
+Der [frühere native Versuch](https://github.com/wibem1/Composition-Studio/actions/runs/49019050454) lud über die Namenssuche **Surge XT Effects als LV2**, obwohl Surge XT als VST3 installiert war. Sein Abbruch belegt daher keinen VST3-Parameterfehler. Der beigefügte Klanglabor-Quellcode (Archiv `Bazille-Klanglabor-2.2.0-Quellcode(2).zip`, intern 2.2.0) belegt im mitgelieferten Bericht REAPER 7.86 mit Bazille 1.1.3/16518 **als VST2**: Osc1 Tune 0,73 geschrieben, 0,73000 gelesen, Anzeige 17,52. VST3, Live-MIDI und Audiovergleich wurden dort im REAPER-Hosttest nicht belegt.
+
+Die erweiterte Prüfung installiert die offiziellen Referenzinstrumente in einer frischen Linux-Runner-Umgebung, prüft REAPER-Version und die tatsächlich geladene Plugin-Identität und prüft zunächst direktes Setzen, Rücklesen und Rendern identischer MIDI-Daten. Ergebnisse für diese Prüfungen stehen aus. Nächster Schritt: Direkttest auswerten, anschließend den nativen Link mit denselben Instrumenten isoliert prüfen. Freigabe und Updatekanal bleiben gesperrt.
+
+
 Bazille-Cutoff bewegt sich nach Verknüpfung nicht mehr und lässt sich nicht auf null setzen. Die bisherigen JSFX-Witness-Tests reichen für VST3 nicht aus. Quellcodebefund: UI-Absolutwert und Null-Button ändern nur lokale Einstellungen bis zum Übernehmen; deaktivierte 091-Modulation lässt native PLINK aktiv und gibt manuelle Kontrolle nicht frei. Ursache des vollständigen Ausfalls am VST3 noch unbekannt. Forschungsbranch research/event-modulation-direct. Keine weitere Veröffentlichung ohne echte VST3-Prüfung. Nächster Schritt: isolierter direkter TrackFX_SetParamNormalized-Test mit offenem VST3-Instrument, inklusive 0, .37, .8, Rücklesen und Audiovergleich bei identischen MIDI-Daten, danach Architekturentscheidung; alte eigene Links sicher freigeben, fremde Automation schützen.
 
 ## 12.12.2026 – Composition Studio 1.9-test5 / Event Modulation 0.9.1-dev (TESTFREIGABE ERTEILT)
