@@ -4,6 +4,9 @@ on:
     branches: [research/event-modulation-direct]
     paths:
       - 'src/core/header.lua'
+      - 'src/core/session.lua'
+      - '.github/workflows/build-realtime-studio.yml'
+      - 'experiments/event-realtime/studio_install_probe.lua'
 permissions:
   contents: write
 jobs:

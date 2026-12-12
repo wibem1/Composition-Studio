@@ -6,6 +6,14 @@ Composition Studio ist die KI-Kompositions- und Bearbeitungsebene direkt in REAP
 `src/`; `python tools/build_studio.py` erzeugt weiterhin dieselben eigenständigen
 Lua-Dateien für Studio und Installation. [Modulgrenzen, Build und Prüfungen](docs/MODULARIZATION-DEVELOPMENT.md).
 
+## Composition Studio 1.9-test6
+
+Der Tab **Event Modulation** erfasst die Instrumente und Effekte der gewählten Spur. Er zeigt Parameterwerte und sortiert Empfehlungen passend zur Ereignisquelle. Die freie Parameterwahl bleibt im selben Tab verfügbar.
+
+Eine Echtzeitverknüpfung verbindet den Modulator per REAPER-Parameterlink mit dem Ziel. **Absolutwert** und **Modulation auf null setzen** wirken direkt. **Deaktivieren** stellt den Grundwert wieder her und gibt den Pluginregler frei. Eigene Verknüpfungen lassen sich wieder aktivieren oder entfernen.
+
+[Native Prüfungen und Messbedingungen](PROJECT_STATE.md).
+
 **Neu ab 1.4.2:** Wahl der [Platzierung neuer MIDI-Spuren](docs/TRACK-PLACEMENT.md) beim Anwenden, über einen eigenen Dialog ohne Scrollen.
 
 **Neu ab 1.4.0 – Diagnose:** Antwort- und Denktokens getrennt ausweisen, verfügbare sichtbare Teilantworten bei Tokenabbruch erhalten und nach Neustart wiederherstellen. [Felder und Grenzen](docs/TOKEN-DIAGNOSTICS.md).
