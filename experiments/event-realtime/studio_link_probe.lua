@@ -75,7 +75,7 @@ local function run()
  local a,b
  for _,m in ipairs(rows) do if m.source==2 then a=m elseif m.source==3 then b=m end end
  assert(a and b and a.src~=b.src,"Shared smoothing source")
- assert(math.abs(a.scale-1)<1e-6 and math.abs(b.scale-.5)<1e-6 and math.abs(b.base-.5)<1e-6,"Range config incorrect")
+ assert(math.abs(a.low+a.high-1)<1e-6 and math.abs(b.low+b.high-.5)<1e-6 and math.abs(b.base-.5)<1e-6,"Range config incorrect")
  assert(math.abs(R.TrackFX_GetParam(tr,a.src,8))<1e-6 and math.abs(R.TrackFX_GetParam(tr,b.src,8)-25)<1e-6,"Independent smoothing failed")
  live.refresh();assert(#live.matrix()==2,"Matrix rediscovery failed")
  for _,m in ipairs(live.matrix()) do if m.source==3 then live.target=m.index end end
@@ -85,9 +85,9 @@ local function run()
  assert(R.TrackFX_GetCount(tr)==4,"Unexpected new FX")
  for _,m in ipairs(live.matrix()) do
   if m.source==3 then
-   assert(math.abs(m.base-.4)<1e-6 and math.abs(m.scale-.3)<1e-6)
+   assert(math.abs(m.base-.4)<1e-6 and math.abs(m.low+m.high-.3)<1e-6)
    assert(math.abs(R.TrackFX_GetParam(tr,m.src,12)-2)<1e-6)
-  else assert(math.abs(m.scale-1)<1e-6) end
+  else assert(math.abs(m.low+m.high-1)<1e-6) end
  end
  live.absolute=.37;live.low=0;live.high=0;live.reverse=false;live.sensitivity=.1;live.update_link()
  live.load_settings()
@@ -108,7 +108,7 @@ local function run()
  live.absolute=.09;live.low=0;live.high=.03;live.sensitivity=.1;live.update_link()
  local found=false
  for _,m in ipairs(live.matrix()) do if m.index==live.target then
-   assert(m.bounded and m.active and math.abs(m.base-.09)<.0001 and math.abs(m.scale-.03)<.0001)
+   assert(m.bounded and m.active and math.abs(m.base-.09)<.0001 and math.abs(m.low+m.high-.03)<.0001)
    found=true
  end end
  assert(found,"Legacy migration missing")
