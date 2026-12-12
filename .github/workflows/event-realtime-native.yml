@@ -52,6 +52,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/studio-profile/Effects"
           touch "$RUNNER_TEMP/studio-profile/reaper.ini"
           cp 'experiments/event-realtime/Realtime Probe Target.jsfx' "$RUNNER_TEMP/studio-profile/Effects/"
+          git show d973b200029ae32eaf82153f8ad2c12e041570ee:src/ui/event_modulation.lua > "$RUNNER_TEMP/legacy.lua"
+          python - <<'PY'
+          import pathlib, os
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          code=(root/'legacy.lua').read_text().split('local code=[====[',1)[1].split(']====]',1)[0]
+          (root/'studio-profile/Effects/CompositionStudio_EventRealtime_081.jsfx').write_text(code)
+          PY
           export EVENT_REALTIME_REPORT="$RUNNER_TEMP/report/studio-link.txt"
           export EVENT_REALTIME_ROOT="$GITHUB_WORKSPACE"
           xvfb-run -a "$RUNNER_TEMP/reaper_linux_x86_64/REAPER/reaper" -newinst -cfgfile "$RUNNER_TEMP/studio-profile/reaper.ini" -nosplash -new "$GITHUB_WORKSPACE/experiments/event-realtime/studio_link_probe.lua" > "$RUNNER_TEMP/report/studio-link.log" 2>&1 &
