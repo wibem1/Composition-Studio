@@ -92,6 +92,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/controller-profile/Effects"
           cp "$RUNNER_TEMP/profile/reaper.ini" "$RUNNER_TEMP/controller-profile/reaper.ini"
           curl -fsSL "https://raw.githubusercontent.com/wibem1/Composition-Studio/8a6affc3ba0ce75cde5a61c10b557c824a9c1be3/src/ui/event_modulation.lua" -o "$RUNNER_TEMP/test5.lua"
+          export EVENT_REALTIME_LEGACY="$RUNNER_TEMP/test5.lua"
+          export EVENT_REALTIME_CLOCK_TICKS="$(getconf CLK_TCK)"
           status=0
           for version in test5 research; do
             export EVENT_REALTIME_REPORT="$RUNNER_TEMP/report/controller-$version.txt"

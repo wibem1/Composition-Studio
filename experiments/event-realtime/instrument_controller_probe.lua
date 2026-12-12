@@ -73,7 +73,24 @@ local function exercise(label, format, patterns)
   end
   s.source, s.absolute, s.low, s.high = 2, .4, .05, .1
   s.attack, s.release, s.reverse, s.sensitivity = 0, 0, false, 1
-  s.link()
+  local old_controller=s.remove and os.getenv("EVENT_REALTIME_LEGACY")
+  if old_controller then
+    local old_env=setmetatable({vocal_view = {}},{__index = _G})
+    assert(loadfile(old_controller,"t",old_env))()
+    local previous=old_env.vocal_view.event.live
+    previous.refresh()
+    for i,t in ipairs(previous.targets) do
+      if t.guid==guid and t.p==p then previous.target=i;break end
+    end
+    previous.source,previous.absolute,previous.low,previous.high=2,.4,.05,.1
+    previous.attack,previous.release=0,0
+    previous.link()
+    s.update_link()
+    assert(s.matrix()[1].current,"Legacy link not migrated")
+    trace("%s migrated an actual 1.9-test5 link",label)
+  else
+    s.link()
+  end
 
   local function snap(phase, expected)
     local idx
@@ -114,7 +131,21 @@ local function exercise(label, format, patterns)
     end
     overall = snap("MIDI item", phase[2]) and overall
   end
+  if s.zero then
+    s.zero()
+    wait(.1)
+    overall = snap("zero depth during playback",.4) and overall
+    s.set_absolute(.6)
+    wait(.10)
+    overall = snap("immediate base during playback",.6) and overall
+  end
   R.OnStopButton()
+  wait(.18)
+  if s.zero then
+    s.set_absolute(.4)
+    s.low,s.high=.05,.1
+    s.update_link()
+  end
 
   local function midi(velocity)
     R.StuffMIDIMessage(0, velocity>0 and 0x90 or 0x80, 60, velocity)
@@ -136,6 +167,7 @@ local function exercise(label, format, patterns)
         coroutine.yield()
         if math.abs(sample_value()-expected)<.006 then observed=R.time_precise()-injection end
       until observed or R.time_precise()-injection>.3
+      if not observed then snap("latency observation outside deadline",expected) end
       assert(observed, "Live note did not reach expected target")
       trace("%s host readback within %.2f ms of virtual MIDI injection (observation bound)",label,1000*observed)
       midi(0)
@@ -231,6 +263,30 @@ local function exercise(label, format, patterns)
     end
     midi(0)
     wait(.1)
+    local function process_seconds()
+      local f=assert(io.open("/proc/self/stat","r"))
+      local line=f:read("*l")
+      f:close()
+      local fields={}
+      for token in line:match("^%d+ %(.+%) (.+)$"):gmatch("%S+") do fields[#fields+1]=token end
+      return (tonumber(fields[12])+tonumber(fields[13]))/assert(tonumber(os.getenv("EVENT_REALTIME_CLOCK_TICKS")))
+    end
+    local function measure_cpu()
+      midi(127)
+      wait(.25)
+      local wall,cpu=R.time_precise(),process_seconds()
+      wait(1.35)
+      local utilisation=100*(process_seconds()-cpu)/(R.time_precise()-wall)
+      midi(0)
+      wait(.10)
+      return utilisation
+    end
+    local active_cpu=measure_cpu()
+    for _,m in ipairs(s.matrix()) do assert(R.TrackFX_SetEnabled(track,m.src,false)) end
+    local bypass_cpu=measure_cpu()
+    for _,m in ipairs(s.matrix()) do assert(R.TrackFX_SetEnabled(track,m.src,true)) end
+    trace("%s REAPER process CPU, percent of one core: two sources %.2f, sources bypassed %.2f",
+      label,active_cpu,bypass_cpu)
     local name=label:gsub(" ","-")
     local function render(suffix)
       R.GetSet_LoopTimeRange(true,false,0,3,false)
@@ -249,6 +305,18 @@ local function exercise(label, format, patterns)
     s.toggle()
     render("base")
     s.toggle()
+    local target_fx
+    for i=0,R.TrackFX_GetCount(track)-1 do
+      if R.TrackFX_GetFXGUID(track,i)==guid then target_fx=i;break end
+    end
+    local foreign_param=p+1
+    if foreign_param==second then foreign_param=p+2 end
+    assert(foreign_param<R.TrackFX_GetNumParams(track,target_fx))
+    local foreign=assert(R.GetFXEnvelope(track,target_fx,foreign_param,true))
+    local _,foreign_guid=R.GetSetEnvelopeInfo_String(foreign,"GUID","",false)
+    find(guid,foreign_param)
+    assert(not pcall(s.link),"Foreign automation accepted as free target")
+    find(guid,second)
     local path=dir.."/"..name.."-links.RPP"
     R.Main_SaveProjectEx(P,path,0)
     R.Main_openProject("noprompt:"..path)
@@ -278,6 +346,9 @@ local function exercise(label, format, patterns)
     for i=0,R.TrackFX_GetCount(track)-1 do
       if R.TrackFX_GetFXGUID(track,i)==guid then fx=i;break end
     end
+    local preserved=assert(R.GetFXEnvelope(track,fx,foreign_param,false))
+    local _,preserved_guid=R.GetSetEnvelopeInfo_String(preserved,"GUID","",false)
+    assert(foreign_guid==preserved_guid,"Foreign automation envelope changed")
     assert(R.TrackFX_SetParamNormalized(track, fx, p, .29))
     wait(.15)
     overall = snap("manual after unlink", .29) and overall

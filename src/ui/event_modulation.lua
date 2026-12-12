@@ -690,8 +690,9 @@ sliderchange(255+65536);
       error(err)
     end
   end
-  local function writable(tr)
-    assert(R.GetPlayState()==0,"Wiedergabe stoppen.")
+  local function writable(tr,live_edit)
+    local play_state=R.GetPlayState()
+    assert(play_state==0 or (live_edit and (play_state&4)==0),"Wiedergabe oder Aufnahme stoppen.")
     local global=R.GetGlobalAutomationOverride()
     local mode=R.GetTrackAutomationMode(tr)
     assert((global==-1 or global==0 or global==1) and (mode==0 or mode==1),"Automation-Schreibmodus geschützt.")
@@ -799,7 +800,6 @@ sliderchange(255+65536);
           configure(tr,fx,t,m,false)
         else
           release_native(tr,fx,t.p)
-          assert(R.TrackFX_SetParam(tr,m.src,18,0))
           write_base(tr,fx,t.p,m.base)
         end
       else
@@ -826,10 +826,17 @@ sliderchange(255+65536);
   end
   local function set_absolute(value)
     local tr,P,t,fx=selected()
-    writable(tr)
+    writable(tr,true)
     local m=owned(tr,fx,t.p)
-    if m then
-      use_settings(tr,m)
+    if m then use_settings(tr,m) end
+    if m and m.active and m.current and t.step==0 then
+      assert(R.TrackFX_SetParam(tr,m.src,17,value),"Grundwert konnte nicht gesetzt werden.")
+      local base=R.TrackFX_GetParam(tr,m.src,17)
+      local output=math.max(math.max(0,base-m.low),math.min(math.min(1,base+m.high),base+m.raw-m.base))
+      assert(R.TrackFX_SetParam(tr,m.src,16,output),"Absolutausgang konnte nicht gesetzt werden.")
+      s.absolute=base
+    elseif m then
+      writable(tr)
       s.absolute=value
       transaction(P,"Event Modulation Grundwert",function() configure(tr,fx,t,m,m.active) end)
     else
@@ -839,11 +846,19 @@ sliderchange(255+65536);
     s.status="Grundwert gesetzt."
   end
   local function zero()
-    local tr,_,t,fx=selected()
+    local tr,P,t,fx=selected()
     local m=owned(tr,fx,t.p)
     if m then use_settings(tr,m) end
     s.low,s.high=0,0
-    if m then update_link() end
+    if m and m.active and m.current then
+      writable(tr,true)
+      transaction(P,"Event Modulation Nullbereich",function()
+        assert(R.TrackFX_SetParam(tr,m.src,13,0))
+        assert(R.TrackFX_SetParam(tr,m.src,14,0))
+        assert(R.TrackFX_SetParam(tr,m.src,16,m.base))
+      end)
+      s.status="Modulationsanteile auf null gesetzt."
+    elseif m then update_link() end
   end
   local function select_target(i)
     s.target=i
