@@ -42,7 +42,7 @@ end
 
 local fresh=[=====[
 -- @description Composition Studio
--- @version 1.9-test5
+-- @version 1.9-test6
 -- @author Klangwerke
 -- @about Dockable AI chat, controlled REAPER actions and MIDI composition.
 
@@ -86,7 +86,7 @@ local workflow_core=create_workflow_core({["version"]="1.0.0",["format"]="Compos
 -- END SHARED WORKFLOW CORE
 
 local SCRIPT_NAME="Composition Studio"
-local VERSION="1.9-test5"
+local VERSION="1.9-test6"
 local EXT_SECTION="CompositionStudio"
 local COMPOSITION_ENGINE_NAME="Composition Engine"
 local COMPOSITION_ENGINE_VERSION="2.3.2"
@@ -5277,12 +5277,12 @@ local function preview(row)
 end
 
 
--- Realtime candidate 0.9.1-dev; no automation envelopes are written.
+-- Realtime candidate 0.9.2-dev; no automation envelopes are written.
 local live=(function()
   local s={source=2,target=1,depth=.65,attack=10,release=100,targets={},all=true,filter="",range=true,low=0,high=.25,absolute=.5,reverse=false,sensitivity=1,status="Eine Instrumentenspur auswählen."}
-  local filename="CompositionStudio_EventRealtime_091.jsfx"
+  local filename="CompositionStudio_EventRealtime_092.jsfx"
   local fxname="JS:"..filename
-  local code=[====[desc:Composition Studio - Event Modulation Realtime 0.9.1-dev
+  local code=[====[desc:Composition Studio - Event Modulation Realtime 0.9.2-dev
 tags:MIDI modulation
 slider1:0<0,1,0.001>Pitch output
 slider2:0<0,1,0.001>Velocity output
@@ -5297,8 +5297,8 @@ slider10:100<0,5000,1>Release (ms)
 slider11:3<1,16,1>Chord density reference
 slider12:0<0,1,1{Run,Reset}>Reset
 slider13:1<0.1,8,0.01>Sensitivity
-slider14:0<0,1,0.0001>Range start
-slider15:1<0,1,0.0001>Range end
+slider14:0<0,1,0.0001>Depth below
+slider15:1<0,1,0.0001>Depth above
 slider16:2<1,8,1>Event source
 slider17:0<0,1,0.0001>Bounded output
 slider18:0.5<0,1,0.0001>Absolute base
@@ -5311,7 +5311,7 @@ out_pin:none
 ext_noinit=1;
 function clear_notes() (
   memset(0,0,2048);
-  held=0; last_pitch=-1; prev_valid=0;
+  held=0; last_pitch=-1; prev_valid=0; delta=0;
   tp=tv=ti=tr=tc=tl=tn=tg=0;
   slider1=slider2=slider3=slider4=slider5=slider6=slider7=slider8=0;
 );
@@ -5369,27 +5369,23 @@ while(midirecv(offset,msg1,msg2,msg3)) (
 );
 tc=min(1,held/max(1,slider11));
 tg=held>0;
-// Block-rate source outputs, intentionally not per-voice or sample-accurate.
-function smooth(current,target) local(ms,a) (
-  ms=target>current ? slider9 : slider10;
-  a=ms<=0 ? 1 : 1-exp(-samplesblock/(srate*ms*0.001));
-  current+(target-current)*a;
-);
-slider1=smooth(slider1,min(1,tp*slider13));
-slider2=smooth(slider2,min(1,tv*slider13));
-slider3=smooth(slider3,min(1,ti*slider13));
-slider4=smooth(slider4,min(1,tr*slider13));
-slider5=smooth(slider5,min(1,tc*slider13));
-slider6=smooth(slider6,min(1,tl*slider13));
-slider7=smooth(slider7,min(1,tn*slider13));
-slider8=smooth(slider8,min(1,tg*slider13));
+// Apply the signed modulation before the host's unit-scale parameter link.
+// The output is continuously clamped, including during ramps and edits.
+slider1=min(1,tp*slider13);
+slider2=min(1,tv*slider13);
+slider3=min(1,ti*slider13);
+slider4=min(1,tr*slider13);
+slider5=min(1,tc*slider13);
+slider6=min(1,tl*slider13);
+slider7=min(1,tn*slider13);
+slider8=min(1,tg*slider13);
 raw=slider16==1 ? slider1 : slider16==2 ? slider2 : slider16==3 ? slider3 : slider16==4 ? slider4 : slider16==5 ? slider5 : slider16==6 ? slider6 : slider16==7 ? slider7 : slider8;
-raw=max(0,min(1,raw));
-// No held notes: return to the explicitly selected base. Gate is smoothed.
-weight=slider19*(held>0);
-delta=(slider20 ? -1 : 1)*(raw*(slider15+slider14)-slider14);
-slider17=max(max(0,slider18-slider14),min(min(1,slider18+slider15),slider18+weight*delta));
-slider19==0 || (slider14==0 && slider15==0) ? slider17=slider18;
+raw=slider20 ? 1-raw : raw;
+goal=held>0 ? raw*(slider14+slider15)-slider14 : 0;
+ms=abs(goal)>abs(delta) || goal*delta<0 ? slider9 : slider10;
+delta+=(goal-delta)*(ms<=0 ? 1 : 1-exp(-samplesblock/(srate*ms*0.001)));
+slider19==0 || (slider14==0 && slider15==0) || abs(delta)<0.00000001 ? delta=0;
+slider17=max(max(0,slider18-slider14),min(min(1,slider18+slider15),slider18+delta));
 sliderchange(255+65536);
 ]====]
   local names={"Tonhöhe","Anschlag","Intervall","Wiederholung","Akkorddichte","Legato","Zufall","Gate"}
@@ -5418,29 +5414,86 @@ sliderchange(255+65536);
     for i=0,R.TrackFX_GetCount(tr)-1 do if R.TrackFX_GetFXGUID(tr,i)==guid then return i end end
     error("Plugin nicht mehr vorhanden.")
   end
+  local source_priority={
+    ["Klangfarbe / Morph"]={12,16,6,6,11,6,15,4},
+    ["Filter"]={9,18,8,7,9,10,5,14},
+    ["Klangsynthese"]={11,12,17,7,7,6,13,6},
+    ["Wellenform"]={12,9,9,5,7,5,13,13},
+    ["Resonanz"]={9,16,8,5,8,10,6,10},
+    ["Klangmischung"]={12,12,8,10,15,5,10,10},
+    ["Klangbewegung"]={7,7,12,14,9,6,12,6},
+    ["Breite / Schwebung"]={8,6,9,12,16,7,14,6},
+    ["Effekte"]={5,11,8,14,13,10,12,14},
+    ["Artikulation"]={6,13,7,11,8,18,5,15},
+  }
+  local function parameter_step(tr,fx,p)
+    local stepped,step,_,_,toggle=R.TrackFX_GetParameterStepSizes(tr,fx,p)
+    local _,minimum,maximum=R.TrackFX_GetParam(tr,fx,p)
+    if toggle then return 1,minimum,maximum end
+    return stepped and step and step>0 and maximum>minimum and step/(maximum-minimum) or 0,minimum,maximum
+  end
+  local function sort_targets()
+    local selected=s.targets[s.target]
+    for _,t in ipairs(s.targets) do
+      local weights=source_priority[t.category]
+      t.score=t.base_score==0 and 0 or t.base_score+(weights and weights[s.source] or 0)-(t.step>0 and 12 or 0)
+    end
+    table.sort(s.targets,function(a,b)
+      if a.score~=b.score then return a.score>b.score end
+      return a.label<b.label
+    end)
+    for i,t in ipairs(s.targets) do
+      if t==selected then s.target=i;break end
+    end
+  end
+  local function chain_key(tr)
+    if not tr then return "" end
+    local chain={R.GetTrackGUID(tr)}
+    for i=0,R.TrackFX_GetCount(tr)-1 do
+      chain[#chain+1]=R.TrackFX_GetFXGUID(tr,i)..":"..R.TrackFX_GetNumParams(tr,i)
+    end
+    return table.concat(chain,";")
+  end
   local function refresh()
-    s.project=R.EnumProjects(-1,"")
-    s.track=R.GetSelectedTrack(s.project,0)
-    s.targets={};s.target=1
-    assert(R.CountSelectedTracks(s.project)==1,"Genau eine Instrumentenspur auswählen.")
-    assert(s.track,"Instrumentenspur auswählen.")
-    for i=0,R.TrackFX_GetCount(s.track)-1 do
-      local _,name=R.TrackFX_GetFXName(s.track,i,"")
-      local _,original=R.TrackFX_GetNamedConfigParm(s.track,i,"original_name")
-      original=original or ""
-      if not name:find("Event Modulation Realtime",1,true) and not original:find("CompositionStudio_EventRealtime_",1,true) then
-        for p=0,R.TrackFX_GetNumParams(s.track,i)-1 do
-          local _,pn=R.TrackFX_GetParamName(s.track,i,p,"")
+    local project=R.EnumProjects(-1,"")
+    local track=R.CountSelectedTracks(project)==1 and R.GetSelectedTrack(project,0) or nil
+    local previous=track==s.track and project==s.project and s.targets[s.target] or nil
+    s.project,s.track,s.targets,s.target=project,track,{},1
+    s.chain=chain_key(track)
+    s.matrix_state,s.gui_rows=nil,nil
+    if not track then
+      s.status="Genau eine Spur auswählen."
+      return
+    end
+    for i=0,R.TrackFX_GetCount(track)-1 do
+      local _,name=R.TrackFX_GetFXName(track,i,"")
+      local _,original=R.TrackFX_GetNamedConfigParm(track,i,"original_name")
+      local _,format=R.TrackFX_GetNamedConfigParm(track,i,"fx_type")
+      local guid=R.TrackFX_GetFXGUID(track,i)
+      if not name:find("Event Modulation Realtime",1,true) and not (original or ""):find("CompositionStudio_EventRealtime_",1,true) then
+        for p=0,R.TrackFX_GetNumParams(track,i)-1 do
+          local _,pn=R.TrackFX_GetParamName(track,i,p,"")
+          local _,ident=R.TrackFX_GetParamIdent(track,i,p,"")
+          local section=""
+          if R.TrackFX_GetParamSectionName then
+            section=R.TrackFX_GetParamSectionName(track,i,p) or ""
+          end
           local category,score=classify(name,pn)
-          s.targets[#s.targets+1]={guid=R.TrackFX_GetFXGUID(s.track,i),p=p,pn=pn,label=name.." / "..pn,category=category,score=score}
+          local step,minimum,maximum=parameter_step(track,i,p)
+          local label=name.." / "..(section~="" and section.." / " or "")..pn.." [#"..p.."]"
+          local t={guid=guid,p=p,pn=pn,ident=ident,label=label,category=category,
+            format=format,base_score=score,step=step,minimum=minimum,maximum=maximum}
+          s.targets[#s.targets+1]=t
+          if previous and previous.guid==guid and previous.ident==ident and previous.pn==pn
+            and (ident~="" or previous.p==p) then s.target=#s.targets end
         end
       end
     end
-    table.sort(s.targets,function(a,b) if a.score~=b.score then return a.score>b.score end return a.label<b.label end)
-    local count=0;for _,t in ipairs(s.targets) do if t.score>0 then count=count+1 end end
-    s.all=true
-    s.filter=""
-    s.status=count.." klangrelevante Empfehlungen / "..#s.targets.." Parameter. Empfehlungen sind presetabhängig."
+    sort_targets()
+    if not previous then s.target=1 end
+    local count=0
+    for _,t in ipairs(s.targets) do if t.score>0 then count=count+1 end end
+    s.status=string.format("%d Empfehlungen · %d verfügbare Parameter",count,#s.targets)
   end
   local function install()
     local path=R.GetResourcePath().."/Effects/"..filename
@@ -5475,43 +5528,99 @@ sliderchange(255+65536);
     assert(R.CountSelectedTracks(P)==1 and R.GetSelectedTrack(P,0)==tr,"Instrumentenspur erneut einlesen.")
     local t=assert(s.targets[s.target],"Kein Ziel.")
     local fx=locate(tr,t.guid)
+    if t.ident and t.ident~="" then
+      local _,ident=R.TrackFX_GetParamIdent(tr,fx,t.p,"")
+      if ident~=t.ident then
+        local p=R.TrackFX_GetParamFromIdent(tr,fx,t.ident)
+        assert(p>=0,"Parameter-ID fehlt. Spur neu einlesen.")
+        t.p=p
+      end
+    end
     local _,pn=R.TrackFX_GetParamName(tr,fx,t.p,"")
     assert(pn==t.pn,"Parameter geändert.")
     return tr,P,t,fx
   end
-  local function owned(tr,fx,p)
-    local prefix="param."..p.."."
-    local function get(k)
-      local ok,v=R.TrackFX_GetNamedConfigParm(tr,fx,prefix..k)
-      return ok and tonumber(v) or nil
+  local function getmod(tr,fx,p,key)
+    local ok,value=R.TrackFX_GetNamedConfigParm(tr,fx,"param."..p.."."..key)
+    return ok and tonumber(value) or nil
+  end
+  local function setmod(tr,fx,p,key,value)
+    assert(R.TrackFX_SetNamedConfigParm(tr,fx,"param."..p.."."..key,tostring(value)), "Parameterlink: "..key)
+  end
+  local function has_modulation(tr,fx,p)
+    return (getmod(tr,fx,p,"mod.active") or 0)~=0
+      or (getmod(tr,fx,p,"plink.active") or 0)~=0
+      or (getmod(tr,fx,p,"lfo.active") or 0)~=0
+      or (getmod(tr,fx,p,"acs.active") or 0)~=0
+  end
+  local function source_version(tr,src)
+    local _,name=R.TrackFX_GetNamedConfigParm(tr,src,"original_name")
+    local _,label=R.TrackFX_GetFXName(tr,src,"")
+    local suffix=(name or ""):match("CompositionStudio_EventRealtime_(%d+)")
+    if not suffix then
+      local a,b,c=(label or ""):match("Composition Studio %- Event Modulation Realtime (%d+)%.(%d+)%.(%d+)")
+      suffix=a and a..b..c or nil
     end
-    local src=get("plink.effect")
-    local output=get("plink.param")
-    if not src or src<0 or src>=fx or not output or output<0 or (output>7 and output~=16) then return end
-    local _,original=R.TrackFX_GetNamedConfigParm(tr,src,"original_name")
-    local _,name=R.TrackFX_GetFXName(tr,src,"")
-    -- Recognize both shipped source generations, including older project links.
-    if not ((original or ""):find("CompositionStudio_EventRealtime_",1,true) or (name or ""):find("Composition Studio - Event Modulation Realtime",1,true)) then return end
-    -- Do not adopt disabled foreign links or links with other modulation active.
-    if get("lfo.active")~=0 or get("acs.active")~=0 or R.GetFXEnvelope(tr,fx,p,false) then return end
-    local active=get("plink.active")
-    if active~=0 and active~=1 then return end
+    return suffix
+  end
+  local function record(tr,fx,p,source_guid)
+    local _,ident=R.TrackFX_GetParamIdent(tr,fx,p,"")
+    local key=(ident and ident~="") and ident or ("#"..p)
+    key=key:gsub(".",function(c) return string.format("%02x",c:byte()) end)
+    local field="P_EXT:CompositionStudioEventLink_"..R.TrackFX_GetFXGUID(tr,fx):gsub("[^%w]","").."_"..key
+    local ok,value=R.GetSetMediaTrackInfo_String(tr,field,source_guid or "",source_guid~=nil)
+    if source_guid=="" then
+      local _,remaining=R.GetSetMediaTrackInfo_String(tr,field,"",false)
+      assert(not remaining or remaining=="","Verknüpfung konnte nicht aus dem Spurzustand entfernt werden.")
+    elseif source_guid~=nil then
+      assert(ok,"Modulationsverknüpfung konnte nicht gespeichert werden.")
+    end
+    return value or ""
+  end
+  local function owned(tr,fx,p)
+    if R.GetFXEnvelope(tr,fx,p,false) or (getmod(tr,fx,p,"lfo.active") or 0)~=0
+       or (getmod(tr,fx,p,"acs.active") or 0)~=0 then return end
+    local src=getmod(tr,fx,p,"plink.effect")
+    local output=getmod(tr,fx,p,"plink.param")
+    local active=getmod(tr,fx,p,"plink.active")==1
+    if not src or src<0 then
+      if has_modulation(tr,fx,p) then return end
+      local guid=record(tr,fx,p)
+      if not guid or guid=="" then return end
+      local ok,index=pcall(locate,tr,guid)
+      if not ok then return end
+      src=index
+      local _,name=R.TrackFX_GetParamName(tr,src,16,"")
+      output=name=="Bounded output" and 16 or nil
+    end
+    if src>=fx or not output or (output>7 and output~=16) then return end
+    local version=source_version(tr,src)
+    if not version then return end
+    local base,lo,hi,reverse
     local bounded=output==16
     if bounded then
-      local _,pn=R.TrackFX_GetParamName(tr,src,16,"")
-      if pn~="Bounded output" then return end
-      local _,absoluteName=R.TrackFX_GetParamName(tr,src,17,"")
-      if absoluteName=="Absolute base" then
-        local absolute=R.TrackFX_GetParam(tr,src,17)
-        local lo=R.TrackFX_GetParam(tr,src,13)
-        local hi=R.TrackFX_GetParam(tr,src,14)
-        return {src=src,source=math.floor(R.TrackFX_GetParam(tr,src,15)+.5),active=active==1 and R.TrackFX_GetParam(tr,src,18)>.5,scale=lo+hi,base=absolute,low=lo,high=hi,reverse=R.TrackFX_GetParam(tr,src,19)>.5,absolute=true,bounded=true,raw=R.TrackFX_GetParamNormalized(tr,src,16)}
+      local _,name=R.TrackFX_GetParamName(tr,src,16,"")
+      if name~="Bounded output" then return end
+      local _,absolute=R.TrackFX_GetParamName(tr,src,17,"")
+      lo=R.TrackFX_GetParam(tr,src,13)
+      hi=R.TrackFX_GetParam(tr,src,14)
+      if absolute=="Absolute base" then
+        base=R.TrackFX_GetParam(tr,src,17)
+        reverse=R.TrackFX_GetParam(tr,src,19)>.5
+        active=active and R.TrackFX_GetParam(tr,src,18)>.5
+      else
+        base,lo,hi=lo,0,math.max(0,hi-lo)
       end
-      local start=R.TrackFX_GetParam(tr,src,13)
-      local finish=R.TrackFX_GetParam(tr,src,14)
-      return {src=src,source=math.floor(R.TrackFX_GetParam(tr,src,15)+.5),active=active==1,scale=finish-start,base=start,offset=0,bounded=true,raw=R.TrackFX_GetParamNormalized(tr,src,16)}
+    else
+      local scale=getmod(tr,fx,p,"plink.scale") or 0
+      base=getmod(tr,fx,p,"mod.baseline") or R.TrackFX_GetParamNormalized(tr,fx,p)
+      lo,hi=math.max(0,-scale),math.max(0,scale)
+      reverse=scale<0
     end
-    return {src=src,source=output+1,active=active==1,scale=get("plink.scale"),base=get("mod.baseline"),offset=get("plink.offset"),bounded=false}
+    local source=bounded and math.floor(R.TrackFX_GetParam(tr,src,15)+.5) or output+1
+    return {src=src,source=source,active=active,base=base,low=lo,high=hi,reverse=reverse,
+      bounded=bounded,absolute=version=="091" or version=="092",current=version=="092",
+      raw=R.TrackFX_GetParamNormalized(tr,src,output)}
   end
   local function matrix()
     local out={}
@@ -5521,7 +5630,14 @@ sliderchange(255+65536);
       if ok then
         local _,pn=R.TrackFX_GetParamName(s.track,fx,t.p,"")
         local m=pn==t.pn and owned(s.track,fx,t.p)
-        if m then m.index=i;m.label=t.label;m.actual=R.TrackFX_GetParamNormalized(s.track,fx,t.p);out[#out+1]=m end
+        if m then
+          m.index=i
+          m.label=t.label
+          m.actual=R.TrackFX_GetParamNormalized(s.track,fx,t.p)
+          local _,formatted=R.TrackFX_GetFormattedParamValue(s.track,fx,t.p,"")
+          m.formatted=formatted
+          out[#out+1]=m
+        end
       end
     end
     return out
@@ -5536,50 +5652,30 @@ sliderchange(255+65536);
       error(err)
     end
   end
-  local function writable(P,tr)
-    assert(R.GetPlayState()==0,"Wiedergabe stoppen.")
+  local function writable(tr,live_edit)
+    local play_state=R.GetPlayState()
+    assert(play_state==0 or (live_edit and (play_state&4)==0),"Wiedergabe oder Aufnahme stoppen.")
     local global=R.GetGlobalAutomationOverride()
     local mode=R.GetTrackAutomationMode(tr)
     assert((global==-1 or global==0 or global==1) and (mode==0 or mode==1),"Automation-Schreibmodus geschützt.")
   end
-  local function toggle()
-    local tr,P,t,fx=selected()
-    writable(P,tr)
-    local m=assert(owned(tr,fx,t.p),"Keine eigene Verknüpfung.")
-    assert(m.absolute,"Altverbindung zuerst bearbeiten und Änderungen übernehmen.")
-    transaction(P,"Event Modulation A/B",function()
-      assert(R.TrackFX_SetParam(tr,m.src,18,m.active and 0 or 1))
-      if m.active then
-        assert(R.TrackFX_SetParam(tr,m.src,16,m.base))
-      end
-    end)
-    s.status=m.active and "Modulation deaktiviert; Grundwert bleibt erhalten." or "Modulation aktiviert."
+  local function free(tr,fx,p)
+    assert(not R.GetFXEnvelope(tr,fx,p,false) and not has_modulation(tr,fx,p),
+      "Vorhandene Automation oder Modulation geschützt.")
+    assert((getmod(tr,fx,p,"plink.effect") or -1)<0, "Deaktivierte Fremdverknüpfung geschützt.")
   end
-  local function parameters(tr,fx,t,m)
-    local base=s.absolute
+  local function write_base(tr,fx,p,base)
     assert(type(base)=="number" and base>=0 and base<=1,"Ungültiger Absolutwert.")
-    assert(s.low>=0 and s.low<=1 and s.high>=0 and s.high<=1,"Ungültige Modulationsanteile.")
-    return base,s.low,s.high
+    assert(R.TrackFX_SetParamNormalized(tr,fx,p,base),"Grundwert konnte nicht gesetzt werden.")
+    local actual=R.TrackFX_GetParamNormalized(tr,fx,p)
+    local step=parameter_step(tr,fx,p)
+    local tolerance=math.max(.0002,step*.501)
+    assert(math.abs(actual-base)<=tolerance,"Grundwert-Rücklesung abweichend: "..tostring(actual))
+    return actual
   end
-  local function configure(tr,fx,t,src,base,lo,hi,active)
-    assert(R.TrackFX_SetParam(tr,src,8,s.attack))
-    assert(R.TrackFX_SetParam(tr,src,9,s.release))
-    assert(R.TrackFX_SetParam(tr,src,10,3))
-    assert(R.TrackFX_SetParam(tr,src,12,s.sensitivity))
-    assert(R.TrackFX_SetParam(tr,src,13,lo))
-    assert(R.TrackFX_SetParam(tr,src,14,hi))
-    assert(R.TrackFX_SetParam(tr,src,15,s.source))
-    assert(R.TrackFX_SetParam(tr,src,17,base))
-    assert(R.TrackFX_SetParam(tr,src,18,active and 1 or 0))
-    assert(R.TrackFX_SetParam(tr,src,19,s.reverse and 1 or 0))
-    assert(R.TrackFX_SetParam(tr,src,16,base))
-    local prefix="param."..t.p.."."
-    local function set(k,v) assert(R.TrackFX_SetNamedConfigParm(tr,fx,prefix..k,tostring(v)),"Parameterlink: "..k) end
-    set("plink.effect",src);set("plink.param",16)
-    set("plink.scale",1);set("plink.offset",0);set("mod.baseline",0)
-    set("mod.active",1);set("plink.active",1)
-    local m=assert(owned(tr,fx,t.p),"Verknüpfung nicht lesbar.")
-    assert(m.absolute and m.src==src and m.source==s.source and m.active==active and math.abs(m.low-lo)<.0002 and math.abs(m.high-hi)<.0002 and math.abs(m.base-base)<.0002,"Parameterlink stimmt nicht.")
+  local function release_native(tr,fx,p)
+    setmod(tr,fx,p,"plink.active",0)
+    setmod(tr,fx,p,"mod.active",0)
   end
   local function add_source(tr)
     install()
@@ -5587,45 +5683,151 @@ sliderchange(255+65536);
     assert(src>=0 and R.TrackFX_GetNumParams(tr,src)>=20,"JSFX konnte nicht geladen werden.")
     return src
   end
+  local function configure(tr,fx,t,m,active)
+    assert(s.low>=0 and s.low<=1 and s.high>=0 and s.high<=1,"Ungültige Modulationsanteile.")
+    local src=m and m.current and m.src or nil
+    if not src then src=add_source(tr);fx=locate(tr,t.guid) end
+    assert(src<fx,"Echtzeitmodulator muss vor dem Ziel stehen.")
+    if m then release_native(tr,fx,t.p) end
+    -- Disabling both switches can discard REAPER's stored link. Write the
+    -- direct value first, then rebuild the unit-scale link in active state.
+    local base=write_base(tr,fx,t.p,s.absolute)
+    assert(R.TrackFX_SetParam(tr,src,8,s.attack))
+    assert(R.TrackFX_SetParam(tr,src,9,s.release))
+    assert(R.TrackFX_SetParam(tr,src,10,3))
+    assert(R.TrackFX_SetParam(tr,src,12,s.sensitivity))
+    assert(R.TrackFX_SetParam(tr,src,13,s.low))
+    assert(R.TrackFX_SetParam(tr,src,14,s.high))
+    assert(R.TrackFX_SetParam(tr,src,15,s.source))
+    assert(R.TrackFX_SetParam(tr,src,17,base))
+    assert(R.TrackFX_SetParam(tr,src,18,active and 1 or 0))
+    assert(R.TrackFX_SetParam(tr,src,19,s.reverse and 1 or 0))
+    assert(R.TrackFX_SetParam(tr,src,16,base))
+    record(tr,fx,t.p,R.TrackFX_GetFXGUID(tr,src))
+    if active then
+      setmod(tr,fx,t.p,"plink.effect",src)
+      setmod(tr,fx,t.p,"plink.param",16)
+      setmod(tr,fx,t.p,"plink.scale",1)
+      setmod(tr,fx,t.p,"plink.offset",0)
+      setmod(tr,fx,t.p,"mod.baseline",0)
+      setmod(tr,fx,t.p,"mod.active",1)
+      setmod(tr,fx,t.p,"plink.active",1)
+    end
+    local verified=assert(owned(tr,fx,t.p),"Verknüpfung nicht lesbar.")
+    assert(verified.current and verified.src==src and verified.source==s.source and verified.active==active
+      and math.abs(verified.low-s.low)<.0002 and math.abs(verified.high-s.high)<.0002
+      and math.abs(verified.base-base)<.0002,"Parameterlink stimmt nicht.")
+    s.absolute=base
+  end
   local function link()
     local tr,P,t,fx=selected()
-    H.check(P,tr,fx,t.p)
-    local base,lo,hi=parameters(tr,fx,t)
-    transaction(P,"Event Modulation Realtime 0.9.1-dev",function()
-      local src=add_source(tr)
-      fx=locate(tr,t.guid)
-      assert(src<fx,"Echtzeitmodulator muss vor dem Ziel stehen.")
-      configure(tr,fx,t,src,base,lo,hi,true)
-    end)
-    s.status="Verknüpfung eingerichtet. Keine Automationskurve."
+    writable(tr)
+    free(tr,fx,t.p)
+    assert(not owned(tr,fx,t.p),"Vorhandene Verknüpfung bearbeiten.")
+    transaction(P,"Event Modulation Realtime 0.9.2-dev",function() configure(tr,fx,t,nil,true) end)
+    s.status="Verknüpfung eingerichtet."
   end
-  local function load_settings()
-    local tr,P,t,fx=selected()
-    local m=assert(owned(tr,fx,t.p),"Keine eigene Verknüpfung.")
-    s.source=m.source;s.absolute=math.max(0,math.min(1,m.base))
-    s.low=m.absolute and m.low or math.max(0,-m.scale)
-    s.high=m.absolute and m.high or math.max(0,m.scale)
-    s.reverse=m.absolute and m.reverse or false;s.range=true
+  local function use_settings(tr,m)
+    s.source=m.source
+    s.absolute=math.max(0,math.min(1,m.base))
+    s.low=m.low
+    s.high=m.high
+    s.reverse=m.reverse or false
     s.attack=R.TrackFX_GetParam(tr,m.src,8)
     s.release=R.TrackFX_GetParam(tr,m.src,9)
-    local _,pn=R.TrackFX_GetParamName(tr,m.src,12,"")
-    s.sensitivity=pn=="Sensitivity" and R.TrackFX_GetParam(tr,m.src,12) or 1
-    s.status="Verknüpfung geladen. Einstellungen ändern und übernehmen."
+    local _,name=R.TrackFX_GetParamName(tr,m.src,12,"")
+    s.sensitivity=name=="Sensitivity" and R.TrackFX_GetParam(tr,m.src,12) or 1
+  end
+  local function load_settings()
+    local tr,_,t,fx=selected()
+    local m=assert(owned(tr,fx,t.p),"Keine eigene Verknüpfung.")
+    use_settings(tr,m)
+    s.status="Verknüpfung geladen."
   end
   local function update_link()
     local tr,P,t,fx=selected()
-    writable(P,tr)
+    writable(tr)
     local m=assert(owned(tr,fx,t.p),"Keine eigene Verknüpfung.")
-    local base,lo,hi=parameters(tr,fx,t,m)
-    transaction(P,"Event Modulation Einstellungen",function()
-      local src=m.src
-      local _,pn=R.TrackFX_GetParamName(tr,src,17,"")
-      -- Legacy source instances can be shared. Never modify them in place.
-      if pn~="Absolute base" then src=add_source(tr);fx=locate(tr,t.guid) end
-      assert(src<fx,"Echtzeitmodulator muss vor dem Ziel stehen.")
-      configure(tr,fx,t,src,base,lo,hi,m.active)
-    end)
+    transaction(P,"Event Modulation Einstellungen",function() configure(tr,fx,t,m,m.active) end)
     s.status="Einstellungen übernommen."
+  end
+  local function toggle()
+    local tr,P,t,fx=selected()
+    writable(tr)
+    local m=assert(owned(tr,fx,t.p),"Keine eigene Verknüpfung.")
+    transaction(P,"Event Modulation A/B",function()
+      if m.active then
+        if not m.current then
+          use_settings(tr,m)
+          configure(tr,fx,t,m,false)
+        else
+          release_native(tr,fx,t.p)
+          write_base(tr,fx,t.p,m.base)
+        end
+      else
+        if m.current then free(tr,fx,t.p) end
+        use_settings(tr,m)
+        configure(tr,fx,t,m,true)
+      end
+    end)
+    s.status=m.active and "Grundwert wiederhergestellt. Pluginregler freigegeben." or "Modulation aktiviert."
+  end
+  local function remove()
+    local tr,P,t,fx=selected()
+    writable(tr)
+    local m=assert(owned(tr,fx,t.p),"Keine eigene Verknüpfung.")
+    transaction(P,"Event Modulation Verknüpfung entfernen",function()
+      if m.active or has_modulation(tr,fx,t.p) then
+        release_native(tr,fx,t.p)
+        write_base(tr,fx,t.p,m.base)
+      end
+      record(tr,fx,t.p,"")
+      -- Deleting a source could sever other REAPER links to it.
+    end)
+    s.status="Verknüpfung entfernt."
+  end
+  local function set_absolute(value)
+    local tr,P,t,fx=selected()
+    writable(tr,true)
+    local m=owned(tr,fx,t.p)
+    if m then use_settings(tr,m) end
+    if m and m.active and m.current and t.step==0 then
+      assert(R.TrackFX_SetParam(tr,m.src,17,value),"Grundwert konnte nicht gesetzt werden.")
+      local base=R.TrackFX_GetParam(tr,m.src,17)
+      local output=math.max(math.max(0,base-m.low),math.min(math.min(1,base+m.high),base+m.raw-m.base))
+      assert(R.TrackFX_SetParam(tr,m.src,16,output),"Absolutausgang konnte nicht gesetzt werden.")
+      s.absolute=base
+    elseif m then
+      writable(tr)
+      s.absolute=value
+      transaction(P,"Event Modulation Grundwert",function() configure(tr,fx,t,m,m.active) end)
+    else
+      free(tr,fx,t.p)
+      s.absolute=write_base(tr,fx,t.p,value)
+    end
+    s.status="Grundwert gesetzt."
+  end
+  local function zero()
+    local tr,P,t,fx=selected()
+    local m=owned(tr,fx,t.p)
+    if m then use_settings(tr,m) end
+    s.low,s.high=0,0
+    if m and m.active and m.current then
+      writable(tr,true)
+      transaction(P,"Event Modulation Nullbereich",function()
+        assert(R.TrackFX_SetParam(tr,m.src,13,0))
+        assert(R.TrackFX_SetParam(tr,m.src,14,0))
+        assert(R.TrackFX_SetParam(tr,m.src,16,m.base))
+      end)
+      s.status="Modulationsanteile auf null gesetzt."
+    elseif m then update_link() end
+  end
+  local function select_target(i)
+    s.target=i
+    local tr,_,t,fx=selected()
+    local m=owned(tr,fx,t.p)
+    if m then use_settings(tr,m)
+    else s.absolute=R.TrackFX_GetParamNormalized(tr,fx,t.p) end
   end
   s.load_settings=load_settings
   s.update_link=update_link
@@ -5634,14 +5836,73 @@ sliderchange(255+65536);
   s.learn=learn
   s.matrix=matrix
   s.toggle=toggle
+  s.remove=remove
+  s.set_absolute=set_absolute
+  s.zero=zero
   local function attempt(f) local ok,e=pcall(f);if not ok then s.status=tostring(e) end end
+  local function refresh_current_track()
+    local now=R.time_precise()
+    if s.next_scan and now<s.next_scan then return end
+    s.next_scan=now+.25
+    local project=R.EnumProjects(-1,"")
+    local track=R.CountSelectedTracks(project)==1 and R.GetSelectedTrack(project,0) or nil
+    if project~=s.project or track~=s.track or chain_key(track)~=s.chain then
+      local selection_changed=track~=s.track or project~=s.project
+      refresh()
+      if selection_changed and s.targets[s.target] then select_target(s.target) end
+    end
+  end
+  local function gui_matrix()
+    local now=R.time_precise()
+    local state=s.project and R.GetProjectStateChangeCount(s.project)
+    if not s.gui_rows or not s.matrix_next or now>=s.matrix_next then
+      s.matrix_next=now+.25
+      if not s.gui_rows or s.matrix_state~=state then
+        s.gui_rows=matrix()
+        s.matrix_state=state
+      else
+        for _,m in ipairs(s.gui_rows) do
+          local t=s.targets[m.index]
+          if t then
+            local ok,fx=pcall(locate,s.track,t.guid)
+            if ok then
+              m.actual=R.TrackFX_GetParamNormalized(s.track,fx,t.p)
+              local _,formatted=R.TrackFX_GetFormattedParamValue(s.track,fx,t.p,"")
+              m.formatted=formatted
+              if m.bounded then m.raw=R.TrackFX_GetParamNormalized(s.track,m.src,16) end
+            end
+          end
+        end
+      end
+    end
+    return s.gui_rows
+  end
+  local function selected_info()
+    if not s.targets[s.target] then return end
+    local tr,_,t,fx=selected()
+    local now=R.time_precise()
+    if s.info_target~=t or not s.info_next or now>=s.info_next then
+      s.info_target,s.info_next=t,now+.20
+      local flags=t.step>0 and string.format("Stufenweite %.4g %%",100*t.step) or "stufenlos"
+      local _,value=R.TrackFX_GetFormattedParamValue(tr,fx,t.p,"")
+      local has_env=R.GetFXEnvelope(tr,fx,t.p,false)
+      local mod=owned(tr,fx,t.p)
+      local use=has_env and "Automation" or mod and (mod.active and "Moduliert" or "Deaktiviert")
+        or has_modulation(tr,fx,t.p) and "Vorhandene Modulation" or "Frei"
+      s.info=string.format("%s · %.1f %% (%s) · %g–%g · %s · %s",
+        t.format or "",100*R.TrackFX_GetParamNormalized(tr,fx,t.p),value or "",
+        t.minimum,t.maximum,flags,use)
+    end
+    R.ImGui_TextWrapped(ctx,s.info)
+  end
   function s.draw()
+    attempt(refresh_current_track)
     R.ImGui_TextWrapped(ctx,"Echtzeit: MIDI auf der gewählten Spur steuert Pluginparameter ohne Automationskurven.")
-    if R.ImGui_Button(ctx,"Instrumentenspur einlesen##live") then attempt(refresh) end
-    if R.ImGui_Button(ctx,"Zuletzt bewegten Regler lernen") then attempt(learn) end
+    if R.ImGui_Button(ctx,"Spur erneut einlesen##live") then attempt(function() refresh();if s.targets[s.target] then select_target(s.target) end end) end
+    if R.ImGui_Button(ctx,"Zuletzt bewegten Regler lernen") then attempt(function() learn();select_target(s.target) end) end
     R.ImGui_TextWrapped(ctx,"Regler im Plugin bewegen, danach hier lernen. Manuelle Auswahl bleibt möglich.")
     if R.ImGui_BeginCombo(ctx,"Quelle##live",names[s.source]) then
-      for i,n in ipairs(names) do if R.ImGui_Selectable(ctx,n,i==s.source) then s.source=i end end
+      for i,n in ipairs(names) do if R.ImGui_Selectable(ctx,n,i==s.source) then s.source=i;sort_targets();s.matrix_state=nil end end
       R.ImGui_EndCombo(ctx)
     end
     local changed
@@ -5650,19 +5911,22 @@ sliderchange(255+65536);
     if R.ImGui_BeginCombo(ctx,"Ziel##live",s.targets[s.target] and s.targets[s.target].label or "Auswählen") then
       for i,t in ipairs(s.targets) do
         if (s.all or t.score>0) and t.label:lower():find(s.filter:lower(),1,true) then
-          if R.ImGui_Selectable(ctx,(t.category and ("["..t.category.."] ") or "")..t.label.."##live"..i,s.target==i) then s.target=i end
+          if R.ImGui_Selectable(ctx,(t.category and ("["..t.category.."] ") or "")..t.label.."##live"..i,s.target==i) then attempt(function() select_target(i) end) end
         end
       end
       R.ImGui_EndCombo(ctx)
     end
-    changed,s.absolute=R.ImGui_SliderDouble(ctx,"Absolutwert (Grundstellung)##live",s.absolute,0,1,"%.3f")
+    attempt(selected_info)
+    local absolute
+    changed,absolute=R.ImGui_SliderDouble(ctx,"Absolutwert (Grundstellung)##live",s.absolute,0,1,"%.3f")
+    if changed then attempt(function() set_absolute(absolute) end) end
     if R.ImGui_Button(ctx,"Aktuellen Zielwert als Grundwert übernehmen") then
       attempt(function() local tr,P,t,fx=selected();s.absolute=R.TrackFX_GetParamNormalized(tr,fx,t.p) end)
     end
     changed,s.low=R.ImGui_SliderDouble(ctx,"Modulation nach unten##live",s.low,0,1,"%.3f")
     changed,s.high=R.ImGui_SliderDouble(ctx,"Modulation nach oben##live",s.high,0,1,"%.3f")
     changed,s.reverse=R.ImGui_Checkbox(ctx,"Richtung umkehren",s.reverse)
-    if R.ImGui_Button(ctx,"Modulation auf null setzen") then s.low=0;s.high=0 end
+    if R.ImGui_Button(ctx,"Modulation auf null setzen") then attempt(zero) end
     R.ImGui_TextWrapped(ctx,string.format("Zielbereich: %.1f bis %.1f %%",100*math.max(0,s.absolute-s.low),100*math.min(1,s.absolute+s.high)))
     changed,s.sensitivity=R.ImGui_SliderDouble(ctx,"Empfindlichkeit##live",s.sensitivity,.1,8,"%.2fx")
     changed,s.attack=R.ImGui_SliderDouble(ctx,"Attack (ms)##live",s.attack,0,2000)
@@ -5674,11 +5938,13 @@ sliderchange(255+65536);
     if R.ImGui_Button(ctx,"Einstellungen laden") then attempt(load_settings) end
     R.ImGui_Separator(ctx)
     R.ImGui_TextWrapped(ctx,"Aktive und deaktivierte Verknüpfungen dieser Spur")
-    for _,m in ipairs(matrix()) do
-      R.ImGui_TextWrapped(ctx,names[m.source].." → "..m.label..(m.active and " (aktiv)" or " (aus)")..string.format(" | Ziel: %.1f %%",100*m.actual)..(m.bounded and string.format(" | Ausgang: %.1f %%",100*m.raw) or " | Altverbindung"))
+    for _,m in ipairs(gui_matrix()) do
+      R.ImGui_TextWrapped(ctx,names[m.source].." → "..m.label..(m.active and " (aktiv)" or " (aus)")..string.format(" | Ziel: %.1f %%",100*m.actual)..(m.formatted and " ("..m.formatted..")" or "")..(m.bounded and string.format(" | Ausgang: %.1f %%",100*m.raw) or " | Altverbindung"))
       if R.ImGui_Button(ctx,"Bearbeiten##matrix"..m.index) then s.target=m.index;attempt(load_settings) end
       R.ImGui_SameLine(ctx)
       if R.ImGui_Button(ctx,(m.active and "Deaktivieren" or "Aktivieren").."##matrix"..m.index) then s.target=m.index;attempt(toggle) end
+      R.ImGui_SameLine(ctx)
+      if R.ImGui_Button(ctx,"Verknüpfung entfernen##matrix"..m.index) then s.target=m.index;attempt(remove) end
     end
     R.ImGui_TextWrapped(ctx,s.status)
   end
