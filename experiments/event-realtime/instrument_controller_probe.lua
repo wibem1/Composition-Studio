@@ -2,6 +2,7 @@
 local R = reaper
 local report = assert(os.getenv("EVENT_REALTIME_REPORT"))
 local srcfile = assert(os.getenv("EVENT_REALTIME_CONTROLLER"))
+local dir = assert(report:match("^(.*)/"))
 local P, filename = R.EnumProjects(-1, "")
 local log = {}
 local function trace(fmt, ...)
@@ -91,7 +92,7 @@ local function exercise(label, format, patterns)
     trace("%s / %s | %s expected %.6f target %.8f (%s) source %.8f basis %s offset %s scale %s active %s/%s",
       label, label_target, phase, expected, value, shown, mod, get("mod.baseline"), get("plink.offset"),
       get("plink.scale"), get("plink.active"), get("mod.active"))
-    return math.abs(expected - value) < .006
+    return math.abs(expected - value) < .006, value
   end
 
   wait(.25)
@@ -115,7 +116,62 @@ local function exercise(label, format, patterns)
   end
   R.OnStopButton()
 
+  local function midi(velocity)
+    R.StuffMIDIMessage(0, velocity>0 and 0x90 or 0x80, 60, velocity)
+  end
+  local function sample_value()
+    for i=0,R.TrackFX_GetCount(track)-1 do
+      if R.TrackFX_GetFXGUID(track,i)==guid then
+        return R.TrackFX_GetParamNormalized(track,i,p)
+      end
+    end
+    error("Instrument moved outside the chain")
+  end
   if s.zero then
+    local function send_and_measure(expected)
+      local injection = R.time_precise()
+      midi(127)
+      local observed
+      repeat
+        coroutine.yield()
+        if math.abs(sample_value()-expected)<.006 then observed=R.time_precise()-injection end
+      until observed or R.time_precise()-injection>.3
+      assert(observed, "Live note did not reach expected target")
+      trace("%s host readback within %.2f ms of virtual MIDI injection (observation bound)",label,1000*observed)
+      midi(0)
+      wait(.12)
+    end
+    send_and_measure(.5)
+    s.sensitivity=2
+    s.update_link()
+    midi(64)
+    wait(.15)
+    overall = snap("sensitivity 2x at velocity 64", .5) and overall
+    midi(0)
+    wait(.10)
+    s.sensitivity,s.reverse=1,true
+    s.update_link()
+    midi(127)
+    wait(.12)
+    overall = snap("reversed maximum velocity", .35) and overall
+    midi(0)
+    wait(.12)
+    s.reverse,s.attack,s.release=false,180,180
+    s.update_link()
+    midi(127)
+    wait(.075)
+    local rising=sample_value()
+    trace("%s Attack 180 ms at 75 ms: %.8f",label,rising)
+    assert(rising>.409 and rising<.48,"Attack must be gradual in the real target")
+    wait(.85)
+    overall = snap("after Attack", .5) and overall
+    midi(0)
+    wait(.075)
+    local falling=sample_value()
+    trace("%s Release 180 ms at 75 ms: %.8f",label,falling)
+    assert(falling>.42 and falling<.492,"Release must be gradual in the real target")
+    wait(.85)
+    overall = snap("after Release", .4) and overall
     s.zero()
     wait(.15)
     overall = snap("immediate zero depth at nonzero base", .4) and overall
@@ -144,8 +200,84 @@ local function exercise(label, format, patterns)
     s.toggle()
     wait(.15)
     overall = snap("reactivated", 0) and overall
+    local function find(g, param)
+      s.refresh()
+      for i,t in ipairs(s.targets) do
+        if t.guid==g and t.p==param then s.target=i; return end
+      end
+      error("Could not recover the parameter by FX GUID and parameter")
+    end
+    local second
+    for i,t in ipairs(s.targets) do
+      if t.guid==guid and t.p~=p and
+          (t.pn=="Tune" or t.pn=="A Osc 1 Pitch" or t.pn:lower():find("saw mix",1,true)) then
+        s.target,second=i,t.p
+        break
+      end
+    end
+    assert(second,"Missing second independent target")
+    s.source,s.absolute,s.low,s.high=8,.5,0,.25
+    s.sensitivity,s.attack,s.release=1,0,0
+    s.link()
+    wait(.1)
+    assert(#s.matrix()==2,"Two independent links not found")
+    midi(127)
+    wait(.15)
+    assert(math.abs(sample_value())<.005,"Second link changed the first target")
+    for _,m in ipairs(s.matrix()) do
+      if s.targets[m.index].p==second then
+        assert(math.abs(m.actual-.75)<.012,"Second target did not respond independently")
+      end
+    end
+    midi(0)
+    wait(.1)
+    local name=label:gsub(" ","-")
+    local function render(suffix)
+      R.GetSet_LoopTimeRange(true,false,0,3,false)
+      R.GetSetProjectInfo(P,"RENDER_SETTINGS",0,true)
+      R.GetSetProjectInfo(P,"RENDER_BOUNDSFLAG",2,true)
+      R.GetSetProjectInfo(P,"RENDER_SRATE",48000,true)
+      R.GetSetProjectInfo(P,"RENDER_CHANNELS",2,true)
+      R.GetSetProjectInfo_String(P,"RENDER_FILE",dir,true)
+      R.GetSetProjectInfo_String(P,"RENDER_FORMAT","ZXZhdxgAAA==",true)
+      R.GetSetProjectInfo_String(P,"RENDER_PATTERN",name.."-linked-"..suffix,true)
+      R.Main_OnCommand(42230,0)
+      local f=assert(io.open(dir.."/"..name.."-linked-"..suffix..".wav","rb"))
+      f:close()
+    end
+    render("modulated")
+    s.toggle()
+    render("base")
+    s.toggle()
+    local path=dir.."/"..name.."-links.RPP"
+    R.Main_SaveProjectEx(P,path,0)
+    R.Main_openProject("noprompt:"..path)
+    wait(.2)
+    local reopened,newpath=R.EnumProjects(-1,"")
+    assert(newpath==path,"Project reload failed")
+    P=reopened
+    track=assert(R.GetTrack(P,0))
+    R.SetOnlyTrackSelected(track)
+    find(guid,p)
+    assert(#s.matrix()==2,"Two connections were not restored")
+    overall = snap("first target after project reload",0) and overall
+    midi(127)
+    wait(.15)
+    for _,m in ipairs(s.matrix()) do
+      if s.targets[m.index].p==second then
+        assert(math.abs(m.actual-.75)<.012,"Restored link did not react to MIDI")
+      end
+    end
+    midi(0)
+    wait(.10)
+    find(guid,second)
+    s.remove()
+    find(guid,p)
     s.remove()
     assert(#s.matrix()==0, "Removed link still appears in the matrix")
+    for i=0,R.TrackFX_GetCount(track)-1 do
+      if R.TrackFX_GetFXGUID(track,i)==guid then fx=i;break end
+    end
     assert(R.TrackFX_SetParamNormalized(track, fx, p, .29))
     wait(.15)
     overall = snap("manual after unlink", .29) and overall

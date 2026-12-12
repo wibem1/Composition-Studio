@@ -111,6 +111,7 @@ jobs:
             if test -s "$EVENT_REALTIME_REPORT"; then cat "$EVENT_REALTIME_REPORT"; fi
             if [[ "$version" == research ]]; then grep -qx PASS "$EVENT_REALTIME_REPORT" || status=1; fi
           done
+          python experiments/event-realtime/verify_instrument_audio.py "$RUNNER_TEMP/report" linked || status=1
           exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()

@@ -32,6 +32,11 @@ def compare(root, stem, low, high):
 
 
 root = Path(sys.argv[1])
+if len(sys.argv)>2 and sys.argv[2]=="linked":
+    for instrument in ("Bazille", "Surge-XT", "ReaSynth"):
+        assert compare(root,instrument+"-linked","base","modulated"), instrument+" linked render is unchanged"
+    raise SystemExit(0)
+
 for instrument in ("bazille-vst3", "surge-vst3", "reasynth"):
     changed = compare(root, instrument + "-direct", 1, 3)
     if instrument != "reasynth":
