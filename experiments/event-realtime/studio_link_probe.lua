@@ -39,7 +39,7 @@ local function run()
   local ok,v=R.TrackFX_GetNamedConfigParm(tr,target,"param.0."..k)
   assert(ok,k);return tonumber(v)
  end
- assert(get("plink.active")==1 and get("plink.effect")==0 and get("plink.param")==1)
+ assert(get("plink.active")==1 and get("plink.effect")==0 and get("plink.param")==16)
  assert(math.abs(get("plink.scale")-1)<1e-6)
  assert(not R.GetFXEnvelope(tr,target,0,false),"Unexpected automation")
  assert(not pcall(live.link),"Existing link overwritten")
@@ -89,6 +89,29 @@ local function run()
    assert(math.abs(R.TrackFX_GetParam(tr,m.src,12)-2)<1e-6)
   else assert(math.abs(m.scale-1)<1e-6) end
  end
+ live.range=true;live.low=.09;live.high=.12;live.reverse=false;live.sensitivity=.1;live.update_link()
+ live.load_settings()
+ assert(math.abs(live.low-.09)<.0001 and math.abs(live.high-.12)<.0001)
+ assert(math.abs(live.sensitivity-.1)<.0001)
+ -- Explicitly exercise an old link, including a nonzero baseline.
+ local legacy=R.TrackFX_AddByName(tr,"JS:CompositionStudio_EventRealtime_081.jsfx",false,-1000)
+ assert(legacy>=0,"Legacy fixture missing")
+ local legacyTarget=R.TrackFX_AddByName(tr,"JS:Realtime Probe Target.jsfx",false,-1)
+ assert(legacyTarget>legacy)
+ local legacyGuid=R.TrackFX_GetFXGUID(tr,legacyTarget)
+ local function set(k,v) assert(R.TrackFX_SetNamedConfigParm(tr,legacyTarget,"param.0."..k,tostring(v)),k) end
+ set("plink.effect",legacy);set("plink.param",1);set("plink.scale",.6);set("plink.offset",0);set("mod.baseline",.4);set("mod.active",1);set("plink.active",1)
+ live.refresh()
+ for i,t in ipairs(live.targets) do if t.guid==legacyGuid and t.p==0 then live.target=i end end
+ live.load_settings()
+ assert(live.source==2 and math.abs(live.low-.4)<.0001)
+ live.low=.09;live.high=.12;live.sensitivity=.1;live.update_link()
+ local found=false
+ for _,m in ipairs(live.matrix()) do if m.index==live.target then
+   assert(m.bounded and m.active and math.abs(m.base-.09)<.0001 and math.abs(m.scale-.03)<.0001)
+   found=true
+ end end
+ assert(found,"Legacy migration missing")
  local ok,chunk=R.GetTrackStateChunk(tr,"",false)
  assert(ok and chunk:find("PLINK",1,true),"No persisted native link state")
 end

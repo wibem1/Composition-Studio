@@ -1,7 +1,7 @@
 name: Event Realtime Native REAPER
 on:
   push:
-    branches: [fix/event-modulation-range]
+    branches: [fix/event-modulation-signal-path]
     paths:
       - 'experiments/event-realtime/**'
       - '.github/workflows/event-realtime-native.yml'
@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgtk-3-0t64 libasound2t64 lua5.4
       - name: Fetch REAPER 7.83
         run: |
@@ -29,7 +31,7 @@ jobs:
           import pathlib, os
           source=pathlib.Path('src/ui/event_modulation.lua').read_text()
           code=source.split('local code=[====[',1)[1].split(']====]',1)[0]
-          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'profile/Effects/CompositionStudio_EventRealtime_081.jsfx'
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'profile/Effects/CompositionStudio_EventRealtime_090.jsfx'
           dest.write_text(code)
           PY
           cp 'experiments/event-realtime/Realtime Probe Target.jsfx' "$RUNNER_TEMP/profile/Effects/"
@@ -52,6 +54,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/studio-profile/Effects"
           touch "$RUNNER_TEMP/studio-profile/reaper.ini"
           cp 'experiments/event-realtime/Realtime Probe Target.jsfx' "$RUNNER_TEMP/studio-profile/Effects/"
+          git show d973b200029ae32eaf82153f8ad2c12e041570ee:src/ui/event_modulation.lua > "$RUNNER_TEMP/legacy.lua"
+          python - <<'PY'
+          import pathlib, os
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          code=(root/'legacy.lua').read_text().split('local code=[====[',1)[1].split(']====]',1)[0]
+          (root/'studio-profile/Effects/CompositionStudio_EventRealtime_081.jsfx').write_text(code)
+          PY
           export EVENT_REALTIME_REPORT="$RUNNER_TEMP/report/studio-link.txt"
           export EVENT_REALTIME_ROOT="$GITHUB_WORKSPACE"
           xvfb-run -a "$RUNNER_TEMP/reaper_linux_x86_64/REAPER/reaper" -newinst -cfgfile "$RUNNER_TEMP/studio-profile/reaper.ini" -nosplash -new "$GITHUB_WORKSPACE/experiments/event-realtime/studio_link_probe.lua" > "$RUNNER_TEMP/report/studio-link.log" 2>&1 &
