@@ -1,7 +1,7 @@
 name: Event Realtime Native REAPER
 on:
   push:
-    branches: [fix/event-modulation-absolute]
+    branches: [research/event-modulation-direct]
     paths:
       - 'experiments/event-realtime/**'
       - '.github/workflows/event-realtime-native.yml'
@@ -31,7 +31,7 @@ jobs:
           import pathlib, os
           source=pathlib.Path('src/ui/event_modulation.lua').read_text()
           code=source.split('local code=[====[',1)[1].split(']====]',1)[0]
-          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'profile/Effects/CompositionStudio_EventRealtime_091.jsfx'
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'profile/Effects/CompositionStudio_EventRealtime_092.jsfx'
           dest.write_text(code)
           PY
           cp 'experiments/event-realtime/Realtime Probe Target.jsfx' "$RUNNER_TEMP/profile/Effects/"

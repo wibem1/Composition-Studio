@@ -49,6 +49,7 @@ local function exercise(label, format, patterns)
   R.SetMediaTrackInfo_Value(track, "I_RECMON", 1)
   R.SetMediaTrackInfo_Value(track, "I_RECINPUT", 4096 + 62 * 32)
   add_notes(track)
+  if label=="ReaEQ" then exact_fx(track,"ReaSynth","VST") end
   local fx, guid = exact_fx(track, label, format)
   local env = setmetatable({vocal_view = {}}, {__index = _G})
   assert(loadfile(srcfile, "t", env))()
@@ -239,6 +240,12 @@ local function exercise(label, format, patterns)
       end
       error("Could not recover the parameter by FX GUID and parameter")
     end
+    if label=="ReaEQ" then
+      s.remove()
+      assert(#s.matrix()==0,"Effect link remained after removal")
+      R.DeleteTrack(track)
+      return overall
+    end
     local second
     for i,t in ipairs(s.targets) do
       if t.guid==guid and t.p~=p and
@@ -282,9 +289,9 @@ local function exercise(label, format, patterns)
       return utilisation
     end
     local active_cpu=measure_cpu()
-    for _,m in ipairs(s.matrix()) do assert(R.TrackFX_SetEnabled(track,m.src,false)) end
+    for _,m in ipairs(s.matrix()) do R.TrackFX_SetEnabled(track,m.src,false); assert(not R.TrackFX_GetEnabled(track,m.src)) end
     local bypass_cpu=measure_cpu()
-    for _,m in ipairs(s.matrix()) do assert(R.TrackFX_SetEnabled(track,m.src,true)) end
+    for _,m in ipairs(s.matrix()) do R.TrackFX_SetEnabled(track,m.src,true); assert(R.TrackFX_GetEnabled(track,m.src)) end
     trace("%s REAPER process CPU, percent of one core: two sources %.2f, sources bypassed %.2f",
       label,active_cpu,bypass_cpu)
     local name=label:gsub(" ","-")
@@ -373,6 +380,7 @@ local function run()
     {"Bazille", "VST3", {"^filt.*cutoff", "cutoff"}},
     {"Surge XT", "VST3", {"^filter 1 cutoff", "cutoff"}},
     {"ReaSynth", "VST", {"square.*mix", "saw.*mix", "saw"}},
+    {"ReaEQ", "VST", {"^freq", "frequency"}},
   }) do
     local ok, pass = xpcall(function() return exercise(table.unpack(spec)) end, debug.traceback)
     if not ok then

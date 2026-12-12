@@ -513,8 +513,7 @@ sliderchange(255+65536);
           local _,ident=R.TrackFX_GetParamIdent(track,i,p,"")
           local section=""
           if R.TrackFX_GetParamSectionName then
-            local ok,value=R.TrackFX_GetParamSectionName(track,i,p,"")
-            if ok and type(value)=="string" then section=value end
+            section=R.TrackFX_GetParamSectionName(track,i,p) or ""
           end
           local category,score=classify(name,pn)
           local step,minimum,maximum=parameter_step(track,i,p)
