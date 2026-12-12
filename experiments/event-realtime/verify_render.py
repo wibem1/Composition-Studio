@@ -39,7 +39,8 @@ for name,base,lo,hi,sensitivity,enabled,reverse in [('range-low',.4,.05,.1,.5,1,
         width=f.getsampwidth(); data=f.readframes(f.getnframes())
     for (a,b),velocity,gate in zip(windows,expected[1],expected[7]):
         actual=statistics.mean(int.from_bytes(data[i:i+width],'little',signed=True)/(2**(8*width-1)) for i in range(int(a*48000)*2*width,int(b*48000)*2*width,2*width))*2
-        delta=(min(1,velocity*sensitivity)*(hi+lo)-lo)*(-1 if reverse else 1)
+        signal=min(1,velocity*sensitivity)
+        delta=(1-signal if reverse else signal)*(hi+lo)-lo
         target=max(max(0,base-lo),min(min(1,base+hi),base+enabled*gate*delta))
         assert abs(actual-target)<.003,(name,actual,target)
         assert max(0,base-lo)-.001<=actual<=min(1,base+hi)+.001

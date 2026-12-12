@@ -1,0 +1,16 @@
+desc:Composition Studio instrument link test source
+slider1:0<0,1,0.0001>Ramp
+slider2:0<0,1,1{Run,Hold}>Mode
+slider3:0.4<0,1,0.0001>Fixed value
+in_pin:none
+out_pin:none
+
+@init
+ext_noinit = 1;
+cursor = 0;
+
+@block
+cursor += samplesblock / srate;
+phase = cursor - 2 * floor(cursor / 2);
+slider1 = slider2 ? slider3 : 0.4 + (2 * abs(phase - 1) - 1) * 0.25;
+sliderchange(1);

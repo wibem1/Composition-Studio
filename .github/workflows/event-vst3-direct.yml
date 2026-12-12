@@ -1,0 +1,122 @@
+name: Event real instrument acceptance
+on:
+  push:
+    branches: [research/event-modulation-direct]
+    paths:
+      - '.github/workflows/event-vst3-direct.yml'
+      - 'experiments/event-realtime/vst3_direct_probe.lua'
+      - 'experiments/event-realtime/verify_instrument_audio.py'
+      - 'experiments/event-realtime/native_ramp_probe.lua'
+      - 'experiments/event-realtime/Instrument Link Ramp.jsfx'
+      - 'experiments/event-realtime/instrument_controller_probe.lua'
+      - 'src/ui/event_modulation.lua'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  instruments:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y xvfb xauth libgtk-3-0t64 libasound2t64 libxcb-keysyms1 jackd2 lua5.4
+      - name: Install REAPER 7.86 and isolated instrument bundles
+        id: install
+        run: |
+          curl -fsSL --retry 2 https://www.reaper.fm/files/7.x/reaper786_linux_x86_64.tar.xz -o "$RUNNER_TEMP/reaper.tar.xz"
+          printf '%s  %s\n' c2f9d8616bd1dc6175993b82451e1c6e352c6761e7ae6d72400a3f3dfb03bedb "$RUNNER_TEMP/reaper.tar.xz" | sha256sum -c
+          tar -xJf "$RUNNER_TEMP/reaper.tar.xz" -C "$RUNNER_TEMP"
+          curl -fsSL --retry 2 https://github.com/surge-synthesizer/releases-xt/releases/download/1.3.4/surge-xt-linux-x64-1.3.4.deb -o "$RUNNER_TEMP/surge.deb"
+          sudo apt-get install -y "$RUNNER_TEMP/surge.deb"
+          test -f '/usr/lib/vst3/Surge XT.vst3/Contents/x86_64-linux/Surge XT.so'
+          curl -fsSL --retry 2 https://dl.u-he.com/releases/Bazille_113_16518_Linux.tar.xz -o "$RUNNER_TEMP/bazille.tar.xz"
+          printf '%s  %s\n' b221f370883f2a5181e4c9b3a8c366baba383cd40c1948479fdb755d425d885b "$RUNNER_TEMP/bazille.tar.xz" a6e55064487f624147d515b9ae5fc79a568b69746675b2083abde628ca7bb151 "$RUNNER_TEMP/surge.deb" | sha256sum -c
+          mkdir -p "$HOME/.vst3"
+          ln -s '/usr/lib/vst3/Surge XT.vst3' "$HOME/.vst3/Surge XT.vst3"
+          tar -xJf "$RUNNER_TEMP/bazille.tar.xz" -C "$RUNNER_TEMP"
+          mkdir -p "$HOME/.u-he" "$HOME/.vst3/Bazille.vst3/Contents/x86_64-linux" "$HOME/.clap"
+          cp -a "$RUNNER_TEMP/Bazille-16518/Bazille" "$HOME/.u-he/"
+          ln -s "$HOME/.u-he/Bazille/Bazille.64.so" "$HOME/.vst3/Bazille.vst3/Contents/x86_64-linux/Bazille.so"
+          ln -s "$HOME/.u-he/Bazille/Bazille.64.so" "$HOME/.clap/Bazille.clap"
+          for plugin in "$HOME/.u-he/Bazille/Bazille.64.so" '/usr/lib/vst3/Surge XT.vst3/Contents/x86_64-linux/Surge XT.so'; do
+            ldd "$plugin" | tee /dev/stderr | awk '/not found/{missing=1} END{exit missing}'
+          done
+      - name: Run real instrument probe
+        run: |
+          luac5.4 -p experiments/event-realtime/vst3_direct_probe.lua
+          mkdir -p "$RUNNER_TEMP/profile" "$RUNNER_TEMP/report"
+          printf '[audioconfig]\naudiodev=dummy\nmode=0\n\n[reaper]\naudiocfgopen=0\nlinux_audio_mode=0\nlinux_audio_srate=48000\nlinux_audio_bsize=128\nvstpath=%s/.vst3\nvstpath64=%s/.vst3\n' "$HOME" "$HOME" > "$RUNNER_TEMP/profile/reaper.ini"
+          export EVENT_REALTIME_REPORT="$RUNNER_TEMP/report/result.txt"
+          xvfb-run -a "$RUNNER_TEMP/reaper_linux_x86_64/REAPER/reaper" -newinst -cfgfile "$RUNNER_TEMP/profile/reaper.ini" -nosplash -new "$GITHUB_WORKSPACE/experiments/event-realtime/vst3_direct_probe.lua" > "$RUNNER_TEMP/report/host.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 180); do
+            test -s "$EVENT_REALTIME_REPORT" && break
+            kill -0 "$pid" || break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/report/host.log"
+          find "$RUNNER_TEMP/profile" -name 'reaper-vstplugins*.ini' -exec cp {} "$RUNNER_TEMP/report/" \; -exec cat {} \;
+          cat "$EVENT_REALTIME_REPORT"
+          grep -qx PASS "$EVENT_REALTIME_REPORT"
+          python experiments/event-realtime/verify_instrument_audio.py "$RUNNER_TEMP/report"
+      - name: Start live JACK dummy device
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          jackd -r -d dummy -r 48000 -p 128 > "$RUNNER_TEMP/report/jack.log" 2>&1 &
+          jack_wait -w -t 10
+          jack_lsp
+      - name: Isolate JSFX to real instrument transfer
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          luac5.4 -p experiments/event-realtime/native_ramp_probe.lua
+          mkdir -p "$RUNNER_TEMP/ramp-profile/Effects" "$RUNNER_TEMP/report"
+          cp "$RUNNER_TEMP/profile/reaper.ini" "$RUNNER_TEMP/ramp-profile/reaper.ini"
+          cp 'experiments/event-realtime/Instrument Link Ramp.jsfx' "$RUNNER_TEMP/ramp-profile/Effects/"
+          export EVENT_REALTIME_REPORT="$RUNNER_TEMP/report/native-ramp.txt"
+          xvfb-run -a "$RUNNER_TEMP/reaper_linux_x86_64/REAPER/reaper" -newinst -cfgfile "$RUNNER_TEMP/ramp-profile/reaper.ini" -nosplash -new "$GITHUB_WORKSPACE/experiments/event-realtime/native_ramp_probe.lua" > "$RUNNER_TEMP/report/native-ramp-host.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            test -s "$EVENT_REALTIME_REPORT" && break
+            kill -0 "$pid" || break
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/report/native-ramp-host.log"
+          cat "$EVENT_REALTIME_REPORT"
+          grep -qx PASS "$EVENT_REALTIME_REPORT"
+      - name: Compare release and research controller in the native host
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          luac5.4 -p experiments/event-realtime/instrument_controller_probe.lua
+          mkdir -p "$RUNNER_TEMP/controller-profile/Effects"
+          cp "$RUNNER_TEMP/profile/reaper.ini" "$RUNNER_TEMP/controller-profile/reaper.ini"
+          curl -fsSL "https://raw.githubusercontent.com/wibem1/Composition-Studio/8a6affc3ba0ce75cde5a61c10b557c824a9c1be3/src/ui/event_modulation.lua" -o "$RUNNER_TEMP/test5.lua"
+          export EVENT_REALTIME_LEGACY="$RUNNER_TEMP/test5.lua"
+          export EVENT_REALTIME_CLOCK_TICKS="$(getconf CLK_TCK)"
+          status=0
+          for version in test5 research; do
+            export EVENT_REALTIME_REPORT="$RUNNER_TEMP/report/controller-$version.txt"
+            export EVENT_REALTIME_CONTROLLER="$RUNNER_TEMP/test5.lua"
+            if [[ "$version" == research ]]; then
+              export EVENT_REALTIME_CONTROLLER="$GITHUB_WORKSPACE/src/ui/event_modulation.lua"
+            fi
+            xvfb-run -a "$RUNNER_TEMP/reaper_linux_x86_64/REAPER/reaper" -newinst -cfgfile "$RUNNER_TEMP/controller-profile/reaper.ini" -nosplash -new "$GITHUB_WORKSPACE/experiments/event-realtime/instrument_controller_probe.lua" > "$RUNNER_TEMP/report/controller-$version-host.log" 2>&1 &
+            pid=$!
+            for i in $(seq 1 60); do
+              test -s "$EVENT_REALTIME_REPORT" && break
+              kill -0 "$pid" || break
+              sleep 1
+            done
+            kill "$pid" 2>/dev/null || true
+            cat "$RUNNER_TEMP/report/controller-$version-host.log"
+            if test -s "$EVENT_REALTIME_REPORT"; then cat "$EVENT_REALTIME_REPORT"; fi
+            if [[ "$version" == research ]]; then grep -qx PASS "$EVENT_REALTIME_REPORT" || status=1; fi
+          done
+          python experiments/event-realtime/verify_instrument_audio.py "$RUNNER_TEMP/report" linked || status=1
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-instrument-report
+          path: ${{ runner.temp }}/report/
