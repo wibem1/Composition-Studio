@@ -314,12 +314,12 @@ local function preview(row)
 end
 
 
--- Realtime candidate 0.9.0-dev; no automation envelopes are written.
+-- Realtime candidate 0.9.1-dev; no automation envelopes are written.
 local live=(function()
-  local s={source=2,target=1,depth=.65,attack=10,release=100,targets={},all=true,filter="",range=false,low=.15,high=.85,reverse=false,sensitivity=1,status="Eine Instrumentenspur auswählen."}
-  local filename="CompositionStudio_EventRealtime_090.jsfx"
+  local s={source=2,target=1,depth=.65,attack=10,release=100,targets={},all=true,filter="",range=true,low=0,high=.25,absolute=.5,reverse=false,sensitivity=1,status="Eine Instrumentenspur auswählen."}
+  local filename="CompositionStudio_EventRealtime_091.jsfx"
   local fxname="JS:"..filename
-  local code=[====[desc:Composition Studio - Event Modulation Realtime 0.9.0-dev
+  local code=[====[desc:Composition Studio - Event Modulation Realtime 0.9.1-dev
 tags:MIDI modulation
 slider1:0<0,1,0.001>Pitch output
 slider2:0<0,1,0.001>Velocity output
@@ -338,6 +338,9 @@ slider14:0<0,1,0.0001>Range start
 slider15:1<0,1,0.0001>Range end
 slider16:2<1,8,1>Event source
 slider17:0<0,1,0.0001>Bounded output
+slider18:0.5<0,1,0.0001>Absolute base
+slider19:1<0,1,1>Modulation enabled
+slider20:0<0,1,1>Reverse
 in_pin:none
 out_pin:none
 
@@ -418,7 +421,12 @@ slider6=smooth(slider6,min(1,tl*slider13));
 slider7=smooth(slider7,min(1,tn*slider13));
 slider8=smooth(slider8,min(1,tg*slider13));
 raw=slider16==1 ? slider1 : slider16==2 ? slider2 : slider16==3 ? slider3 : slider16==4 ? slider4 : slider16==5 ? slider5 : slider16==6 ? slider6 : slider16==7 ? slider7 : slider8;
-slider17=slider14+(slider15-slider14)*max(0,min(1,raw));
+raw=max(0,min(1,raw));
+// No held notes: return to the explicitly selected base. Gate is smoothed.
+weight=slider19*(held>0);
+delta=(slider20 ? -1 : 1)*(raw*(slider15+slider14)-slider14);
+slider17=max(max(0,slider18-slider14),min(min(1,slider18+slider15),slider18+weight*delta));
+slider19==0 || (slider14==0 && slider15==0) ? slider17=slider18;
 sliderchange(255+65536);
 ]====]
   local names={"Tonhöhe","Anschlag","Intervall","Wiederholung","Akkorddichte","Legato","Zufall","Gate"}
@@ -529,6 +537,13 @@ sliderchange(255+65536);
     if bounded then
       local _,pn=R.TrackFX_GetParamName(tr,src,16,"")
       if pn~="Bounded output" then return end
+      local _,absoluteName=R.TrackFX_GetParamName(tr,src,17,"")
+      if absoluteName=="Absolute base" then
+        local absolute=R.TrackFX_GetParam(tr,src,17)
+        local lo=R.TrackFX_GetParam(tr,src,13)
+        local hi=R.TrackFX_GetParam(tr,src,14)
+        return {src=src,source=math.floor(R.TrackFX_GetParam(tr,src,15)+.5),active=active==1 and R.TrackFX_GetParam(tr,src,18)>.5,scale=lo+hi,base=absolute,low=lo,high=hi,reverse=R.TrackFX_GetParam(tr,src,19)>.5,absolute=true,bounded=true,raw=R.TrackFX_GetParamNormalized(tr,src,16)}
+      end
       local start=R.TrackFX_GetParam(tr,src,13)
       local finish=R.TrackFX_GetParam(tr,src,14)
       return {src=src,source=math.floor(R.TrackFX_GetParam(tr,src,15)+.5),active=active==1,scale=finish-start,base=start,offset=0,bounded=true,raw=R.TrackFX_GetParamNormalized(tr,src,16)}
@@ -568,65 +583,66 @@ sliderchange(255+65536);
     local tr,P,t,fx=selected()
     writable(P,tr)
     local m=assert(owned(tr,fx,t.p),"Keine eigene Verknüpfung.")
+    assert(m.absolute,"Altverbindung zuerst bearbeiten und Änderungen übernehmen.")
     transaction(P,"Event Modulation A/B",function()
-      local prefix="param."..t.p.."."
-      assert(R.TrackFX_SetNamedConfigParm(tr,fx,prefix.."mod.active",m.active and "0" or "1"))
-      assert(R.TrackFX_SetNamedConfigParm(tr,fx,prefix.."plink.active",m.active and "0" or "1"))
+      assert(R.TrackFX_SetParam(tr,m.src,18,m.active and 0 or 1))
+      if m.active then
+        assert(R.TrackFX_SetParam(tr,m.src,16,m.base))
+      end
     end)
-    s.status=m.active and "Modulation deaktiviert." or "Modulation aktiviert."
+    s.status=m.active and "Modulation deaktiviert; Grundwert bleibt erhalten." or "Modulation aktiviert."
   end
   local function parameters(tr,fx,t,m)
-    local base=m and m.base or R.TrackFX_GetParamNormalized(tr,fx,t.p)
-    local depth=s.depth
-    if s.range then
-      assert(s.low>=0 and s.high<=1 and s.low<s.high,"Untergrenze muss kleiner als Obergrenze sein.")
-      base=s.reverse and s.high or s.low
-      depth=(s.high-s.low)*(s.reverse and -1 or 1)
-    end
-    assert(type(base)=="number" and base>=0 and base<=1,"Ungültiger Ausgangswert.")
-    return base,math.max(0,math.min(1,base+depth))-base
+    local base=s.absolute
+    assert(type(base)=="number" and base>=0 and base<=1,"Ungültiger Absolutwert.")
+    assert(s.low>=0 and s.low<=1 and s.high>=0 and s.high<=1,"Ungültige Modulationsanteile.")
+    return base,s.low,s.high
   end
-  local function configure(tr,fx,t,src,base,depth,active)
+  local function configure(tr,fx,t,src,base,lo,hi,active)
     assert(R.TrackFX_SetParam(tr,src,8,s.attack))
     assert(R.TrackFX_SetParam(tr,src,9,s.release))
     assert(R.TrackFX_SetParam(tr,src,10,3))
     assert(R.TrackFX_SetParam(tr,src,12,s.sensitivity))
-    assert(R.TrackFX_SetParam(tr,src,13,base))
-    assert(R.TrackFX_SetParam(tr,src,14,base+depth))
+    assert(R.TrackFX_SetParam(tr,src,13,lo))
+    assert(R.TrackFX_SetParam(tr,src,14,hi))
     assert(R.TrackFX_SetParam(tr,src,15,s.source))
+    assert(R.TrackFX_SetParam(tr,src,17,base))
+    assert(R.TrackFX_SetParam(tr,src,18,active and 1 or 0))
+    assert(R.TrackFX_SetParam(tr,src,19,s.reverse and 1 or 0))
+    assert(R.TrackFX_SetParam(tr,src,16,base))
     local prefix="param."..t.p.."."
     local function set(k,v) assert(R.TrackFX_SetNamedConfigParm(tr,fx,prefix..k,tostring(v)),"Parameterlink: "..k) end
     set("plink.effect",src);set("plink.param",16)
     set("plink.scale",1);set("plink.offset",0);set("mod.baseline",0)
-    set("mod.active",active and 1 or 0);set("plink.active",active and 1 or 0)
+    set("mod.active",1);set("plink.active",1)
     local m=assert(owned(tr,fx,t.p),"Verknüpfung nicht lesbar.")
-    assert(m.src==src and m.source==s.source and m.active==active and math.abs(m.scale-depth)<.0001 and math.abs(m.base-base)<.0001,"Parameterlink stimmt nicht.")
+    assert(m.absolute and m.src==src and m.source==s.source and m.active==active and math.abs(m.low-lo)<.0002 and math.abs(m.high-hi)<.0002 and math.abs(m.base-base)<.0002,"Parameterlink stimmt nicht.")
   end
   local function add_source(tr)
     install()
     local src=R.TrackFX_AddByName(tr,fxname,false,-1000)
-    assert(src>=0 and R.TrackFX_GetNumParams(tr,src)>=17,"JSFX konnte nicht geladen werden.")
+    assert(src>=0 and R.TrackFX_GetNumParams(tr,src)>=20,"JSFX konnte nicht geladen werden.")
     return src
   end
   local function link()
     local tr,P,t,fx=selected()
     H.check(P,tr,fx,t.p)
-    local base,depth=parameters(tr,fx,t)
-    transaction(P,"Event Modulation Realtime 0.9.0-dev",function()
+    local base,lo,hi=parameters(tr,fx,t)
+    transaction(P,"Event Modulation Realtime 0.9.1-dev",function()
       local src=add_source(tr)
       fx=locate(tr,t.guid)
       assert(src<fx,"Echtzeitmodulator muss vor dem Ziel stehen.")
-      configure(tr,fx,t,src,base,depth,true)
+      configure(tr,fx,t,src,base,lo,hi,true)
     end)
     s.status="Verknüpfung eingerichtet. Keine Automationskurve."
   end
   local function load_settings()
     local tr,P,t,fx=selected()
     local m=assert(owned(tr,fx,t.p),"Keine eigene Verknüpfung.")
-    s.source=m.source;s.depth=m.scale
-    s.low=math.max(0,math.min(1,math.min(m.base,m.base+m.scale)))
-    s.high=math.max(0,math.min(1,math.max(m.base,m.base+m.scale)))
-    s.reverse=m.scale<0;s.range=s.high>s.low
+    s.source=m.source;s.absolute=math.max(0,math.min(1,m.base))
+    s.low=m.absolute and m.low or math.max(0,-m.scale)
+    s.high=m.absolute and m.high or math.max(0,m.scale)
+    s.reverse=m.absolute and m.reverse or false;s.range=true
     s.attack=R.TrackFX_GetParam(tr,m.src,8)
     s.release=R.TrackFX_GetParam(tr,m.src,9)
     local _,pn=R.TrackFX_GetParamName(tr,m.src,12,"")
@@ -637,14 +653,14 @@ sliderchange(255+65536);
     local tr,P,t,fx=selected()
     writable(P,tr)
     local m=assert(owned(tr,fx,t.p),"Keine eigene Verknüpfung.")
-    local base,depth=parameters(tr,fx,t,m)
+    local base,lo,hi=parameters(tr,fx,t,m)
     transaction(P,"Event Modulation Einstellungen",function()
       local src=m.src
-      local _,pn=R.TrackFX_GetParamName(tr,src,16,"")
+      local _,pn=R.TrackFX_GetParamName(tr,src,17,"")
       -- Legacy source instances can be shared. Never modify them in place.
-      if pn~="Bounded output" then src=add_source(tr);fx=locate(tr,t.guid) end
+      if pn~="Absolute base" then src=add_source(tr);fx=locate(tr,t.guid) end
       assert(src<fx,"Echtzeitmodulator muss vor dem Ziel stehen.")
-      configure(tr,fx,t,src,base,depth,m.active)
+      configure(tr,fx,t,src,base,lo,hi,m.active)
     end)
     s.status="Einstellungen übernommen."
   end
@@ -676,14 +692,15 @@ sliderchange(255+65536);
       end
       R.ImGui_EndCombo(ctx)
     end
-    changed,s.range=R.ImGui_Checkbox(ctx,"Festen Modulationsbereich verwenden",s.range)
-    if s.range then
-      changed,s.low=R.ImGui_SliderDouble(ctx,"Untergrenze##live",s.low,0,1,"%.2f")
-      changed,s.high=R.ImGui_SliderDouble(ctx,"Obergrenze##live",s.high,0,1,"%.2f")
-      changed,s.reverse=R.ImGui_Checkbox(ctx,"Richtung umkehren",s.reverse)
-    else
-      changed,s.depth=R.ImGui_SliderDouble(ctx,"Intensität##live",s.depth,-1,1)
+    changed,s.absolute=R.ImGui_SliderDouble(ctx,"Absolutwert (Grundstellung)##live",s.absolute,0,1,"%.3f")
+    if R.ImGui_Button(ctx,"Aktuellen Zielwert als Grundwert übernehmen") then
+      attempt(function() local tr,P,t,fx=selected();s.absolute=R.TrackFX_GetParamNormalized(tr,fx,t.p) end)
     end
+    changed,s.low=R.ImGui_SliderDouble(ctx,"Modulation nach unten##live",s.low,0,1,"%.3f")
+    changed,s.high=R.ImGui_SliderDouble(ctx,"Modulation nach oben##live",s.high,0,1,"%.3f")
+    changed,s.reverse=R.ImGui_Checkbox(ctx,"Richtung umkehren",s.reverse)
+    if R.ImGui_Button(ctx,"Modulation auf null setzen") then s.low=0;s.high=0 end
+    R.ImGui_TextWrapped(ctx,string.format("Zielbereich: %.1f bis %.1f %%",100*math.max(0,s.absolute-s.low),100*math.min(1,s.absolute+s.high)))
     changed,s.sensitivity=R.ImGui_SliderDouble(ctx,"Empfindlichkeit##live",s.sensitivity,.1,8,"%.2fx")
     changed,s.attack=R.ImGui_SliderDouble(ctx,"Attack (ms)##live",s.attack,0,2000)
     changed,s.release=R.ImGui_SliderDouble(ctx,"Release (ms)##live",s.release,0,5000)

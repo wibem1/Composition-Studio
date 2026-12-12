@@ -30,7 +30,7 @@ local function run()
  assert(live.targets[live.target].guid==guid and live.targets[live.target].p==0,"Learn failed")
  for i,t in ipairs(live.targets) do if t.guid==guid and t.p==0 then live.target=i;break end end
  assert(live.targets[live.target].guid==guid and live.targets[live.target].p==0)
- live.source=2;live.depth=1;live.attack=0;live.release=0
+ live.source=2;live.absolute=0;live.low=0;live.high=1;live.attack=0;live.release=0
  live.link()
  assert(R.TrackFX_GetCount(tr)==2,"Expected source and target")
  local target=1
@@ -57,7 +57,7 @@ local function run()
  local rows=live.matrix()
  assert(#rows==1 and rows[1].active and rows[1].source==2,"Matrix detection failed")
  live.toggle()
- assert(get("plink.active")==0 and get("mod.active")==0,"A/B disable failed")
+ assert(get("plink.active")==1 and get("mod.active")==1,"A/B disable failed")
  rows=live.matrix();assert(#rows==1 and not rows[1].active,"Disabled link missing")
  live.toggle()
  assert(get("plink.active")==1 and get("mod.active")==1,"A/B enable failed")
@@ -67,7 +67,7 @@ local function run()
  live.refresh()
  touch={true,1,dst2,0};live.learn()
  assert(live.targets[live.target].guid==guid2)
- live.source=3;live.range=true;live.low=.2;live.high=.8;live.reverse=true
+ live.source=3;live.absolute=.5;live.low=.2;live.high=.3;live.reverse=true
  live.attack=25;live.release=200
  live.link()
  assert(R.TrackFX_GetCount(tr)==4)
@@ -75,23 +75,23 @@ local function run()
  local a,b
  for _,m in ipairs(rows) do if m.source==2 then a=m elseif m.source==3 then b=m end end
  assert(a and b and a.src~=b.src,"Shared smoothing source")
- assert(math.abs(a.scale-1)<1e-6 and math.abs(b.scale+.6)<1e-6 and math.abs(b.base-.8)<1e-6,"Range config incorrect")
+ assert(math.abs(a.scale-1)<1e-6 and math.abs(b.scale-.5)<1e-6 and math.abs(b.base-.5)<1e-6,"Range config incorrect")
  assert(math.abs(R.TrackFX_GetParam(tr,a.src,8))<1e-6 and math.abs(R.TrackFX_GetParam(tr,b.src,8)-25)<1e-6,"Independent smoothing failed")
  live.refresh();assert(#live.matrix()==2,"Matrix rediscovery failed")
  for _,m in ipairs(live.matrix()) do if m.source==3 then live.target=m.index end end
  live.load_settings()
- assert(math.abs(live.low-.2)<1e-6 and math.abs(live.high-.8)<1e-6 and live.reverse)
- live.low=.3;live.high=.7;live.reverse=false;live.sensitivity=2;live.update_link()
+ assert(math.abs(live.low-.2)<1e-6 and math.abs(live.high-.3)<1e-6 and live.reverse)
+ live.absolute=.4;live.low=.1;live.high=.2;live.reverse=false;live.sensitivity=2;live.update_link()
  assert(R.TrackFX_GetCount(tr)==4,"Unexpected new FX")
  for _,m in ipairs(live.matrix()) do
   if m.source==3 then
-   assert(math.abs(m.base-.3)<1e-6 and math.abs(m.scale-.4)<1e-6)
+   assert(math.abs(m.base-.4)<1e-6 and math.abs(m.scale-.3)<1e-6)
    assert(math.abs(R.TrackFX_GetParam(tr,m.src,12)-2)<1e-6)
   else assert(math.abs(m.scale-1)<1e-6) end
  end
- live.range=true;live.low=.09;live.high=.12;live.reverse=false;live.sensitivity=.1;live.update_link()
+ live.absolute=.37;live.low=0;live.high=0;live.reverse=false;live.sensitivity=.1;live.update_link()
  live.load_settings()
- assert(math.abs(live.low-.09)<.0001 and math.abs(live.high-.12)<.0001)
+ assert(math.abs(live.low)<.0001 and math.abs(live.high)<.0001 and math.abs(live.absolute-.37)<.0001)
  assert(math.abs(live.sensitivity-.1)<.0001)
  -- Explicitly exercise an old link, including a nonzero baseline.
  local legacy=R.TrackFX_AddByName(tr,"JS:CompositionStudio_EventRealtime_081.jsfx",false,-1000)
@@ -104,8 +104,8 @@ local function run()
  live.refresh()
  for i,t in ipairs(live.targets) do if t.guid==legacyGuid and t.p==0 then live.target=i end end
  live.load_settings()
- assert(live.source==2 and math.abs(live.low-.4)<.0001)
- live.low=.09;live.high=.12;live.sensitivity=.1;live.update_link()
+ assert(live.source==2 and math.abs(live.absolute-.4)<.0001)
+ live.absolute=.09;live.low=0;live.high=.03;live.sensitivity=.1;live.update_link()
  local found=false
  for _,m in ipairs(live.matrix()) do if m.index==live.target then
    assert(m.bounded and m.active and math.abs(m.base-.09)<.0001 and math.abs(m.scale-.03)<.0001)

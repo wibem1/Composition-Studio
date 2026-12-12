@@ -1,7 +1,7 @@
 name: Build and validate realtime Studio update
 on:
   push:
-    branches: [fix/event-modulation-signal-path]
+    branches: [fix/event-modulation-absolute]
     paths:
       - '.github/workflows/build-realtime-studio.yml'
       - 'src/**'
@@ -43,5 +43,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add 'Composition Studio.lua' Composition-Studio-Update.lua Composition-Studio-Offline-Install.lua
           git diff --cached --quiet && exit 0
-          git commit -m "Build verified Composition Studio 1.9-test4 artifacts"
-          git push origin HEAD:refs/heads/fix/event-modulation-signal-path
+          git commit -m "Build verified Composition Studio 1.9-test5 artifacts"
+          git push origin HEAD:refs/heads/fix/event-modulation-absolute
