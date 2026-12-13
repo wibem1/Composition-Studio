@@ -1,9 +1,11 @@
 name: Build and validate realtime Studio update
 on:
   push:
-    branches: [research/event-modulation-direct]
+    branches: [feat/event-modulation-range]
     paths:
       - 'src/core/header.lua'
+      - 'src/ui/event_modulation.lua'
+      - 'experiments/event-realtime/studio_range_probe.lua'
       - 'src/core/session.lua'
       - '.github/workflows/build-realtime-studio.yml'
       - 'experiments/event-realtime/studio_install_probe.lua'
@@ -51,7 +53,9 @@ jobs:
           export STUDIO_TEST_INSTALLED="$RUNNER_TEMP/Installed Composition Studio.lua"
           export STUDIO_TEST_ARTIFACT="$GITHUB_WORKSPACE/Composition Studio.lua"
           export STUDIO_TEST_INSTALLER="$GITHUB_WORKSPACE/Composition-Studio-Offline-Install.lua"
-          git show '8a6affc3ba0ce75cde5a61c10b557c824a9c1be3:Composition Studio.lua' > "$STUDIO_TEST_INSTALLED"
+          export STUDIO_TEST_RANGE_SOURCE="$GITHUB_WORKSPACE/src/ui/event_modulation.lua"
+          export STUDIO_TEST_RANGE_PROBE="$GITHUB_WORKSPACE/experiments/event-realtime/studio_range_probe.lua"
+          git show '3805855c9945c3243c8d9f2ef42a4f3da7eb14d8:Composition Studio.lua' > "$STUDIO_TEST_INSTALLED"
           xvfb-run -a "$RUNNER_TEMP/reaper_linux_x86_64/REAPER/reaper" -newinst -cfgfile "$RUNNER_TEMP/studio-profile/reaper.ini" -nosplash -new "$GITHUB_WORKSPACE/experiments/event-realtime/studio_install_probe.lua" > "$RUNNER_TEMP/package-report/host.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
@@ -70,10 +74,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add 'Composition Studio.lua' Composition-Studio-Update.lua Composition-Studio-Offline-Install.lua
           git diff --cached --quiet && exit 0
-          git commit -m "Build validated Composition Studio 1.9-test6 runtime and installers"
-          git push origin HEAD:refs/heads/research/event-modulation-direct
+          git commit -m "Build validated Composition Studio 1.9-test7 runtime and installers"
+          git push origin HEAD:refs/heads/feat/event-modulation-range
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: studio-1.9-test6-installation-report
+          name: studio-1.9-test7-installation-report
           path: ${{ runner.temp }}/package-report/

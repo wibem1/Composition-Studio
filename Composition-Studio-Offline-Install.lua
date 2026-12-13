@@ -42,7 +42,7 @@ end
 
 local fresh=[=====[
 -- @description Composition Studio
--- @version 1.9-test6
+-- @version 1.9-test7
 -- @author Klangwerke
 -- @about Dockable AI chat, controlled REAPER actions and MIDI composition.
 
@@ -86,7 +86,7 @@ local workflow_core=create_workflow_core({["version"]="1.0.0",["format"]="Compos
 -- END SHARED WORKFLOW CORE
 
 local SCRIPT_NAME="Composition Studio"
-local VERSION="1.9-test6"
+local VERSION="1.9-test7"
 local EXT_SECTION="CompositionStudio"
 local COMPOSITION_ENGINE_NAME="Composition Engine"
 local COMPOSITION_ENGINE_VERSION="2.3.2"
@@ -5880,20 +5880,84 @@ sliderchange(255+65536);
   local function selected_info()
     if not s.targets[s.target] then return end
     local tr,_,t,fx=selected()
+    local actual=R.TrackFX_GetParamNormalized(tr,fx,t.p)
     local now=R.time_precise()
-    if s.info_target~=t or not s.info_next or now>=s.info_next then
-      s.info_target,s.info_next=t,now+.20
+    local state=R.GetProjectStateChangeCount(s.project)
+    if s.info_target~=t or s.info_state~=state or not s.info_next or now>=s.info_next then
+      s.info_target,s.info_state,s.info_next=t,state,now+.20
       local flags=t.step>0 and string.format("Stufenweite %.4g %%",100*t.step) or "stufenlos"
       local _,value=R.TrackFX_GetFormattedParamValue(tr,fx,t.p,"")
       local has_env=R.GetFXEnvelope(tr,fx,t.p,false)
       local mod=owned(tr,fx,t.p)
+      s.info_link=mod
       local use=has_env and "Automation" or mod and (mod.active and "Moduliert" or "Deaktiviert")
         or has_modulation(tr,fx,t.p) and "Vorhandene Modulation" or "Frei"
       s.info=string.format("%s · %.1f %% (%s) · %g–%g · %s · %s",
-        t.format or "",100*R.TrackFX_GetParamNormalized(tr,fx,t.p),value or "",
+        t.format or "",100*actual,value or "",
         t.minimum,t.maximum,flags,use)
     end
     R.ImGui_TextWrapped(ctx,s.info)
+    return actual,s.info_link
+  end
+  local function bounds(base,below,above)
+    return math.max(0,base-below),math.min(1,base+above)
+  end
+  local function range_graph(actual,link)
+    local low,high=bounds(s.absolute,s.low,s.high)
+    local status="Modulationsbereich"
+    if link then
+      local applied_low,applied_high=bounds(link.base,link.low,link.high)
+      if math.abs(low-applied_low)>.00001 or math.abs(high-applied_high)>.00001 then
+        status="Vorschau · Änderungen übernehmen"
+      end
+    end
+    R.ImGui_TextWrapped(ctx,string.format("%s · %.1f–%.1f %%",status,100*low,100*high))
+
+    local width=math.max(1,select(1,R.ImGui_GetContentRegionAvail(ctx)))
+    local x,y=R.ImGui_GetCursorScreenPos(ctx)
+    local height=R.ImGui_GetFrameHeight(ctx)
+    local inset=math.min(height*.32,width*.25)
+    local left,right=x+inset,x+width-inset
+    local center=y+height*.48
+    local rail=height*.19
+    local function pos(value) return left+(right-left)*value end
+    local dl=R.ImGui_GetWindowDrawList(ctx)
+    R.ImGui_DrawList_AddRectFilled(dl,left,center-rail,right,center+rail,0xC5CEDAFF,rail)
+    if high>low then
+      R.ImGui_DrawList_AddRectFilled(dl,pos(low),center-rail,pos(high),center+rail,0x3174BAFF,rail)
+    end
+    local base_x=pos(s.absolute)
+    R.ImGui_DrawList_AddLine(dl,base_x,y+height*.10,base_x,y+height*.78,0x132A48FF,2)
+    if actual and actual==actual then
+      local actual_x=pos(math.max(0,math.min(1,actual)))
+      R.ImGui_DrawList_AddCircleFilled(dl,actual_x,y+height*.84,height*.16,0xBD4B12FF)
+    end
+    R.ImGui_Dummy(ctx,width,height*1.04)
+    R.ImGui_TextWrapped(ctx,"Skala 0–100 % · Strich: Grundwert · Punkt: aktueller Pluginwert")
+  end
+  local function range_slider(label,id,value)
+    R.ImGui_Text(ctx,label)
+    R.ImGui_SetNextItemWidth(ctx,-1)
+    local changed,percent=R.ImGui_SliderDouble(ctx,"##"..id,value*100,0,100,"%.1f %%")
+    return changed,math.max(0,math.min(100,percent))/100
+  end
+  local function draw_range()
+    local actual,link=selected_info()
+    range_graph(actual,link)
+    local low=bounds(s.absolute,s.low,s.high)
+    local changed,value=range_slider("Untergrenze","range_low",low)
+    if changed then s.low=math.max(0,s.absolute-value) end
+    changed,value=range_slider("Grundwert","range_base",s.absolute)
+    if changed then
+      attempt(function()
+        local below,above=s.low,s.high
+        set_absolute(value)
+        s.low,s.high=below,above
+      end)
+    end
+    local _,high=bounds(s.absolute,s.low,s.high)
+    changed,value=range_slider("Obergrenze","range_high",high)
+    if changed then s.high=math.max(0,value-s.absolute) end
   end
   function s.draw()
     attempt(refresh_current_track)
@@ -5916,18 +5980,19 @@ sliderchange(255+65536);
       end
       R.ImGui_EndCombo(ctx)
     end
-    attempt(selected_info)
-    local absolute
-    changed,absolute=R.ImGui_SliderDouble(ctx,"Absolutwert (Grundstellung)##live",s.absolute,0,1,"%.3f")
-    if changed then attempt(function() set_absolute(absolute) end) end
-    if R.ImGui_Button(ctx,"Aktuellen Zielwert als Grundwert übernehmen") then
-      attempt(function() local tr,P,t,fx=selected();s.absolute=R.TrackFX_GetParamNormalized(tr,fx,t.p) end)
+    if s.targets[s.target] then
+      attempt(draw_range)
+      if R.ImGui_Button(ctx,"Aktuellen Zielwert als Grundwert übernehmen") then
+        attempt(function()
+          local tr,_,t,fx=selected()
+          local below,above=s.low,s.high
+          set_absolute(R.TrackFX_GetParamNormalized(tr,fx,t.p))
+          s.low,s.high=below,above
+        end)
+      end
     end
-    changed,s.low=R.ImGui_SliderDouble(ctx,"Modulation nach unten##live",s.low,0,1,"%.3f")
-    changed,s.high=R.ImGui_SliderDouble(ctx,"Modulation nach oben##live",s.high,0,1,"%.3f")
     changed,s.reverse=R.ImGui_Checkbox(ctx,"Richtung umkehren",s.reverse)
     if R.ImGui_Button(ctx,"Modulation auf null setzen") then attempt(zero) end
-    R.ImGui_TextWrapped(ctx,string.format("Zielbereich: %.1f bis %.1f %%",100*math.max(0,s.absolute-s.low),100*math.min(1,s.absolute+s.high)))
     changed,s.sensitivity=R.ImGui_SliderDouble(ctx,"Empfindlichkeit##live",s.sensitivity,.1,8,"%.2fx")
     changed,s.attack=R.ImGui_SliderDouble(ctx,"Attack (ms)##live",s.attack,0,2000)
     changed,s.release=R.ImGui_SliderDouble(ctx,"Release (ms)##live",s.release,0,5000)
