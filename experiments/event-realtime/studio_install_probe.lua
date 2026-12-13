@@ -20,7 +20,7 @@ end
 
 local function run()
   local before=read(installed)
-  assert(before:find("-- @version 1.9-test5",1,true),"Expected the currently published version")
+  assert(before:find("-- @version 1.9-test6",1,true),"Expected the currently published version")
   R.SetExtState("CompositionStudio","ActiveScriptPath",installed,true)
   local dialogs={}
   local installer_api=setmetatable({
@@ -28,7 +28,7 @@ local function run()
   },{__index=R})
   local env=setmetatable({reaper=installer_api},{__index=_G})
   assert(loadfile(installer,"t",env))()
-  assert(#dialogs==1 and dialogs[1]:find("1.9-test6",1,true),table.concat(dialogs,"\n"))
+  assert(#dialogs==1 and dialogs[1]:find("1.9-test7",1,true),table.concat(dialogs,"\n"))
   assert(read(installed)==read(artifact),"Installer did not install the verified runtime bytes")
   assert(read(installed..".backup")==before,"Prior runtime backup does not match")
   assert(R.ImGui_CreateContext,"ReaImGui failed to load into native REAPER")
@@ -53,7 +53,14 @@ else
         finish(false,"The installed Studio action did not initialise")
         return
       end
-      finish(true,string.format("REAPER %s; installed verified runtime and backed up 1.9-test5; started action %d",R.GetAppVersion(),result))
+      local details=string.format("REAPER %s. Installed verified runtime and backed up 1.9-test6. Started action %d.",R.GetAppVersion(),result)
+      local ok,err=xpcall(function()
+        local probe=assert(loadfile(assert(os.getenv("STUDIO_TEST_RANGE_PROBE"))))()
+        probe(assert(os.getenv("STUDIO_TEST_RANGE_SOURCE")),function(passed,range_result)
+          finish(passed,details.."\n"..range_result)
+        end)
+      end,debug.traceback)
+      if not ok then finish(false,err) end
     end
   end
   R.defer(alive)

@@ -1,3 +1,9 @@
+## 13.12.2026 – Composition Studio 1.9-test7 (Kandidat, Prüfung läuft)
+
+Branch `feat/event-modulation-range`, ausgehend von der veröffentlichten 1.9-test6. Die Echtzeit-Ansicht zeigt den ausgewählten Parameter auf einer 0–100-%-Skala mit markiertem Modulationsbereich, Grundwert und momentaner Rücklesung aus dem Plugin. Drei native Schieberegler bearbeiten Untergrenze, Grundwert und Obergrenze. Die Grenzen können den Grundwert nicht überschreiten bzw. unterschreiten. Beim Verschieben des Grundwerts bleiben die Modulationstiefen erhalten. Sichtbare Grenzen werden auf 0–100 % begrenzt. Für bestehende Links übernimmt der Anwender geänderte Grenzen mit „Änderungen übernehmen“. Der Grundwert wirkt direkt. Der JSFX- und native Linkcode der veröffentlichten Version 1.9-test6 bleibt erhalten.
+
+Nächster Schritt: native REAPER-/ReaImGui-Prüfung mit ReaSynth, vollständige Regression sowie Installation über eine 1.9-test6-Kopie. Die Update-Version auf `main` ist 1.9-test6.
+
 ## 12.12.2026 – 1.9-test5: Anwenderabnahme FEHLGESCHLAGEN
 
 ## Composition Studio 1.9-test6 – freigegebene Testversion
