@@ -1,10 +1,10 @@
-## 13.12.2026 – Composition Studio 1.9-test7 (installierbare Testfassung)
+## 13.12.2026 – Composition Studio 1.9-test7 (freigegebene Testversion)
 
 Branch `feat/event-modulation-range`, auf Basis der veröffentlichten 1.9-test6. Die Echtzeit-Ansicht zeigt den ausgewählten Parameter auf einer 0–100-%-Skala mit markiertem Modulationsbereich, Grundwert und momentaner Rücklesung aus dem Plugin. Drei native Schieberegler bearbeiten Untergrenze, Grundwert und Obergrenze. Der Grundwert wirkt direkt. Beim Verschieben des Grundwerts bleiben die Modulationstiefen erhalten. Die Bereichsvorschau zeigt Grenzen zwischen 0 und 100 %. Bei bestehenden Links überträgt „Änderungen übernehmen“ die geänderten Grenzen. Der eingebettete JSFX entspricht bytegenau 1.9-test6.
 
 [Prüfung und Paketbau](https://github.com/wibem1/Composition-Studio/actions/runs/49074344379) am Quellcommit `e9510efdfa9ad60746bdff50e73418b18a5878b5`: native REAPER-7.86-/ReaImGui-Prüfung mit ReaSynth bestanden. Die Prüfung kontrolliert drei Schieberegler, die Position des tatsächlichen Pluginwerts, Grenzübertritte, Nullbereich, sofortigen Grundwert und Übernahme der Bereichsgrenzen. Die Bedienereignisse wurden gezielt über die ReaImGui-Rückgabewerte ausgelöst. Vollständige Regression mit 22 Python-Suites und drei Lua-Dateien sowie Installation einer 1.9-test6-Kopie und Start der Studio-Aktion bestanden. [Vocal Alignment](https://github.com/wibem1/Composition-Studio/actions/runs/49074344382) bestanden.
 
-Artefakt-Commit `e9f4d2d6d8cd90543d287ba8752578d9699f431f`. SHA-256 der Runtime `a018fcfde493236d3992c1c52ace2f97cfa1604e664d4177bed54edbd917f25d`, des Offline-Installers `471e34cb810c4d4e46e9d6f26c8c41f8160865d152ac898da997a38988c518e6`. Der Updatekanal auf `main` liefert 1.9-test6. [Offline-Installer der geprüften Testfassung](https://raw.githubusercontent.com/wibem1/Composition-Studio/e9f4d2d6d8cd90543d287ba8752578d9699f431f/Composition-Studio-Offline-Install.lua).
+Artefakt-Commit `e9f4d2d6d8cd90543d287ba8752578d9699f431f`. SHA-256 der Runtime `a018fcfde493236d3992c1c52ace2f97cfa1604e664d4177bed54edbd917f25d`, des Offline-Installers `471e34cb810c4d4e46e9d6f26c8c41f8160865d152ac898da997a38988c518e6`. Installation über **Studio-Menü → Update**. Anschließend Composition Studio erneut öffnen. [Offline-Installer der geprüften Testfassung](https://raw.githubusercontent.com/wibem1/Composition-Studio/e9f4d2d6d8cd90543d287ba8752578d9699f431f/Composition-Studio-Offline-Install.lua).
 
 Nächster Schritt: praktische Bedienabnahme im Studiobetrieb.
 
