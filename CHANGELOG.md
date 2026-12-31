@@ -1,3 +1,12 @@
+## 11.0.0-test.5 (Phase 11 · Schreibende Live-Abnahme bestanden)
+
+- **Fix:** `Codex VST.lua` übergibt jetzt `stage = "vst_edit"` an `workflow_adapter.offer(...)`; `Composition Studio.lua` akzeptiert zusätzlich `vst_params` / `vst_restore` / `vst_preset` für bereits gespeicherte Vorschläge.
+- **Live-Abnahme bestanden (REAPER 7.86, Intel macOS 13.7.8):** Vorschlag `1798718113-3` (`ValhallaRoom` AU) über Composition Studio manuell freigegeben und angewandt (`status: "applied"`, `changedCount: 2`, automatischer Rollback-Snapshot `rollback_1798718695_7af20cab`).
+
+## 11.0.0-test.4 (Phase 11 · VST-Identity-Guard)
+
+- `Composition Studio.lua`: `vst_edit`-Vorschläge werden vom MIDI-Item-Source-Guard entkoppelt und durch den eigenen `VST_IDENTITY_GUARD` (`trackGuid`, `fxGuid`, `fxIdent`, Undo & Rollback) abgesichert.
+
 ## 11.0.0-test.3 (Phase 11 · Live-Abnahme & Korrekturen)
 
 - UTF-8-Sanitizer (`sanitize_utf8` in `Codex VST.lua` + `errors="replace"` in `Composition Studio MCP.py`): behebt Lesefehler bei `JS: Master Limiter` (`0xe9` in Parameterlabel).
