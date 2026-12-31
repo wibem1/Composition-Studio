@@ -20,9 +20,40 @@ return function(R, W, decode, root)
       fmt = "UNKNOWN"
       rest = s
     end
-    local vendor = rest:match("%(([^%(%)]+)%)%s*$")
-    local clean = vendor and trim(rest:gsub("%s*%([^%(%)]+%)%s*$", "")) or rest
+    local rest_no_ch = trim(rest:gsub("%s*%([%d%-]+%s+[Oo][Uu][Tt]%)%s*$", ""):gsub("%s*%([%d%-]+%s+[Cc][Hh]%)%s*$", ""))
+    local vendor = rest_no_ch:match("%(([^%(%)]+)%)%s*$")
+    local clean = vendor and trim(rest_no_ch:gsub("%s*%([^%(%)]+%)%s*$", "")) or rest_no_ch
     return clean, vendor or "", fmt, is_inst
+  end
+
+  local function sanitize_utf8(s)
+    if type(s) ~= "string" then return "" end
+    if utf8.len(s) then return s end
+    local out = {}
+    local i, len = 1, #s
+    while i <= len do
+      local b = s:byte(i)
+      if b < 0x80 then
+        out[#out + 1] = string.char(b); i = i + 1
+      elseif b >= 0xC2 and b <= 0xDF and i + 1 <= len then
+        local b2 = s:byte(i + 1)
+        if b2 >= 0x80 and b2 <= 0xBF then
+          out[#out + 1] = s:sub(i, i + 1); i = i + 2
+        else
+          out[#out + 1] = "?"; i = i + 1
+        end
+      elseif b >= 0xE0 and b <= 0xEF and i + 2 <= len then
+        local b2, b3 = s:byte(i + 1), s:byte(i + 2)
+        if b2 >= 0x80 and b2 <= 0xBF and b3 >= 0x80 and b3 <= 0xBF then
+          out[#out + 1] = s:sub(i, i + 2); i = i + 3
+        else
+          out[#out + 1] = "?"; i = i + 1
+        end
+      else
+        out[#out + 1] = "?"; i = i + 1
+      end
+    end
+    return table.concat(out)
   end
 
   local function fx_ident(track, fx)
@@ -201,11 +232,11 @@ return function(R, W, decode, root)
     end
     return {
       index = p,
-      name = ok_name and pname or ("Param " .. p),
-      ident = pident,
+      name = sanitize_utf8(ok_name and pname or ("Param " .. p)),
+      ident = sanitize_utf8(pident),
       normalized = norm,
       value = val,
-      formatted = ok_fmt and fmt or "",
+      formatted = sanitize_utf8(ok_fmt and fmt or ""),
       min = min_v,
       max = max_v,
       mid = mid_v,
@@ -227,9 +258,9 @@ return function(R, W, decode, root)
       local n = tonumber(norm) or 0
       items[#items + 1] = {
         index = p,
-        name = ok_name and pname or ("Param " .. p),
+        name = sanitize_utf8(ok_name and pname or ("Param " .. p)),
         normalized = n,
-        formatted = ok_fmt and fmt or "",
+        formatted = sanitize_utf8(ok_fmt and fmt or ""),
       }
       parts[#parts + 1] = string.format("%d=%.6f", p, n)
     end
