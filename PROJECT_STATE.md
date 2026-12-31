@@ -1,6 +1,6 @@
 ## Phase 11 · Instrumente (Entwicklungsbranch)
 
-Instrumenten- und Mapping-Profile, Pitch-/Timing-Übersetzung und Vorschlagspfad sind implementiert. Native REAPER-Prüfung mit EZdrummer 3 sowie Battery- und Microtonic-Instanziierung durchgeführt. Nächster Schritt ist die A/B-Hörabnahme mit eingerichtetem Battery-Kit. [Phase 11 und Prüfstand](docs/PHASE-11-INSTRUMENTE.md)
+Instrumenten- und Mapping-Profile, Pitch-/Timing-Übersetzung und Vorschlagspfad sind implementiert. Native REAPER-Prüfung mit EZdrummer 3 sowie Battery- und Microtonic-Instanziierung durchgeführt. Das Soulesque-Mapping für die A/B-Kopie ist verifiziert. Alle 90 MIDI-Schläge stimmen in Timing und Velocity überein. Für die Hörabnahme fehlt ein hörbarer Battery-Render aus dem gespeicherten Kit-Zustand. [Phase 11 und Prüfstand](docs/PHASE-11-INSTRUMENTE.md)
 
 ## 13.12.2026 – Composition Studio 1.9-test7 (freigegebene Testversion)
 

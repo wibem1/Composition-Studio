@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "battery4-soulesque",
+  "version": 1,
+  "kind": "mapping",
+  "name": "Battery 4 · Soulesque Kit",
+  "kit": "Soulesque Kit · Battery 4 Factory Library",
+  "instrumentId": "battery4",
+  "instrumentVersion": 1,
+  "roles": {
+    "kick": {
+      "center": {
+        "pitch": 36,
+        "channel": 1
+      }
+    },
+    "snare": {
+      "center": {
+        "pitch": 40,
+        "channel": 1
+      }
+    },
+    "hihat": {
+      "closed": {
+        "pitch": 44,
+        "channel": 1
+      },
+      "open": {
+        "pitch": 46,
+        "channel": 1
+      }
+    },
+    "tom": {
+      "low": {
+        "pitch": 53,
+        "channel": 1
+      },
+      "high": {
+        "pitch": 55,
+        "channel": 1
+      }
+    },
+    "crash": {
+      "hit": {
+        "pitch": 47,
+        "channel": 1
+      }
+    }
+  }
+}

@@ -35,8 +35,26 @@ Zusätzliche Profile liegen als JSON im REAPER-Ressourcenordner `CompositionStud
 - Die native Probe deckte auf, dass REAPER die ursprüngliche Bindung im Project ExtState beim Undo stehen ließ. Nach dem Wechsel zur spurgebundenen `P_EXT`-Speicherung entfernte Undo die Bindung mit der Spur. Redo und Wiederöffnen stellten sie wieder her.
 - EZdrummer erzeugte Audio aus der MIDI-Passage. Im isolierten Artikulationstest lieferten alle sieben gemappten Rollen bei Velocity 52 und 100 jeweils ein Signal. Die gemessenen Peak-Differenzen lagen zwischen 6,3 und 13,8 dB über diese sieben Rollen. Battery 4 war instanzierbar und sein Zustand ließ sich unabhängig kopieren. Die neue Battery-Instanz ohne geladenes Kit blieb im isolierten Render stumm. REAPER akzeptierte eine lokale `.nbkt`-Datei nicht als FX-Preset. Microtonic lieferte Audio mit dem vorhandenen Preset; seine internen Pattern und Pad-Rollen sind noch separat zu prüfen.
 
+## Nachprüfung · Battery 4 Soulesque Kit
+
+Das lokal installierte **Soulesque Kit** aus der Battery 4 Factory Library wurde als VST3-Zustand geladen, von REAPER gespeichert und in der separaten A/B-Projektkopie hinterlegt. Die Key Ranges im Kit-Zustand haben für die folgenden Zellen denselben unteren und oberen MIDI-Wert. Das hat das eigene Mapping-Profil `battery4-soulesque@1` ergeben. Der ältere Eintrag `battery4-configured-kit@1` gilt weiterhin für explizit zugewiesene Zellen.
+
+| Rolle | Battery-Zelle | MIDI-Note |
+|---|---|---:|
+| Kick | Kick Soulesque 1 | 36 |
+| Snare | Snare Soulesque 1 | 40 |
+| Hi-Hat geschlossen | ClosedHH Soulesque 1 | 44 |
+| Hi-Hat offen | OpenHH Soulesque 1 | 46 |
+| Tiefe Tom | Tom Soulesque 1 | 53 |
+| Hohe Tom | Tom Soulesque 2 | 55 |
+| Crash | Crash Soulesque 1 | 47 |
+
+Alle 90 Schläge der beiden Spuren stimmen in Start- und Dauerticks sowie Velocity exakt überein. Verglichen wurde die normalisierte Liste dieser drei Werte aus den REAPER-MIDI-Ereignissen. Die ursprünglichen Spuren und die EZdrummer-Spur wurden bei dieser Modell- und MIDI-Aktualisierung bytegleich übernommen.
+
+Zwei getrennte Offline-Exporte derselben A/B-Kopie dauerten jeweils 17 Sekunden bei 44,1 kHz, Stereo und 24 Bit PCM. EZdrummer erreichte rund −9,8 dBFS Peak. Alle PCM-Samples der Battery-Datei waren null. Auch ein getrennter MIDI-Sweep mit dem gespeicherten Kit-Zustand und ein Offline-Versuch mit einem eingebetteten Battery-Hostzustand blieben stumm. Damit sind die Zellbelegung und Vergleichsdaten geprüft. Die hörbare Kit-Wiedergabe ist offen. Die Ursache des stummen Battery-Renderings ist unbestätigt.
+
 ## Offen
 
-- Im Pilotprojekt ist die Battery-Vergleichsspur stumm und für die sieben zuzuweisenden Kit-Zellen vorbereitet. Ein vorkonfiguriertes Battery-Kit in der Plug-in-Oberfläche laden, das Mapping der Zellen prüfen und danach die A/B-Hörabnahme durchführen.
+- Die Battery-Spur mit Soulesque bleibt in der A/B-Kopie stummgeschaltet. Für die Hörabnahme das Kit in der Battery-Oberfläche aus der Factory Library laden, einen hörbaren Zelltest ausführen und den Projektzustand speichern. Danach können die beiden Stems mit derselben Performance erneut exportiert werden. Alternativ kann eine hörbar geprüfte REAPER-FX-Chain mit diesem Kit übernommen werden.
 - Für Microtonic ein konkretes Preset mit deaktivierter interner Pattern-Wiedergabe wählen und die Pad-Rollen mit einem isolierten MIDI-Test bestätigen.
 - Die Projektkopie und Renderdateien sind lokale Abnahmeunterlagen. Auf GitHub liegen Code, Profile und Prüfbericht.

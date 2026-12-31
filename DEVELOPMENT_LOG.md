@@ -1,3 +1,7 @@
+## Phase 11 · Soulesque-A/B-Nachprüfung
+
+Kit-Zustand und sieben Zellzuordnungen in der lokalen Projektkopie hinterlegt. 90 MIDI-Schläge mit identischem Timing, identischer Dauer und Velocity verifiziert. EZdrummer-Referenz gerendert. Battery blieb im Vergleichsrender stumm. [Prüfstand und Mapping](docs/PHASE-11-INSTRUMENTE.md#nachprüfung--battery-4-soulesque-kit)
+
 ## Phase 11 · Instrumentenverwaltung
 
 Auf `codex/phase-11` wurden Profilbibliothek und Drum-Mapping in den bestehenden Workflow integriert. In REAPER geprüft wurden FX-Laden, MIDI-Übersetzung und spurgebundene Persistenz mit Undo. Battery-Kit-Hörabnahme und Microtonic-Padprofil sind offen. [Umsetzung und Prüfnachweise](docs/PHASE-11-INSTRUMENTE.md)
