@@ -13,7 +13,7 @@ import uuid
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1] / "CompositionStudioBridge"
-VERSION = "11.0.0-test.2"
+VERSION = "11.0.0-test.3"
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 LIMIT = 1024 * 1024
 TOOLS = {}
@@ -215,7 +215,10 @@ def read(path):
     with path.open("rb") as f:
         data = f.read(8 * LIMIT + 1)
     require(len(data) <= 8 * LIMIT, "Bridge-Antwort zu groß")
-    return json.loads(data)
+    try:
+        return json.loads(data.decode("utf-8"))
+    except UnicodeDecodeError:
+        return json.loads(data.decode("utf-8", errors="replace"))
 
 
 def state(root):
