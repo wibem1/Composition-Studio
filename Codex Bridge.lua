@@ -1,22 +1,33 @@
--- Composition proposals and scoped Revolt setup. No external apply command.
+-- Composition proposals and scoped Revolt / universal VST setup. No external apply command.
 return function(R, workflow, decode, translate, plan, programForName, engine)
   local dir=debug.getinfo(1,"S").source:match("^@(.*/)")
   local revolt=dofile((dir or "").."Codex Revolt.lua")(R,workflow,decode,programForName)
   local arrangement=dofile((dir or "").."Codex Arrangement.lua")(R,workflow,decode)
   local midi=dofile((dir or "").."Codex MIDI.lua")(R,workflow,decode)
   local instruments=dofile((dir or "").."Codex Instruments.lua")(R,workflow,decode,dir or "")
+  local root=R.GetResourcePath().."/CompositionStudioBridge/"
+  R.RecursiveCreateDirectory(root.."results",0)
+  R.RecursiveCreateDirectory(root.."snapshots",0)
+  local vst=dofile((dir or "").."Codex VST.lua")(R,workflow,decode,root)
   workflow.instruments=instruments
   workflow.labels.instrument_setup="Instrumenteneinrichtung"
+  workflow.vst=vst
+  workflow.labels.vst_edit="VST-Änderung"
   workflow.midi=midi
   workflow.labels.midi_edit="MIDI-Bearbeitung"
   workflow.arrangement=arrangement
   workflow.labels.arrangement="Arrangement"
   workflow.states.discarded="Verworfen"
-  local root=R.GetResourcePath().."/CompositionStudioBridge/"
-  R.RecursiveCreateDirectory(root.."results",0)
   local session=R.genGuid("")
   local nextPoll,nextState,lastProject,lastStatus,lastError=0,0
   local published={}
+  local VST_READ={"list_plugins","list_parameters","snapshot_plugin","diff_snapshots","list_presets","resolve_rvps_bindings"}
+  local VST_WRITE={"propose_param_changes","propose_restore_snapshot","propose_preset_change"}
+  local VST_ALL={"list_plugins","list_parameters","snapshot_plugin","diff_snapshots","list_presets","propose_param_changes","propose_restore_snapshot","propose_preset_change","resolve_rvps_bindings","rebind_rvps"}
+  local function in_list(tbl,val)
+    for _,v in ipairs(tbl) do if v==val then return true end end
+    return false
+  end
   local function publish(path,value)
     local data=workflow.encode(value)
     local tmp=root..path..".tmp"
@@ -33,23 +44,23 @@ return function(R, workflow, decode, translate, plan, programForName, engine)
     workflow.mix=mix
     R.atexit(mix.close)
   end
-  local function result(id,project,status,detail,proposal,arranged,edited,instrumentSetup)
+  local function result(id,project,status,detail,proposal,arranged,edited,instrumentSetup,vstResult)
     publish("results/"..id..".json",{protocol=1,requestId=id,projectId=project,
-      status=status,arrangement=arranged,midi=edited,instrumentSetup=instrumentSetup,detail=detail,proposalId=proposal,time=os.time()})
+      status=status,arrangement=arranged,midi=edited,instrumentSetup=instrumentSetup,vst=vstResult,detail=detail,proposalId=proposal,time=os.time()})
   end
   local function sync(project)
     for _,r in ipairs(workflow.records) do
       local id=r.codexId
       if id and id:match("^[a-f0-9]+$") and #id==32 and r.codexProject==project then
         if published[id]~=r.state then
-          result(id,project,r.state,r.codexSummary,r.id,r.arrangementResult,r.midiResult,r.instrumentResult)
+          result(id,project,r.state,r.codexSummary,r.id,r.arrangementResult,r.midiResult,r.instrumentResult,r.vstResult)
           published[id]=r.state
         end
       end
     end
   end
   local function accept(q,project,status)
-    assert(q.protocol==1 and (q.command=="submit_composition" or q.command=="submit_arrangement" or q.command=="edit_midi" or q.command=="edit_cc" or q.command=="propose_instrument_setup"),"Unbekanntes Protokoll oder Kommando")
+    assert(q.protocol==1 and (q.command=="submit_composition" or q.command=="submit_arrangement" or q.command=="edit_midi" or q.command=="edit_cc" or q.command=="propose_instrument_setup" or in_list(VST_WRITE,q.command)),"Unbekanntes Protokoll oder Kommando")
     assert(q.mode=="proposal","Nur Vorschläge erlaubt")
     assert(q.session==session and q.projectId==project,"Sitzung oder Projekt gewechselt")
     assert(status=="idle","Studio nicht bereit: "..status)
@@ -61,6 +72,12 @@ return function(R, workflow, decode, translate, plan, programForName, engine)
     if q.command=="propose_instrument_setup" then
       assert(type(q.expires)=="number" and q.expires>=os.time() and q.expires<=os.time()+60,"Auftrag abgelaufen")
       return instruments.offer(q,project)
+    end
+    if in_list(VST_WRITE,q.command) then
+      assert(type(q.expires)=="number" and q.expires>=os.time() and q.expires<=os.time()+60,"Auftrag abgelaufen")
+      if q.command=="propose_param_changes" then return vst.offer_param_changes(q,project) end
+      if q.command=="propose_restore_snapshot" then return vst.offer_restore_snapshot(q,project) end
+      return vst.offer_preset_change(q,project)
     end
     if q.command=="submit_arrangement" then return arrangement.offer(q,project) end
     local score=q.composition
@@ -102,12 +119,18 @@ return function(R, workflow, decode, translate, plan, programForName, engine)
     if type(id)~="string" or #id~=32 or not id:match("^[a-f0-9]+$") then
       publish("error.json",{time=os.time(),status="rejected",detail="JSON, Größe oder requestId ungültig"})
     elseif not R.file_exists(root.."results/"..id..".json") then
-      if q.command=="read_midi" or q.command=="list_instruments" then
+      if q.command=="read_midi" or q.command=="list_instruments" or in_list(VST_READ,q.command) then
         local valid,data=pcall(function()
           assert(q.protocol==1 and q.mode=="read" and q.session==session and q.projectId==project,"Ungültige Leseanfrage")
           assert(status=="idle" or status=="pending","Studio belegt")
           assert(type(q.expires)=="number" and q.expires>=os.time() and q.expires<=os.time()+60,"Auftrag abgelaufen")
           if q.command=="list_instruments" then return instruments.inventory(q) end
+          if q.command=="list_plugins" then return vst.list_plugins(q) end
+          if q.command=="list_parameters" then return vst.list_parameters(q) end
+          if q.command=="snapshot_plugin" then return vst.snapshot_plugin(q) end
+          if q.command=="diff_snapshots" then return vst.diff_snapshots(q) end
+          if q.command=="list_presets" then return vst.list_presets(q) end
+          if q.command=="resolve_rvps_bindings" then return {bindings=revolt.resolve_bindings(q.live)} end
           return midi.read(q)
         end)
         result(id,project,valid and "read" or "rejected",valid and data or tostring(data))
@@ -118,7 +141,7 @@ return function(R, workflow, decode, translate, plan, programForName, engine)
           mix.start(q,project)
         end)
         if not ok then result(id,project,"rejected",tostring(err)) end
-      elseif q.command=="ensure_instrument" or q.command=="bind_instance" then
+      elseif q.command=="ensure_instrument" or q.command=="bind_instance" or q.command=="rebind_rvps" then
         local success,statusCode,info=pcall(function()
           assert(q.protocol==1 and q.session==session and q.projectId==project and status=="idle","Projekt oder Status geändert")
           assert(type(q.expires)=="number" and q.expires>=os.time() and q.expires<=os.time()+60,"Auftrag abgelaufen")
@@ -152,7 +175,13 @@ return function(R, workflow, decode, translate, plan, programForName, engine)
       local rows=revolt.snapshot()
       local regions=arrangement.inventory(rows)
       publish("state.json",{protocol=1,session=session,projectId=project,time=os.time(),
-        phase=11,instrumentCommands={"list_instruments","propose_instrument_setup"},midiCommands={"read_midi","edit_midi","edit_cc"},mixCommands=mix and {"analyze_mix","optimize_mix","propose_eq","optimize_eq","optimize_eq_selective"},arrangementCommand="submit_arrangement",regions=regions,trackList=rows,status=status,tracks=R.CountTracks(0),bpm=R.Master_GetTempo(),command="submit_composition"})
+        phase=11,bridgeVersion="11.0.0-test.1",
+        vstCommands=VST_ALL,
+        instrumentCommands={"list_instruments","propose_instrument_setup"},
+        midiCommands={"read_midi","edit_midi","edit_cc"},
+        mixCommands=mix and {"analyze_mix","optimize_mix","propose_eq","optimize_eq","optimize_eq_selective"},
+        arrangementCommand="submit_arrangement",regions=regions,trackList=rows,status=status,
+        tracks=R.CountTracks(0),bpm=R.Master_GetTempo(),command="submit_composition"})
       nextState,lastProject,lastStatus=now+2,project,status
     end
     receive(project,status)
