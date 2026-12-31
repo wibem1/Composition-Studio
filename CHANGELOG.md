@@ -1,3 +1,11 @@
+## 11.0.0-test.1 (Phase 11 · Universelle VST-Schnittstelle)
+
+- Neues Modul `Codex VST.lua`: universelle Erkennung von VST/VST3/AU/CLAP/JS-Plugins über Spuren, Masterspur (`"MASTER"`), FX-Container und verschachtelte Ketten; Parameterabfrage mit Suche/Pagination/`snapshotHash`; Snapshots & Diff; Preset-Abfrage; freigabepflichtige Änderungen (einzeln, Batch, relativ), Snapshot-Restore und Preset-Wechsel mit Undo und automatischem Rollback.
+- `Codex Revolt.lua`: Live-Binding-Auflösung (`resolve_bindings`) gegen ephemere RVPS-Sitzungspräfixe (`bound_live`, `rebind_candidate`, `ambiguous`, `missing_live`, `stale_fx_missing`, `awaiting_mcp`) und explizites `rebind_rvps` ohne stilles Auto-Binding bei Mehrdeutigkeit.
+- `Composition Studio MCP.py` (`11.0.0-test.1`): 10 neue MCP-Tools (`28` gesamt) unter Erhalt aller 18 bestehenden Phase-1–11-Tools.
+- Automatisierte Tests unter macOS 13.7.8 Ventura Intel (`x86_64`): `luac -p`, `lua tests/vst.lua` (12/12 PASS), `python3 -B tests/vst_mcp.py` (PASS). Live-Installation in REAPER steht aus (aktuell laufende Bridge: `10.0.0`).
+- Dokumentation: [PHASE-11-UNIVERSAL-VST.md](docs/PHASE-11-UNIVERSAL-VST.md).
+
 ## Phase 11 · Entwicklungsstand
 
 Versionierte Drum-Profile, Live-FX-Inventar, klare FX-GUID-Zuordnung sowie freigabepflichtige Instrumenteneinrichtung mit MIDI und Undo. [Prüfstand](docs/PHASE-11-INSTRUMENTE.md)
