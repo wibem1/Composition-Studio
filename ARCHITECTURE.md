@@ -1,8 +1,8 @@
 # Architektur
 
-Composition Studio läuft als Lua-ReaScript in REAPER. REAPER verwaltet Projekt, MIDI, Instrumente, Wiedergabe und Undo. Die Architektur des älteren Git-Stands ist unter [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) beschrieben.
+Composition Studio läuft als Lua-ReaScript in REAPER. REAPER verwaltet Projekt, MIDI, Instrumente, Wiedergabe und Undo. Die modulare Architektur des Upstreams ist unter [docs/MODULARIZATION-DEVELOPMENT.md](docs/MODULARIZATION-DEVELOPMENT.md) beschrieben.
 
-## Installierter Entwicklungsstand bis Phase 10
+## Versionierter Entwicklungsstand bis Phase 10
 
 | Teil | Aufgabe |
 |---|---|

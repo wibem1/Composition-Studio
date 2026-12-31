@@ -6,3 +6,10 @@
 - Die Arbeitskopie hatte keine Änderungen an versionierten Dateien. Die installierte Phase 10 liegt außerhalb der Arbeitskopie und ist als separater Entwicklungsstand erfasst.
 - Dokumentation und Arbeitsregeln angelegt. Die vorliegende Dokumentationsänderung überführt keine installierten Programmdateien.
 - Die Abfrage des konfigurierten GitHub-Ziels meldete „Repository not found“. Die Ursache kann fehlender Zugriff oder ein geändertes beziehungsweise nicht mehr vorhandenes Ziel sein.
+
+## Phase-10-Quellimport
+
+- Installierte Haupt- und Startup-Skripte, MCP-Server, Bridge-Module und zugehörige Tests in die Git-Arbeitskopie übernommen.
+- Import auf typische Schlüssel, Zugangsdaten, private Schlüssel, E-Mail-Adressen und lokale Benutzerpfade geprüft. Die Dateiauswahl beschränkt sich auf Quellen, Dokumentation und Tests.
+- `sh tests/check.sh` in der Arbeitskopie erfolgreich ausgeführt.
+- Der Updater verweist auf das öffentliche Repository `wibem1/Composition-Studio`. Der konfigurierte Git-Upstream bleibt separat zu klären.

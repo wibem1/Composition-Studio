@@ -2235,11 +2235,12 @@ function workflow_adapter.offer(stage,text,data)
   local ok,score=pcall(decode_engine_json,text)
   if ok and type(score)=="table" then
    if type(score.idea)=="string" then diag_set("composition_idea",score.idea); add("KI · Kompositionsidee",score.idea) end
-   if type(score.title)=="string" then work_title=safe_work_title(score.title); reaper.SetProjExtState(0,EXT_SECTION,TITLE_KEY,work_title) end
+   if not data.codexId and type(score.title)=="string" then work_title=safe_work_title(score.title); reaper.SetProjExtState(0,EXT_SECTION,TITLE_KEY,work_title) end
   end
  end
  assert(not workflow_adapter.history_error,"Verlauf ist nicht lesbar. Bitte Projektkopie und Diagnose sichern.")
  local r={format=workflow_core.format,core_version=workflow_core.version,id=tostring(os.time()).."-"..tostring(#workflow_adapter.records+1),created=os.date("%Y-%m-%d %H:%M"),stage=stage,request=data.request or "",raw_response=text,payload=text,state=stage=="analysis" and "draft" or workflow_core.advance("draft","propose"),source_guard=data.workflow_guard or workflow_adapter.guard(),provider=data.workflow_provider or provider,model=data.workflow_model or model,bindings={},track_bindings={},extension_start=data.extension_start,extension_bars=data.extension_bars,transition_bars=data.transition_bars or 0,chunk_piano=data.chunk_piano or false}
+ r.codexId,r.codexProject,r.codexSummary=data.codexId,data.codexProject,data.codexSummary
 -- BEGIN MUSIC WORKSPACE RECORD
  if stage=="song_construction" then r.music_snapshot=data.music_snapshot;r.song_summary=song_summary end
  if data.music_memory_context and data.music_memory_context~="" then r.music_memory_context=data.music_memory_context end
@@ -2462,7 +2463,13 @@ function workflow_adapter.apply()
    assert(not r.payload:find("CS|track|",1,true),"Notenauswahl darf nicht ungeprüft in bestehende Spuren schreiben.")
   end
   if #(r.bindings or {})>0 and r.stage=="composition" then assert(not r.payload:match("CSMETA|"),"Die vorhandene Tempo- und Taktkarte bleibt bei Varianten erhalten. Bitte ohne globale CSMETA-Angaben neu erzeugen.") end
-  if r.stage=="notation_patch" then
+  if r.stage=="midi_edit" then
+   result=workflow_adapter.midi.apply(r)
+  elseif r.stage=="arrangement" then
+   assert(workflow_adapter.arrangement,"Arrangement-Modul fehlt")
+   result=workflow_adapter.arrangement.apply(r)
+   last_made={} -- rebuild the MIDI export from the complete post-split GUID list
+  elseif r.stage=="notation_patch" then
    result,why=apply_notation_patch(r)
   elseif r.stage=="notation_transpose" then
    result,why=apply_notation_transpose(r)
@@ -2477,7 +2484,11 @@ function workflow_adapter.apply()
    if r.stage=="song_construction" then text,why=music_workspace.song_to_cs(text,r.music_snapshot);assert(text,why) end
 -- END MUSIC WORKSPACE APPLY
    if r.stage=="engine_json" then text,why=engine_translate_json(text); assert(text,why) end
-   if independent and (reaper.CountMediaItems(0)>0 or reaper.CountTempoTimeSigMarkers(0)>0) then
+   if r.codexId then
+    local _,project=reaper.GetProjExtState(0,EXT_SECTION,"WorkflowProjectIdV1")
+    assert(independent and project==r.codexProject,"Codex-Vorschlag gehört zu einem anderen Projekt.")
+    text=("\n"..text):gsub("\nCSMETA|[^\n]*",""):sub(2)
+   elseif independent and (reaper.CountMediaItems(0)>0 or reaper.CountTempoTimeSigMarkers(0)>0) then
     -- JSON includes a global tempo map even for a simple constant tempo.
     -- Do not overwrite an existing project's map without explicit consent.
     local choice=reaper.ShowMessageBox("Die Neukomposition enthält Tempo- und Taktangaben.\n\nJa: Tempo- und Taktkarte des Projekts durch die Angaben der Neukomposition ersetzen (betrifft auch vorhandene Spuren).\n\nNein: Bestehende Tempo- und Taktkarte unverändert lassen.\n\nAbbrechen: Vorschlag gespeichert behalten.","Neukomposition – Tempo und Taktart",3)
@@ -2501,6 +2512,7 @@ function workflow_adapter.apply()
    if result then
     if r.stage=="swam_translation" then swam_last_made=result else last_made=result end
     local ids={}; for _,it in ipairs(result) do ids[#ids+1]=item_guid(it) end
+    if r.codexId then r.codexItems=ids end
     reaper.SetProjExtState(0,EXT_SECTION,"LastMadeGUIDs",table.concat(ids,"\n"))
     local ok,why=pcall(initialize_halion_project)
     if not ok then diag_set("halion_result",tostring(why)) end
@@ -2509,7 +2521,7 @@ function workflow_adapter.apply()
   assert(result,why or "Vorschlag konnte nicht angewendet werden.")
   r.state=workflow_core.advance(r.state,"apply"); workflow_adapter.pending=nil; workflow_adapter.save()
   diag_set("apply_result","SUCCESS: Vorschlag übernommen; Rückgängig über REAPER Undo.")
-  add("KI",(r.stage=="notation_transpose" or r.stage=="notation_patch")
+  add("KI",r.stage=="midi_edit" and "MIDI-Daten im Original bearbeitet. Rückgängig über REAPER Undo." or r.stage=="arrangement" and "MIDI-Items gegliedert und Regionen angelegt. Rückgängig über REAPER Undo." or (r.stage=="notation_transpose" or r.stage=="notation_patch")
    and "Nur markierte MIDI-Noten bearbeitet; unmarkierte Noten und Steuerdaten bleiben erhalten. Rückgängig über REAPER Undo."
    or "Änderungen angewendet. Das Original bleibt erhalten. Rückgängig über REAPER Undo.")
  end)
@@ -5455,7 +5467,7 @@ sliderchange(255+65536);
   local function install()
     local path=R.GetResourcePath().."/Effects/"..filename
     local f=io.open(path,"rb")
-    if f then local old=f:read("*a");f:close();assert(old==code,"Abweichende JSFX-Datei geschützt.") 
+    if f then local old=f:read("*a");f:close();assert(old==code,"Abweichende JSFX-Datei geschützt.")
     else
       f=assert(io.open(path,"wb"));local ok=f:write(code);local closed=f:close();assert(ok and closed,"JSFX konnte nicht geschrieben werden.")
     end
@@ -6286,7 +6298,11 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
       check(get(t,"I_NCHAN")==2 and get(t,"B_MUTE")==0,"Messspuren und Master müssen aktiv und stereo sein.")
       check_automation(t)
       check(get(t,"B_PHASE")==0 and get(t,"D_PAN")==0 and get(t,"D_WIDTH")==1,"Panorama, Phase und Stereobreite müssen neutral sein.")
-      check(get(t,"I_FXEN")~=0 and get(t,"D_VOL")==t.gain,"FX-Kette umgangen oder Spurpegel geändert: "..t.id)
+      check(get(t,"I_FXEN")~=0,"FX-Kette deaktiviert: "..t.id)
+      local actual=get(t,"D_VOL")
+      if actual~=t.gain then
+        check(false,("Pegel geändert: %s (linear %.17g → %.17g)"):format(t.id,t.gain,actual))
+      end
       if t~=master then
         check(get(t,"B_MAINSEND")==1 and get(t,"I_FOLDERDEPTH")==0 and not R.GetParentTrack(t.ptr),"Messspuren müssen direkt zum Master führen.")
         check(R.GetTrackNumSends(t.ptr,0)==0 and R.GetTrackNumSends(t.ptr,-1)==0,"Sends und Returns an Messspuren werden nicht unterstützt.")
@@ -6297,6 +6313,11 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
       local idx=locate(x)
       check(idx==x.index and R.TrackFX_GetEnabled(x.track.ptr,idx)==x.enabled
         and not R.TrackFX_GetOffline(x.track.ptr,idx),"Ein Mix-Intelligence-Effekt wurde verändert.")
+      if x.params then
+        for k,v in ipairs(x.params) do
+          check(math.abs(R.TrackFX_GetParam(x.track.ptr,idx,k-1)-v)<0.00001,"Ein Testparameter wurde verändert.")
+        end
+      end
       if x.kind=="meter" then
         check(idx==R.TrackFX_GetCount(x.track.ptr)-1,"Der Mess-Effekt muss am Ende der FX-Kette stehen.")
       end
@@ -6324,6 +6345,10 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
     check(idx==n and count==n+1,"Effekt konnte nicht geladen werden: "..file)
     local x=self.owned[#self.owned]
     for k,v in ipairs(params) do param(x,k,v) end
+    if kind=="cut" or kind=="meter" then
+      x.params={}
+      for k=1,#params do x.params[k]=R.TrackFX_GetParam(t.ptr,idx,k-1) end
+    end
     R.TrackFX_Show(t.ptr,idx,2)
     return x
   end
@@ -6382,6 +6407,48 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
         and p.trim_db>=-1.5 and p.trim_db<=0,"Unsichere Korrektur.")
       add(by_id[p.id],"MI Cut.jsfx","cut",{p.hz,p.gain_db,p.q,p.trim_db})
     end
+  end
+  -- Bridge EQ keeps the original mix fingerprint across the manual decision.
+  -- Each approved trial starts from the same unmodified FX chain.
+  function self:pauseEQ()
+    return safe(function()
+      stopped()
+      check(self.phase=="measuring" and self.collector:complete(),"Unvollständige EQ-Messung.")
+      guard()
+      check(remove("meter"),"Mess-Effekte konnten nicht entfernt werden.")
+      check(mix_state()==self.original,"Mix während der Messung geändert.")
+      self.phase=self.eqPlan and "preview" or "awaiting_eq"
+      remember()
+    end)
+  end
+  function self:testEQ(plan)
+    return safe(function()
+      stopped()
+      check(self.phase=="awaiting_eq" and #plan>0,"Kein offener EQ-Vorschlag.")
+      check(mix_state()==self.original,"Mix seit der Originalmessung geändert.")
+      guard()
+      self.eqPlan=plan
+      install_plan(plan)
+      meters()
+      guard()
+    end)
+  end
+  function self:resetEQ()
+    return safe(function()
+      stopped()
+      check(self.phase=="preview" and self.eqPlan,"Keine abgeschlossene EQ-Variante.")
+      guard()
+      check(remove("cut"),"Testfilter konnten nicht entfernt werden.")
+      check(mix_state()==self.original,"Ausgangsmix nach EQ-Test verändert.")
+      self.eqPlan=nil
+      self.phase="awaiting_eq"
+      remember()
+    end)
+  end
+  function self:commitEQ()
+    if self.phase~="preview" or not self.eqPlan then return nil,"Keine EQ-Kontrollmessung." end
+    self.best={plan=self.eqPlan}
+    return self:commit()
   end
   local function revise(plan,attempt)
     local result={}
@@ -6461,7 +6528,10 @@ function M.new(R,core,receiver,project,tracks,protected,token,first,last)
       guard()
       check(remove(),"Vorschau konnte nicht entfernt werden.")
       R.Undo_BeginBlock2(project)
-      local ok,err=xpcall(function() install_plan(self.best.plan) end,debug.traceback)
+      local ok,err=xpcall(function()
+        install_plan(self.best.plan)
+        if self.eqPlan then guard() end
+      end,debug.traceback)
       if not ok then self:rollback() end
       R.Undo_EndBlock2(project,"Mix Intelligence – Korrektur übernehmen",2)
       check(ok,err)
@@ -6493,13 +6563,14 @@ local function loudness(values)
   return sum/n
 end
 
-function M.compare(before,after,protected,plan,core,master,ids)
+function M.compare(before,after,protected,plan,core,master,ids,details)
   local centers=core.centers
   local rows,paired={},{}
   for _,b in ipairs(after) do rows[b.window]=b end
   for _,a in ipairs(before) do
     if rows[a.window] then paired[#paired+1]={a,rows[a.window]} end
   end
+  if details then details.pairedWindows=#paired end
   if #paired<8 or #paired<0.85*math.max(#before,#after) then
     return nil,"Zu wenige übereinstimmende Messfenster."
   end
@@ -6516,6 +6587,7 @@ function M.compare(before,after,protected,plan,core,master,ids)
   local la,lb=loudness(original),loudness(modified)
   if not la or not lb then return nil,"Zu wenig Signal am Master." end
   local match=db(la,lb)
+  if details then details.matchDb=match end
   if math.abs(match)>4 or peak_after>math.max(0.99,peak_before*1.005) then
     return nil,"Pegelabweichung oder Spitzenpegel am Master zu hoch."
   end
@@ -6537,10 +6609,15 @@ function M.compare(before,after,protected,plan,core,master,ids)
   local b_conf=core.conflicts(candidates,ids)
   if not a_conf or not b_conf then return nil,"Konfliktmessung unvollständig." end
   local score=0
+  local reasons={}
+  local function reject(reason)
+    reasons[#reasons+1]=reason
+    if details then details.reasons=reasons end
+  end
   for _,id in ipairs(ids) do
     for k,a in ipairs(a_conf[id]) do
       local b=b_conf[id][k]
-      if b-a>0.45 then return nil,"Neue spektrale Überdeckung im Mix." end
+      if b-a>0.45 then reject(("Neue spektrale Überdeckung bei %d Hz (%s)."):format(centers[k],id)) end
       score=score+(a-b)
     end
   end
@@ -6557,12 +6634,21 @@ function M.compare(before,after,protected,plan,core,master,ids)
     end
     local reduction=-db(b,a)
     local loss=-db(pb,pa)
-    if n<4 or reduction<0.2 or loss>3.5 or loss< -0.5 then
-      return nil,("Band %d Hz: %.2f dB Absenkung, %.2f dB Spurverlust (%d Fenster)."):format(cut.hz,reduction,loss,n)
+    if details then
+      details.bands[#details.bands+1]={id=cut.id,hz=cut.hz,windows=n,reductionDb=reduction,trackLossDb=loss,
+        conflictGain=a_conf[cut.id][k]-b_conf[cut.id][k]}
+    end
+    if n<4 or loss>3.5 or loss< -0.5 then
+      return nil,("Band %d Hz: unsicherer Spurpegel oder unzureichende Messdaten."):format(cut.hz)
+    end
+    if reduction<0.2 then
+      reject(("Band %d Hz (%s): %.3f dB Absenkung, %.3f dB Spurverlust (%d Fenster)."):format(cut.hz,cut.name or cut.id,reduction,loss,n))
     end
     score=score-math.max(0,loss)*0.30
   end
-  if #plan==0 or score<=0 then return nil,"Keine geeignete Korrektur." end
+  if details then details.score=score end
+  if #plan==0 or score<=0 then reject("Keine geeignete Korrektur.") end
+  if #reasons>0 then return nil,table.concat(reasons," "),"candidate" end
   return {score=score,match=match}
 end
 return M
@@ -6873,7 +6959,7 @@ local function draw()
  if instance then instance.draw() end
 end
 R.atexit(close)
-return {draw=draw,close=close}
+return {draw=draw,close=close,engine={core=core,receiver=receiver,controller=controller,verify=verify,ensure=ensure_effects}}
 end)()
 -- Keep UI locals in their own function: the generated chunk has a 200-local limit.
 ;(function()
@@ -7077,6 +7163,20 @@ local function draw_workflow_status()
  local width=reaper.ImGui_GetContentRegionAvail(ctx)
  if workflow_adapter.pending and workflow_adapter.pending.state=="ready" then
   reaper.ImGui_TextWrapped(ctx,"Ergebnis bereit: "..(workflow_adapter.labels[workflow_adapter.pending.stage] or "Musik").." · "..(workflow_adapter.states[workflow_adapter.pending.state] or ""))
+  local pending=workflow_adapter.pending
+  if pending.stage=="arrangement" or pending.stage=="midi_edit" then
+   if reaper.ImGui_BeginChild(ctx,"##arrangementSummary",0,70) then
+    reaper.ImGui_TextWrapped(ctx,pending.codexSummary)
+    reaper.ImGui_EndChild(ctx)
+   end
+   if reaper.ImGui_Button(ctx,pending.stage=="midi_edit" and "MIDI-Vorschlag verwerfen" or "Arrangement verwerfen",width) and not busy then
+    pending.state="discarded"
+    local ok,err=pcall(workflow_adapter.save)
+    if ok then workflow_adapter.pending=nil;update_status="Vorschlag verworfen."
+    else pending.state="ready";update_status=tostring(err) end
+    return
+   end
+  elseif pending.codexSummary then reaper.ImGui_TextWrapped(ctx,"Codex · "..pending.codexSummary) end
   if reaper.ImGui_Button(ctx,"Änderungen anwenden",width) then workflow_adapter.apply() end
  end
 end
@@ -7093,9 +7193,17 @@ local function draw_history()
   end
  end
  if info_visible then reaper.ImGui_TextWrapped(ctx,info_text()); return end; local flags=0; if type(reaper.ImGui_InputTextFlags_ReadOnly)=="function" then flags=flags|reaper.ImGui_InputTextFlags_ReadOnly() end; if type(reaper.ImGui_InputTextFlags_NoHorizontalScroll)=="function" then flags=flags|reaper.ImGui_InputTextFlags_NoHorizontalScroll() end; local avail=select(1,reaper.ImGui_GetContentRegionAvail(ctx)); local limit=math.max(18,math.floor((avail-24)/9.5)); for i=chat_start,#history do local m=history[i]; reaper.ImGui_Text(ctx,m.role..":"); local text=wrap_text(m.text or "",limit); local lines=1; for _ in text:gmatch("\n") do lines=lines+1 end; local height=math.max(math.floor(48*font_size/14),math.min(math.floor(260*font_size/14),lines*math.floor(font_size*1.57)+math.floor(12*font_size/14))); reaper.ImGui_InputTextMultiline(ctx,"##chatmsg"..i,text,-1,height,flags); text_context_menu("##chat_context"..i,text,false); reaper.ImGui_Spacing(ctx) end; if history_mode then reaper.ImGui_Separator(ctx); if reaper.ImGui_Button(ctx,"Verlauf löschen") then clear_saved_history() end end end
-local function remember_closed() save_history(); reaper.SetExtState(EXT_SECTION,WINDOW_STATE_KEY,"0",true) end
+do
+ local ok,poll=pcall(function()
+  local module=assert(loadfile(SCRIPT_PATH:match("^.*[/\\]").."Codex Bridge.lua"))
+  return module()(reaper,workflow_adapter,decode_engine_json,engine_translate_json,plan_composition,program_for_name,vocal_view.mix.engine)
+ end)
+ if ok then workflow_adapter.codexPoll=poll else reaper.ShowConsoleMsg("Codex Bridge deaktiviert: "..tostring(poll).."\n") end
+end
+local function remember_closed() if workflow_adapter.mix then workflow_adapter.mix.close() end; save_history(); reaper.SetExtState(EXT_SECTION,WINDOW_STATE_KEY,"0",true) end
 local function check_project_change() local p=reaper.EnumProjects(-1,""); if p~=current_project then save_history(current_project); current_project=p; load_history(current_project); workflow_adapter.history_error=false; workflow_adapter.load() end end
 local function loop() if ai_component_manager then ai_component_manager.poll() end; focused_or_last_notation_editor(); workflow_adapter.models.poll(); poll_update(); poll_job(); finish_save_panel(); if not open then if not restarting then remember_closed() end; return end; check_project_change()
+if workflow_adapter.codexPoll then workflow_adapter.codexPoll(busy) end
 local is_studio=studio_window.mode=="studio"
 local title,window_flags,theme_count=studio_window.prepare()
 local visible
@@ -7145,7 +7253,9 @@ if is_studio and vocal_view and vocal_view.event and vocal_view.mix then
 end
 local tab=is_studio and (studio_window.tool_tab or 1) or 1
 if tab~=4 and vocal_view and vocal_view.mix then vocal_view.mix.close() end
-if tab>1 then
+if workflow_adapter.mix and workflow_adapter.mix.status() then
+ workflow_adapter.mix.draw(ctx)
+elseif tab>1 then
  local view=({vocal_view,vocal_view.event,vocal_view.mix})[tab-1]
  local vw,vh=reaper.ImGui_GetContentRegionAvail(ctx)
  if reaper.ImGui_BeginChild(ctx,"##studio_tool_"..tab,vw,vh,reaper.ImGui_ChildFlags_Borders()) then
@@ -7156,6 +7266,7 @@ else
 -- Update feedback must remain visible even when the conversation is scrolled.
 if update_job then reaper.ImGui_Text(ctx,"Update wird geladen …") end
 -- The result action stays visible even if the conversation is scrolled.
+if workflow_adapter.mix then workflow_adapter.mix.draw(ctx,busy or workflow_adapter.history_error or (workflow_adapter.pending and workflow_adapter.pending.state=="ready")) end
 draw_workflow_status()
 -- Keep variable-height messages inside the scrolling conversation.
 reaper.ImGui_Separator(ctx)

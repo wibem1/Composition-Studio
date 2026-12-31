@@ -5,7 +5,7 @@
 - Versionsstand, Architektur und Arbeitsablauf für die Projektentwicklung dokumentiert.
 - Lokale Laufzeitdateien und typische Konfigurationsartefakte vom versehentlichen Staging ausgenommen.
 
-## Separat installierter Entwicklungsstand
+## Importierter Entwicklungsstand 1.9-test7 / Bridge 10.0.0
 
 - Phase 10 ergänzt Einzeltests im Gesamtmix und Kombinationen qualifizierter Filter mit separater Bestätigung.
 - Phase 9 ergänzt adaptive EQ-Varianten und eine wiederholte Messung des besten Kandidaten.

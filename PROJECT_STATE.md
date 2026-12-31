@@ -772,3 +772,7 @@ https://github.com/wibem1/AI-Development-Standards/blob/main/DEVELOPMENT_STANDAR
 
 ## Nächster Schritt
 Vor erneuter Entwicklung Branch, letzten Commit, offene Aufgaben und reale Testnachweise ermitteln. Genau einen kleinen nachprüfbaren Arbeitsschritt auswählen. Bestätigte Testergebnisse mit Quelle/Version hier nachtragen. Bis dahin ist die aktuelle Gesamtfunktion **nicht neu verifiziert**.
+
+## Codex-Bridge Phase 10
+
+Der Entwicklungsbranch `codex/phase-10` enthält den Quellimport der Bridge und die simulierten Regressionstests. Der vollständige REAPER-Live-Durchlauf nach Freigabe steht aus. Details unter [STATUS.md](STATUS.md).
