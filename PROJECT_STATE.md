@@ -1,3 +1,11 @@
+## Phase 11 · Universelle VST-Schnittstelle (`11.0.0-test.1`, Branch `feat/phase-11-universal-vst`)
+
+- **Stand:** `11.0.0-test.1` implementiert und automatisiert getestet (macOS 13.7.8 Ventura Intel `x86_64`, Lua 5.4.9, Python 3.9.6).
+- **Laufende REAPER-Bridge:** Weiterhin `v10.0.0` (Phase 10) – das aktive Projekt wurde nicht verändert.
+- **Nachgewiesen (Unit-/Protokolltests):** `luac -p`, `lua tests/vst.lua` (12/12 PASS), `python3 -B tests/vst_mcp.py` (28 Tools PASS).
+- **Neue Module/Änderungen:** `Codex VST.lua`, `Codex Revolt.lua` (`resolve_bindings` / `rebind_rvps`), `Codex Bridge.lua`, `Composition Studio MCP.py`, `tests/vst.lua`, `tests/vst_mcp.py`, `docs/PHASE-11-UNIVERSAL-VST.md`.
+- **Nächster Schritt:** Kontrollierte Installation in einer separaten REAPER-Testinstanz (`v10.0.0` vorher sichern) und Live-Abnahme der realen Parameter für RVPS, Battery 4, ValhallaRoom sowie die weiteren installierten Plugins.
+
 ## Phase 11 · Instrumente (Entwicklungsbranch)
 
 Instrumenten- und Mapping-Profile, Pitch-/Timing-Übersetzung und Vorschlagspfad sind implementiert. Native REAPER-Prüfung mit EZdrummer 3 sowie Battery- und Microtonic-Instanziierung durchgeführt. Das Soulesque-Mapping für die A/B-Kopie ist verifiziert. Alle 90 MIDI-Schläge stimmen in Timing und Velocity überein. Für die Hörabnahme fehlt ein hörbarer Battery-Render aus dem gespeicherten Kit-Zustand. [Phase 11 und Prüfstand](docs/PHASE-11-INSTRUMENTE.md)
