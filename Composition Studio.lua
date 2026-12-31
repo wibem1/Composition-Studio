@@ -2441,9 +2441,10 @@ function workflow_adapter.apply()
   local independent=r.stage=="engine_json" and #(r.bindings or {})==0 and #(r.track_bindings or {})==0
    and not r.score_scope and #(r.notation_selection or {})==0
    and not r.extension_start and not r.extension_bars and (r.transition_bars or 0)==0
-  if independent or r.stage=="vst_edit" then
-   diag_set("apply_guard_status",r.stage=="vst_edit" and "VST_IDENTITY_GUARD" or "INDEPENDENT_NEW")
-   diag_set("apply_guard_difference",r.stage=="vst_edit" and "VST-Änderung: geschützt durch trackGuid, fxGuid, fxIdent, Undo und Rollback." or "Eigenständige Neukomposition: keine Bindung an vorhandene MIDI-Items.")
+  local is_vst_stage=r.stage=="vst_edit" or r.stage=="vst_params" or r.stage=="vst_restore" or r.stage=="vst_preset"
+  if independent or is_vst_stage then
+   diag_set("apply_guard_status",is_vst_stage and "VST_IDENTITY_GUARD" or "INDEPENDENT_NEW")
+   diag_set("apply_guard_difference",is_vst_stage and "VST-Änderung: geschützt durch trackGuid, fxGuid, fxIdent, Undo und Rollback." or "Eigenständige Neukomposition: keine Bindung an vorhandene MIDI-Items.")
    -- Keep the common ready-state/one-time-apply invariant.
    workflow_core.check("apply",{state=r.state,source_guard="independent-new",current_guard="independent-new"})
   else
@@ -2465,7 +2466,7 @@ function workflow_adapter.apply()
   if #(r.bindings or {})>0 and r.stage=="composition" then assert(not r.payload:match("CSMETA|"),"Die vorhandene Tempo- und Taktkarte bleibt bei Varianten erhalten. Bitte ohne globale CSMETA-Angaben neu erzeugen.") end
   if r.stage=="instrument_setup" then
    result=workflow_adapter.instruments.apply(r)
-  elseif r.stage=="vst_edit" then
+  elseif is_vst_stage then
    assert(workflow_adapter.vst,"VST-Modul fehlt")
    result=workflow_adapter.vst.apply(r)
   elseif r.stage=="midi_edit" then
