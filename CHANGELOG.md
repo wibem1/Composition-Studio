@@ -1,3 +1,14 @@
+## 11.0.0-test.3 (Phase 11 · Live-Abnahme & Korrekturen)
+
+- UTF-8-Sanitizer (`sanitize_utf8` in `Codex VST.lua` + `errors="replace"` in `Composition Studio MCP.py`): behebt Lesefehler bei `JS: Master Limiter` (`0xe9` in Parameterlabel).
+- Vendor-Parser in `Codex VST.lua`: entfernt Kanal-Suffixe wie `(64 out)` vor der Hersteller-Extraktion (`Battery 4`).
+- Live-Abnahmebericht unter [docs/PHASE-11-LIVE-ACCEPTANCE.md](docs/PHASE-11-LIVE-ACCEPTANCE.md).
+
+## 11.0.0-test.2 (Phase 11 · Studio-Dispatch & Installer)
+
+- `Composition Studio.lua`: Dispatch-Hooks für `r.stage == "vst_edit"` (`apply` / `verwerfen`) ergänzt.
+- Kontrollierte Installer-/Rollback-Skripte (`tools/install-phase11-vst.sh`, `tools/restore-v10.sh`).
+
 ## 11.0.0-test.1 (Phase 11 · Universelle VST-Schnittstelle)
 
 - Neues Modul `Codex VST.lua`: universelle Erkennung von VST/VST3/AU/CLAP/JS-Plugins über Spuren, Masterspur (`"MASTER"`), FX-Container und verschachtelte Ketten; Parameterabfrage mit Suche/Pagination/`snapshotHash`; Snapshots & Diff; Preset-Abfrage; freigabepflichtige Änderungen (einzeln, Batch, relativ), Snapshot-Restore und Preset-Wechsel mit Undo und automatischem Rollback.
