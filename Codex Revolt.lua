@@ -1,4 +1,5 @@
 -- Only items from applied Codex proposals qualify. No targeting by track number.
+-- Phase 11 stabilization: adds live binding resolution & safe explicit rebinding.
 return function(R,W,decode,programForName)
   local NS="CompositionStudio"
   local function get(k)
@@ -12,7 +13,7 @@ return function(R,W,decode,programForName)
     local known={}
     local project=get("WorkflowProjectIdV1")
     for _,r in ipairs(W.records) do
-      if r.stage~="arrangement" and r.stage~="midi_edit" and r.stage~="instrument_setup" and r.codexId and r.state=="applied" and r.codexProject==project then
+      if r.stage~="arrangement" and r.stage~="midi_edit" and r.stage~="instrument_setup" and r.stage~="vst_edit" and r.codexId and r.state=="applied" and r.codexProject==project then
         local tracks=sources[r]
         if not tracks then
           tracks={}
@@ -84,6 +85,66 @@ return function(R,W,decode,programForName)
     end
     return set
   end
+
+  -- Robust live resolution against current RVPS inventory.
+  -- live: array of {name="...", id="..."}
+  local function resolve_bindings(live)
+    assert(type(live)=="table","Live-RVPS-Inventar fehlt")
+    local rows,refs=snapshot()
+    local byId,byName={},{}
+    for _,entry in ipairs(live) do
+      assert(type(entry)=="table" and type(entry.id)=="string" and type(entry.name)=="string","Ungültiger RVPS-Eintrag")
+      assert(not byId[entry.id],"Doppelte Live-RVPS-ID")
+      byId[entry.id]=entry
+      byName[entry.name]=byName[entry.name] or {}
+      byName[entry.name][#byName[entry.name]+1]=entry
+    end
+    local claimed,out={},{}
+    for _,row in ipairs(rows) do
+      local ref=refs[row.trackGuid]
+      if ref and ref.m then
+        local m=ref.m
+        local status,candidates="stale_fx_missing",{}
+        if not row.fxGuid or row.fxGuid~=m.fxGuid then
+          status="stale_fx_missing"
+        elseif not m.instance then
+          status="awaiting_mcp"
+        else
+          local exact=byId[m.instanceId]
+          if exact and exact.name==m.instance then
+            status="bound_live"
+            claimed[exact.id]=true
+          else
+            local matches=byName[m.instance] or {}
+            local free={}
+            for _,cand in ipairs(matches) do
+              if not claimed[cand.id] then free[#free+1]=cand end
+            end
+            candidates=free
+            if #free==1 then
+              status="rebind_candidate"
+            elseif #free>1 then
+              status="ambiguous"
+            else
+              status="missing_live"
+            end
+          end
+        end
+        out[#out+1]={
+          trackGuid=row.trackGuid,
+          trackName=row.name,
+          fxGuid=m.fxGuid,
+          storedInstance=m.instance,
+          storedInstanceId=m.instanceId,
+          storedSession=m.session,
+          status=status,
+          candidates=candidates,
+        }
+      end
+    end
+    return out
+  end
+
   local function run(q,session)
     local rows,refs=snapshot()
     local a=assert(refs[q.trackGuid],"Spur fehlt oder ist nicht eindeutig")
@@ -136,6 +197,29 @@ return function(R,W,decode,programForName)
       R.UpdateArrange()
       assert(ok,err)
       return "awaiting_mcp",m
+    elseif q.command=="rebind_rvps" then
+      -- Explicit safe rebinding after REAPER restart / session prefix change.
+      assert(m and m.instance and row.fxGuid and row.fxGuid==q.fxGuid,"Bestehendes Binding oder FX-GUID fehlt")
+      local live=assert(type(q.live)=="table" and q.live,"Live-RVPS-Inventar fehlt")
+      local matches={}
+      for _,entry in ipairs(live) do
+        if entry.id==q.instanceId and entry.name==q.instance then
+          matches[#matches+1]=entry
+        end
+      end
+      assert(#matches==1,"Zielinstanz in live RVPS nicht eindeutig gefunden")
+      for _,other in ipairs(rows) do
+        if other.trackGuid~=row.trackGuid and other.binding=="stored" then
+          assert(other.instanceId~=q.instanceId,"Live-Instanz-ID ist bereits einer anderen Spur zugeordnet")
+        end
+      end
+      m.previousInstanceId=m.instanceId
+      m.previousSession=m.session
+      m.instance=q.instance
+      m.instanceId=q.instanceId
+      m.session=session
+      store(m)
+      return "rebound",m
     end
     assert(m and m.session==session and row.fxGuid and row.fxGuid==q.fxGuid and not m.instance,"FX fehlt oder schon gebunden")
     local before,after=ids(m.before),ids(q.after)
@@ -150,5 +234,5 @@ return function(R,W,decode,programForName)
     store(m)
     return "bound",m
   end
-  return {snapshot=snapshot,run=run}
+  return {snapshot=snapshot,run=run,resolve_bindings=resolve_bindings}
 end
