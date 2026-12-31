@@ -13,12 +13,17 @@ return function(R,W,decode,programForName)
     local known={}
     local project=get("WorkflowProjectIdV1")
     for _,r in ipairs(W.records) do
-      if r.stage~="arrangement" and r.stage~="midi_edit" and r.stage~="instrument_setup" and r.stage~="vst_edit" and r.codexId and r.state=="applied" and r.codexProject==project then
+      local is_other_stage = r.stage=="arrangement" or r.stage=="midi_edit" or r.stage=="instrument_setup"
+        or r.stage=="vst_edit" or r.stage=="vst_params" or r.stage=="vst_restore" or r.stage=="vst_preset"
+      if not is_other_stage and r.codexId and r.state=="applied" and r.codexProject==project then
         local tracks=sources[r]
         if not tracks then
           tracks={}
-          for i,t in ipairs(decode(r.payload).tracks) do
-            tracks[i]={name=t.name,count=#t.notes,channel=t.channel,program=programForName(t.name or "",t.program)}
+          local dec=decode(r.payload)
+          if type(dec)=="table" and type(dec.tracks)=="table" then
+            for i,t in ipairs(dec.tracks) do
+              tracks[i]={name=t.name,count=#t.notes,channel=t.channel,program=programForName(t.name or "",t.program)}
+            end
           end
           sources[r]=tracks
         end
