@@ -51,6 +51,8 @@ Das lokal installierte **Soulesque Kit** aus der Battery 4 Factory Library wurde
 
 Alle 90 Schläge der beiden Spuren stimmen in Start- und Dauerticks sowie Velocity exakt überein. Verglichen wurde die normalisierte Liste dieser drei Werte aus den REAPER-MIDI-Ereignissen. Die ursprünglichen Spuren und die EZdrummer-Spur wurden bei dieser Modell- und MIDI-Aktualisierung bytegleich übernommen.
 
+Ein Abgleich der Sample-Referenzen mit der lokalen Factory Library ergab **48 von 48 vorhandene, lesbare WAV-Dateien**, einschließlich der sieben für den A/B-Test gemappten Zellen. Im Sample-Ordner der Factory Library lagen insgesamt 12.434 WAV-Dateien. Die Prüfung belegt den Dateibestand. Ob Battery beim Wiederherstellen des VST3-Zustands die relativen Pfade korrekt auflöst, ist offen.
+
 Zwei getrennte Offline-Exporte derselben A/B-Kopie dauerten jeweils 17 Sekunden bei 44,1 kHz, Stereo und 24 Bit PCM. EZdrummer erreichte rund −9,8 dBFS Peak. Alle PCM-Samples der Battery-Datei waren null. Auch ein getrennter MIDI-Sweep mit dem gespeicherten Kit-Zustand und ein Offline-Versuch mit einem eingebetteten Battery-Hostzustand blieben stumm. Damit sind die Zellbelegung und Vergleichsdaten geprüft. Die hörbare Kit-Wiedergabe ist offen. Die Ursache des stummen Battery-Renderings ist unbestätigt.
 
 ## Offen
