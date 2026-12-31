@@ -13,7 +13,7 @@ import uuid
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1] / "CompositionStudioBridge"
-VERSION = "11.0.0-test.5"
+VERSION = "11.0.0-test.6"
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 LIMIT = 1024 * 1024
 TOOLS = {}
