@@ -776,3 +776,7 @@ Vor erneuter Entwicklung Branch, letzten Commit, offene Aufgaben und reale Testn
 ## Übergabe nach Phase 10
 
 Der Entwicklungsbranch `codex/phase-10` enthält den konsolidierten Stand von Composition Studio 1.9-test7 und der Codex-Bridge 10.0.0. Die KI-gestützte EQ- und Mix-Intelligence-Entwicklung ist abgeschlossen. Die Testsuite lief erfolgreich. Der letzte Phase-10-Live-Vorschlag lief ohne Test oder Übernahme ab. Der verifizierte Umfang steht in [STATUS.md](STATUS.md). In der nächsten Sitzung den neu benannten Schwerpunkt aufnehmen.
+
+## Neuer Schwerpunkt
+
+Die messtechnische Entwicklung ist mit Phase 10 vorläufig abgeschlossen. Der neue Schwerpunkt ist der [musikalische Workflow in REAPER](docs/MUSIKALISCHER-WORKFLOW-VORSCHLAG.md). Das Konzept ist ein Vorschlag zur Entscheidung vor der Implementierung.

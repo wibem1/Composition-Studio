@@ -2,9 +2,9 @@
 
 Die Git-Arbeitskopie enthält Composition Studio 1.9-test7 und den MCP-Server 10.0.0 einschließlich Bridge-Modulen und Tests. Die automatisierte Suite ist in der Arbeitskopie erfolgreich durchgelaufen.
 
-## Abschluss der KI-gestützten Mischbearbeitung
+## Vorläufiger Abschluss der messtechnischen Entwicklung
 
-Die Entwicklung der KI-gestützten EQ-Bearbeitung und Mix-Intelligence-Optimierung endet auf Wunsch des Projektinhabers mit Phase 10. Der vorhandene Stand bleibt als Referenz und für bestehende Arbeitsabläufe verfügbar.
+Phase 10 bleibt als messtechnischer Stand verfügbar. Weitere automatische EQ- und Mixoptimierung hat derzeit keine Priorität. Der [musikalische Workflow](docs/MUSIKALISCHER-WORKFLOW-VORSCHLAG.md) liegt als Konzept vor.
 
 Phase 8 und 9 wurden in REAPER bis zur erfolgreichen Rücknahme getestet. Phase 10 ist automatisiert geprüft. Eine Live-Originalmessung über 160 Fenster erzeugte einen selektiven EQ-Vorschlag für Bass und E-Piano mit geschütztem Vibraphon. Der Vorschlag lief ohne Freigabe ab. Die Bridge meldete `discarded`, null getestete Varianten und `idle` für das Projekt. Der Live-Durchlauf nach Freigabe bleibt unbestätigt und gehört nicht mehr zur aktiven Planung.
 

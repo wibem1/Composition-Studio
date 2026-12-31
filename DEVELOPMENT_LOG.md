@@ -20,3 +20,7 @@
 - Erneute Regression mit `sh tests/check.sh` erfolgreich.
 - Letzter Live-Vorschlag laut MCP wegen Fristablaufs verworfen. Null Varianten ausgeführt. Studio meldet `idle`.
 - Übergabe und Roadmap aktualisiert. Vorhandener Programmstand bleibt versioniert.
+
+## Musikalischer Schwerpunkt
+
+Vorhandene Kompositions-, MIDI-, Arrangement- und Revolt-Schnittstellen geprüft. Messstand und Prüfnachweise erhalten. Schlanken musikalischen Pilot und Integrationslücken dokumentiert. Dokumentationsänderung mit Git-Diff-Prüfung.

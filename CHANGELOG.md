@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Messtechnischen Stand vorläufig abgeschlossen und den Vorschlag für den musikalischen Workflow in REAPER dokumentiert.
+
 - KI-gestützte EQ- und Mix-Intelligence-Entwicklung mit Phase 10 abgeschlossen und Teststand konsolidiert.
 
 - Versionsstand, Architektur und Arbeitsablauf für die Projektentwicklung dokumentiert.

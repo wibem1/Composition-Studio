@@ -1,5 +1,5 @@
 # Roadmap
 
-Die KI-gestützte EQ-Bearbeitung und Mix-Intelligence-Optimierung sind mit Phase 10 abgeschlossen. Der verbleibende Live-Nachweis ist in [STATUS.md](STATUS.md) erfasst. Eine Fortsetzung der Mischoptimierung ist kein geplanter Arbeitsschritt.
+Die messtechnische Entwicklung ist mit Phase 10 vorläufig abgeschlossen. Die vorhandenen Messverfahren bleiben verfügbar. Weitere automatische EQ- und Mixoptimierung hat derzeit keine Priorität.
 
-Für die nächste Entwicklungsrunde dienen [PROJECT_STATE.md](PROJECT_STATE.md) und [STATUS.md](STATUS.md) als Ausgangspunkt. Der nächste Schwerpunkt wird im neuen Chat festgelegt.
+Der neue Schwerpunkt umfasst Komposition, Motiv- und Formentwicklung, Instrumentierung, individuelle Revolt-Klänge, Ausdruck und interaktive Überarbeitung in REAPER. Der erste vorgeschlagene Schritt ist ein musikalischer Pilot mit vorhandenen Funktionen und manueller Freigabe. [Konzept und Abnahme](docs/MUSIKALISCHER-WORKFLOW-VORSCHLAG.md)

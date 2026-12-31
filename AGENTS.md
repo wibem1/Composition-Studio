@@ -11,3 +11,5 @@ Vor jedem Entwicklungsauftrag [zentrale KI-Entwicklungsstandards](https://github
 ## Abgeschlossener Arbeitsbereich
 
 Die KI-gestützte EQ-Bearbeitung und Mix-Intelligence-Optimierung gelten bis einschließlich Phase 10 als abgeschlossen. In neuen Entwicklungsaufträgen dieses Thema nur bei ausdrücklichem Auftrag wieder aufnehmen. Belegten Testumfang und ausstehende Live-Prüfung in STATUS.md beachten.
+
+Der Abschluss der messtechnischen Entwicklung ist vorläufig. Automatische EQ- und Mixoptimierung hat derzeit keine Priorität. Für den neuen Schwerpunkt zuerst den [musikalischen Workflow-Vorschlag](docs/MUSIKALISCHER-WORKFLOW-VORSCHLAG.md) lesen.
