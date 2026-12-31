@@ -34,7 +34,7 @@ def main():
             "params": {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "test", "version": "1.0"}}
         })
         assert init["result"]["serverInfo"]["name"] == "composition-studio"
-        assert init["result"]["serverInfo"]["version"] == "11.0.0-test.3"
+        assert init["result"]["serverInfo"]["version"] == "11.0.0-test.4"
 
         # 3. tools/list contains all legacy + new Phase 11 universal VST tools
         tl = send(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
