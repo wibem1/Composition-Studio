@@ -175,7 +175,7 @@ return function(R, workflow, decode, translate, plan, programForName, engine)
       local rows=revolt.snapshot()
       local regions=arrangement.inventory(rows)
       publish("state.json",{protocol=1,session=session,projectId=project,time=os.time(),
-        phase=11,bridgeVersion="11.0.0-test.3",
+        phase=11,bridgeVersion="11.0.0-test.4",
         vstCommands=VST_ALL,
         instrumentCommands={"list_instruments","propose_instrument_setup"},
         midiCommands={"read_midi","edit_midi","edit_cc"},
