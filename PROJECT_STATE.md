@@ -1,10 +1,14 @@
-## Phase 11 · Universelle VST-Schnittstelle (`11.0.0-test.3`, Branch `feat/phase-11-universal-vst`)
+## Phase 11 · Universelle VST-Schnittstelle (`11.0.0-test.5`, Branch `feat/phase-11-universal-vst`)
 
-- **Stand:** `11.0.0-test.3` lokal auf macOS 13.7.8 Ventura Intel (`x86_64`) installiert und **lesend live gegen REAPER 7.86 abgenommen**.
+- **Stand:** `11.0.0-test.5` auf macOS 13.7.8 Ventura Intel (`x86_64`) installiert und **Ende-zu-Ende lesend & schreibend live in REAPER 7.86 abgenommen**.
 - **Backup der Vorversion `v10.0.0`:** `~/Library/Application Support/REAPER/Scripts/Composition Studio.backup-v10.0.0-20261231/` (wiederherstellbar mit `tools/restore-v10.sh`).
-- **Live nachgewiesen (Haupt- & separates Testprojekt, REAPER 7.86):** **Alle 12 Ziel-Plugin-Typen live geprüft** – `Pigments` (4.449 Params / 2.048 Presets), `HALion 7` (9.796 / 64), `Bazille` (2.394 / 128), `Spire` (738 / 128), `OpenRB-338` (2.202), `EZdrummer 3` (2.184), `Profit X Simulator V1` (2.084), `ValhallaRoom` (25 AU), `ReaEQ` (16), `JS: Master Limiter` (10, UTF-8-Fix verifiziert), `Revolt Patchable Synth` (2.732 / 580), `Battery 4` (4.148 unzugewiesene Slots / 2.048 Presets). `cs_snapshot_plugin`, `cs_diff_snapshots`, `cs_propose_param_changes` (`proposalId: 1798718113-3`, `status: ready`), `cs_resolve_rvps_bindings` (`ambiguous` bei Duplikaten) und `cs_list_instruments` **live bestätigt**.
+- **Live nachgewiesen:**
+  - Alle **12 Ziel-Plugin-Typen** lesend abgenommen (`Pigments`, `HALion 7`, `Bazille`, `Spire`, `OpenRB-338`, `EZdrummer 3`, `Profit X Simulator V1`, `ValhallaRoom`, `ReaEQ`, `JS: Master Limiter`, `Revolt Patchable Synth`, `Battery 4`).
+  - **Schreibender End-to-End-Kreislauf live bestätigt (`ValhallaRoom` AU):** `proposalId: "1798718113-3"` (`requestId: "3cbbd16e3b8e4eeab0a80def35d12755"`) → manuelle Freigabe in Composition Studio → **`status: "applied"`**, **`changedCount: 2`**, automatischer Rollback-Snapshot **`rollback_1798718695_7af20cab`**.
+  - **RVPS-Stabilisierung:** `cs_resolve_rvps_bindings` erkennt veraltete Sitzungspräfixe (`b90cbc19.*` → `e6e20d08.*`) und Duplikate korrekt als `ambiguous` (kein falsches Auto-Binding).
+- **Fixes in `test.4` / `test.5`:** `vst_edit` vom MIDI-Item-Source-Guard entkoppelt (eigener `VST_IDENTITY_GUARD` über `trackGuid`/`fxGuid`/`fxIdent`/Undo/Rollback); `stage="vst_edit"` in `Codex VST.lua` korrigiert; Abwärtskompatibilität für `vst_params`/`vst_restore`/`vst_preset` erhalten.
 - **Bericht:** [docs/PHASE-11-LIVE-ACCEPTANCE.md](docs/PHASE-11-LIVE-ACCEPTANCE.md).
-- **Nächster Schritt:** Offenen Testvorschlag `1798718113-3` in Composition Studio manuell übernehmen/testen (Undo + Restore), `HALion 7`-Suffix `(2->70ch)` glätten, `cs_rebind_rvps` an eindeutiger Instanz prüfen.
+- **Nächster Schritt (optional vor Merge):** `HALion 7`-Kanal-Suffix `(2->70ch)` beim Vendor-Parsing glätten; `cs_rebind_rvps` an eindeutiger RVPS-Instanz testen; Branch nach Review nach `codex/phase-11` / `main` übernehmen.
 
 ## Phase 11 · Instrumente (Entwicklungsbranch)
 
