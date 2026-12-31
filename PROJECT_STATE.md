@@ -1,3 +1,7 @@
+## Phase 11 · Instrumente (Entwicklungsbranch)
+
+Instrumenten- und Mapping-Profile, Pitch-/Timing-Übersetzung und Vorschlagspfad sind implementiert. Native REAPER-Prüfung mit EZdrummer 3 sowie Battery- und Microtonic-Instanziierung durchgeführt. Nächster Schritt ist die A/B-Hörabnahme mit eingerichtetem Battery-Kit. [Phase 11 und Prüfstand](docs/PHASE-11-INSTRUMENTE.md)
+
 ## 13.12.2026 – Composition Studio 1.9-test7 (freigegebene Testversion)
 
 Branch `feat/event-modulation-range`, auf Basis der veröffentlichten 1.9-test6. Die Echtzeit-Ansicht zeigt den ausgewählten Parameter auf einer 0–100-%-Skala mit markiertem Modulationsbereich, Grundwert und momentaner Rücklesung aus dem Plugin. Drei native Schieberegler bearbeiten Untergrenze, Grundwert und Obergrenze. Der Grundwert wirkt direkt. Beim Verschieben des Grundwerts bleiben die Modulationstiefen erhalten. Die Bereichsvorschau zeigt Grenzen zwischen 0 und 100 %. Bei bestehenden Links überträgt „Änderungen übernehmen“ die geänderten Grenzen. Der eingebettete JSFX entspricht bytegenau 1.9-test6.

@@ -1,3 +1,7 @@
+## Phase 11 · Entwicklungsstand
+
+Versionierte Drum-Profile, Live-FX-Inventar, klare FX-GUID-Zuordnung sowie freigabepflichtige Instrumenteneinrichtung mit MIDI und Undo. [Prüfstand](docs/PHASE-11-INSTRUMENTE.md)
+
 # Änderungsverlauf
 
 ## Unveröffentlicht

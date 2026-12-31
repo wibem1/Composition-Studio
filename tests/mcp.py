@@ -59,12 +59,16 @@ if io.read("*l") then poll(false);assert(w.pending and writes==0) end
                     send(1,"initialize",protocolVersion="2025-06-18")
                     self.assertEqual(receive()["protocolVersion"],"2025-06-18")
                     send(2,"tools/list")
-                    self.assertEqual(len(receive()["tools"]),16)
+                    tools={t["name"]:t for t in receive()["tools"]}
+                    self.assertEqual(len(tools),18)
+                    self.assertTrue(tools["cs_list_instruments"]["annotations"]["readOnlyHint"])
+                    self.assertFalse(tools["cs_propose_instrument_setup"]["annotations"]["readOnlyHint"])
                     send(3,"tools/call",name="cs_get_project")
                     project=receive()["structuredContent"]
                     self.assertEqual(project["projectId"],"p")
-                    self.assertEqual((project["phase"],project["serverVersion"]),(10,"10.0.0"))
+                    self.assertEqual((project["phase"],project["serverVersion"]),(11,"11.0.0"))
                     self.assertIn("optimize_eq_selective",project["mixCommands"])
+                    self.assertEqual(project["instrumentCommands"],["list_instruments","propose_instrument_setup"])
                     send(4,"tools/call",name="cs_submit_composition",arguments=dict(self.base,
                          composition=dict(bpm=100,title="Prüfung",tracks=[dict(name="Test",notes=[[0,1,60,80]])])))
                     for _ in range(100):

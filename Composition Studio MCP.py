@@ -13,7 +13,7 @@ import uuid
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1] / "CompositionStudioBridge"
-VERSION = "10.0.0"
+VERSION = "11.0.0"
 VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 LIMIT = 1024 * 1024
 TOOLS = {}
@@ -87,6 +87,19 @@ CC_CHANGE = obj(dict(op=dict(TEXT,enum=["update","insert","delete"]),index=INDEX
                 ("index","controller","value","atQN","channel","muted"))
 tool("edit_cc", "Propose Control Change edits only. Manual Studio approval required. Use detail.revision and original controllers[].index from cs_read_midi (status 176, data1=controller 0-119, data2=value). Update by index and changed fields, delete by index only, insert with absolute atQN, channel 0-15, controller and value 0-127. Max 1024 operations total.",
      dict(targets=array(obj(dict(**ITEM,revision=TEXT,changes=array(CC_CHANGE,1,1024))),1,32)),write=True)
+
+PROFILE_REF = obj(dict(id=TEXT, version=number(1, 9999, "integer")))
+INSTRUMENT_TARGET = obj(dict(name=TEXT, instrument=PROFILE_REF, mapping=PROFILE_REF,
+                             source=obj(dict(trackGuid=TEXT, fxGuid=TEXT)), muted={"type": "boolean"}),
+                        ("source", "muted"))
+DRUM_HIT = obj(dict(role=TEXT, articulation=TEXT, atQN=QN,
+                    durationQN=number(.000001, 1000000), velocity=number(1, 127, "integer")))
+tool("list_instruments", "Read Phase 11 profiles, project bindings, loaded FX and the paged REAPER FX catalog. Filter matches FX display names.",
+     dict(filter=dict(TEXT, maxLength=120), offset=number(0,20000,"integer"), limit=number(1,250,"integer")),
+     ("filter", "offset", "limit"), write=True)
+TOOLS["cs_list_instruments"]["annotations"].update(readOnlyHint=True, idempotentHint=True)
+tool("propose_instrument_setup", "Propose one or two new instrument tracks with the same semantic drum performance. Use absolute project QN. The optional source copies a configured FX by track and FX GUID. Set muted on one target for A/B. Manual Studio approval required.",
+     dict(startQN=QN, endQN=QN, hits=array(DRUM_HIT,1,4000), targets=array(INSTRUMENT_TARGET,1,2)), write=True)
 
 tool("get_project", "Read current REAPER project, session, bridge phase, transport-independent status, tempo, track count and regions. Call first.", {})
 tool("list_tracks", "List live track GUIDs, MIDI item names, ranges and note counts, FX counts and stored Revolt bindings.", {"trackGuid": TEXT}, ("trackGuid",))
@@ -162,8 +175,8 @@ def result(root, rid, project):
     if r.get("command") in ("optimize_eq","optimize_eq_selective") and r.get("variants")=={}:
         r["variants"]=[]
     if r.get("status")=="read":
-        for key in ("notes","controllers"):
-            if r["detail"][key]=={}:
+        for key in ("notes","controllers","instruments","mappings","bindings","instances","catalog","profileErrors"):
+            if r["detail"].get(key)=={}:
                 r["detail"][key]=[]
     return r
 
@@ -185,7 +198,13 @@ def inventory():
 def prepare(command,q,s):
     rows={r["trackGuid"]:r for r in s["trackList"]}
     require(len(rows)==len(s["trackList"]), "Mehrdeutige Spur-GUID")
-    if command in ("read_midi","edit_midi","edit_cc"):
+    if command in ("list_instruments", "propose_instrument_setup"):
+        require(command in s.get("instrumentCommands", []), "Bridge Phase 11 erforderlich")
+        if command == "list_instruments":
+            q["mode"] = "read"
+        else:
+            require(q["startQN"] < q["endQN"], "Ungültiger QN-Bereich")
+    elif command in ("read_midi","edit_midi","edit_cc"):
         require(command in s.get("midiCommands",[]),"MIDI-Befehl nicht verfügbar – Composition Studio neu starten")
         targets=[q] if command=="read_midi" else q["targets"]
         require(len({t["itemGuid"] for t in targets})==len(targets),"Doppeltes MIDI-Item")
@@ -262,7 +281,7 @@ def submit(root,command,args):
     def check():
         s=state(root)
         require(s["projectId"]==project and s["session"]==q["session"],"Projekt oder Sitzung geändert. cs_get_project erneut lesen.")
-        require(s["status"]=="idle" or (command=="read_midi" and s["status"]=="pending"),"Studio belegt: "+s["status"])
+        require(s["status"]=="idle" or (command in ("read_midi","list_instruments") and s["status"]=="pending"),"Studio belegt: "+s["status"])
         require(not (root/"request.json").exists() and not (root/"processing.json").exists(),"Bridge verarbeitet einen Auftrag")
         require(not (root/"results"/(rid+".json")).exists(),"ID bereits verwendet. cs_get_result abrufen.")
         return s
@@ -293,7 +312,7 @@ def submit(root,command,args):
 def call(name,args,root=ROOT):
     require(name in TOOLS,"Unbekanntes Werkzeug")
     validate(args,TOOLS[name]["inputSchema"])
-    if name=="cs_read_midi" or not TOOLS[name]["annotations"]["readOnlyHint"]:
+    if name in ("cs_read_midi","cs_list_instruments") or not TOOLS[name]["annotations"]["readOnlyHint"]:
         return submit(root,name[3:],args)
     s=state(root)
     if name=="cs_get_project":

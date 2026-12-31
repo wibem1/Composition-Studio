@@ -1,3 +1,7 @@
+## Instrumentenverwaltung · Phase 11
+
+Der Entwicklungsbranch `codex/phase-11` erweitert den Codex-Workflow um Live-FX-Inventar und freigabepflichtige Drum-Instrumentenvorschläge. [Profile, Ablauf und Prüfstand](docs/PHASE-11-INSTRUMENTE.md)
+
 # Composition Studio
 
 Composition Studio ist die KI-Kompositions- und Bearbeitungsebene direkt in REAPER.

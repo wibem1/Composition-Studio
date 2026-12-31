@@ -228,3 +228,8 @@ Die Auswahl umfasst 2–16 gebundene Spuren. Mindestens eine muss für Änderung
 Für drei ungeschützte Zielbänder ergeben sich einschließlich Original und Bestätigung maximal zehn Durchläufe. Bei zwei Zielbändern sind es maximal acht. Für die Laufzeit ist jeweils der gewählte Bereich zuzüglich Vorlauf und Verarbeitung anzusetzen.
 
 `cs_get_result` liefert die Vorschaugrenzen unter `limitPlan`, den Testplan unter `trials` und die Messungen unter `variants`. Die Stufen heißen `single`, `combined`, `refined` und `confirmation`. Die Qualitätsprüfung sammelt mehrere Ablehnungsgründe unter `check.reasons`. Sicherheitsfehler beenden die Suche sofort. Der Status `applied` zusammen mit `rollback=kept` bestätigt die Übernahme. Bei `restore_failed` die aufgeführten FX-GUIDs prüfen.
+
+
+## Phase 11 · Instrumente
+
+`state.json` meldet `instrumentCommands`. `list_instruments` nutzt `mode=read` und akzeptiert `filter`, `offset` und `limit`. `propose_instrument_setup` nutzt `mode=proposal` und erwartet `startQN`, `endQN`, `hits` (1–4000) und `targets` (1–2). Beide Aufträge brauchen die aktuelle Sitzung, Projekt-ID und Ablaufzeit. Die Übernahme erfolgt in Studio. `instrumentSetup` im Ergebnis enthält die GUIDs und Notenzahlen der neuen Spuren. [Profile, Felder und Ablauf](docs/PHASE-11-INSTRUMENTE.md)

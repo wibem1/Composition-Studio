@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-for f in 'Composition Studio.lua' 'Codex Bridge.lua' 'Codex Revolt.lua' 'Codex Arrangement.lua' 'Codex Mix.lua' 'Codex MIDI.lua' 'Codex Adaptive EQ.lua'; do luac -p "$f"; done
+for f in 'Composition Studio.lua' 'Codex Bridge.lua' 'Codex Revolt.lua' 'Codex Arrangement.lua' 'Codex Mix.lua' 'Codex MIDI.lua' 'Codex Instruments.lua' 'Codex Adaptive EQ.lua'; do luac -p "$f"; done
 t=$(mktemp -d)
 mkdir -p "$t/CompositionStudioBridge/results" "$t/CompositionStudioResults"
 lua tests/revolt.lua

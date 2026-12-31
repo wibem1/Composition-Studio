@@ -209,3 +209,40 @@ assert(send(36)=="applied" and attempts==6)
 local outcome=decode(read_file(root.."results/"..q.requestId..".json")).midi
 assert(outcome[1].controllerCount==3 and outcome[2].controllerCount==1)
 print("PASS: CC indices, limits, collision, curves, notes, approval, rollback and replay")
+
+-- Phase 11 uses the same durable proposal workflow and rejects unmapped or stale input before writing.
+R.TimeMap_GetTimeSigAtTime=function() return 4,4,90 end
+local profileFiles={"ezdrummer3.v1.json","ezdrummer3-main-room.v1.json","battery4.v1.json","battery4-configured-kit.v1.json"}
+R.EnumerateFiles=function(folder,i)
+ if folder:find("InstrumentProfiles",1,true) and not folder:find("CompositionStudioInstrumentProfiles",1,true) and i>=0 then
+  return profileFiles[i+1]
+ end
+end
+R.GetSetMediaTrackInfo_String=function() return true,"" end
+local ezName="VST3i: EZdrummer 3 (Toontrack) (32 out)"
+local duplicate=false
+R.EnumInstalledFX=function(i)
+ if i==0 or (duplicate and i==1) then return true,ezName,"/test/EZdrummer 3.vst3" end
+ return false
+end
+q.command="list_instruments";q.mode="read";q.targets=nil;q.filter="EZdrummer"
+assert(send(40)=="read")
+local instruments=decode(read_file(root.."results/"..q.requestId..".json")).detail
+assert(instruments.totalMatches==1 and instruments.catalog[1].name==ezName and #instruments.mappings==2)
+
+local target={name="Drums",instrument={id="ezdrummer3",version=1},mapping={id="ezdrummer3-main-room",version=1}}
+q.command="propose_instrument_setup";q.mode="proposal";q.targets={target};q.startQN=0;q.endQN=4
+q.hits={{role="snare",articulation="unknown",velocity=29,atQN=1.02,durationQN=.15}}
+assert(send(41)=="rejected")
+q.hits[1].articulation="center";duplicate=true
+assert(send(42)=="rejected")
+duplicate=false
+target.instrument={id="battery4",version=1};target.mapping={id="battery4-configured-kit",version=1}
+assert(send(43)=="rejected") -- A Battery kit needs a configured source.
+target.instrument={id="ezdrummer3",version=1};target.mapping={id="ezdrummer3-main-room",version=1}
+assert(send(44)=="ready" and w.pending.stage=="instrument_setup" and w.pending.codexSummary:find("38",1,true))
+local pending=w.pending
+R.TimeMap_GetTimeSigAtTime=function() return 4,4,100 end
+local applied,reason=pcall(w.instruments.apply,pending)
+assert(not applied and tostring(reason):find("Tempo%-Map seit Vorschau geändert"))
+print("PASS: Phase 11 inventory, mappings, duplicate identity, configured source, preview, tempo guard")

@@ -2463,7 +2463,9 @@ function workflow_adapter.apply()
    assert(not r.payload:find("CS|track|",1,true),"Notenauswahl darf nicht ungeprüft in bestehende Spuren schreiben.")
   end
   if #(r.bindings or {})>0 and r.stage=="composition" then assert(not r.payload:match("CSMETA|"),"Die vorhandene Tempo- und Taktkarte bleibt bei Varianten erhalten. Bitte ohne globale CSMETA-Angaben neu erzeugen.") end
-  if r.stage=="midi_edit" then
+  if r.stage=="instrument_setup" then
+   result=workflow_adapter.instruments.apply(r)
+  elseif r.stage=="midi_edit" then
    result=workflow_adapter.midi.apply(r)
   elseif r.stage=="arrangement" then
    assert(workflow_adapter.arrangement,"Arrangement-Modul fehlt")
@@ -7164,12 +7166,12 @@ local function draw_workflow_status()
  if workflow_adapter.pending and workflow_adapter.pending.state=="ready" then
   reaper.ImGui_TextWrapped(ctx,"Ergebnis bereit: "..(workflow_adapter.labels[workflow_adapter.pending.stage] or "Musik").." · "..(workflow_adapter.states[workflow_adapter.pending.state] or ""))
   local pending=workflow_adapter.pending
-  if pending.stage=="arrangement" or pending.stage=="midi_edit" then
-   if reaper.ImGui_BeginChild(ctx,"##arrangementSummary",0,70) then
+  if pending.stage=="arrangement" or pending.stage=="midi_edit" or pending.stage=="instrument_setup" then
+   if reaper.ImGui_BeginChild(ctx,"##arrangementSummary",0,pending.stage=="instrument_setup" and 140 or 70) then
     reaper.ImGui_TextWrapped(ctx,pending.codexSummary)
     reaper.ImGui_EndChild(ctx)
    end
-   if reaper.ImGui_Button(ctx,pending.stage=="midi_edit" and "MIDI-Vorschlag verwerfen" or "Arrangement verwerfen",width) and not busy then
+   if reaper.ImGui_Button(ctx,pending.stage=="midi_edit" and "MIDI-Vorschlag verwerfen" or pending.stage=="instrument_setup" and "Instrumentenvorschlag verwerfen" or "Arrangement verwerfen",width) and not busy then
     pending.state="discarded"
     local ok,err=pcall(workflow_adapter.save)
     if ok then workflow_adapter.pending=nil;update_status="Vorschlag verworfen."

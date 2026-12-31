@@ -4,6 +4,9 @@ return function(R, workflow, decode, translate, plan, programForName, engine)
   local revolt=dofile((dir or "").."Codex Revolt.lua")(R,workflow,decode,programForName)
   local arrangement=dofile((dir or "").."Codex Arrangement.lua")(R,workflow,decode)
   local midi=dofile((dir or "").."Codex MIDI.lua")(R,workflow,decode)
+  local instruments=dofile((dir or "").."Codex Instruments.lua")(R,workflow,decode,dir or "")
+  workflow.instruments=instruments
+  workflow.labels.instrument_setup="Instrumenteneinrichtung"
   workflow.midi=midi
   workflow.labels.midi_edit="MIDI-Bearbeitung"
   workflow.arrangement=arrangement
@@ -30,23 +33,23 @@ return function(R, workflow, decode, translate, plan, programForName, engine)
     workflow.mix=mix
     R.atexit(mix.close)
   end
-  local function result(id,project,status,detail,proposal,arranged,edited)
+  local function result(id,project,status,detail,proposal,arranged,edited,instrumentSetup)
     publish("results/"..id..".json",{protocol=1,requestId=id,projectId=project,
-      status=status,arrangement=arranged,midi=edited,detail=detail,proposalId=proposal,time=os.time()})
+      status=status,arrangement=arranged,midi=edited,instrumentSetup=instrumentSetup,detail=detail,proposalId=proposal,time=os.time()})
   end
   local function sync(project)
     for _,r in ipairs(workflow.records) do
       local id=r.codexId
       if id and id:match("^[a-f0-9]+$") and #id==32 and r.codexProject==project then
         if published[id]~=r.state then
-          result(id,project,r.state,r.codexSummary,r.id,r.arrangementResult,r.midiResult)
+          result(id,project,r.state,r.codexSummary,r.id,r.arrangementResult,r.midiResult,r.instrumentResult)
           published[id]=r.state
         end
       end
     end
   end
   local function accept(q,project,status)
-    assert(q.protocol==1 and (q.command=="submit_composition" or q.command=="submit_arrangement" or q.command=="edit_midi" or q.command=="edit_cc"),"Unbekanntes Protokoll oder Kommando")
+    assert(q.protocol==1 and (q.command=="submit_composition" or q.command=="submit_arrangement" or q.command=="edit_midi" or q.command=="edit_cc" or q.command=="propose_instrument_setup"),"Unbekanntes Protokoll oder Kommando")
     assert(q.mode=="proposal","Nur Vorschläge erlaubt")
     assert(q.session==session and q.projectId==project,"Sitzung oder Projekt gewechselt")
     assert(status=="idle","Studio nicht bereit: "..status)
@@ -54,6 +57,10 @@ return function(R, workflow, decode, translate, plan, programForName, engine)
     if q.command=="edit_midi" or q.command=="edit_cc" then
       assert(type(q.expires)=="number" and q.expires>=os.time() and q.expires<=os.time()+60,"Auftrag abgelaufen")
       return midi.offer(q,project)
+    end
+    if q.command=="propose_instrument_setup" then
+      assert(type(q.expires)=="number" and q.expires>=os.time() and q.expires<=os.time()+60,"Auftrag abgelaufen")
+      return instruments.offer(q,project)
     end
     if q.command=="submit_arrangement" then return arrangement.offer(q,project) end
     local score=q.composition
@@ -95,11 +102,12 @@ return function(R, workflow, decode, translate, plan, programForName, engine)
     if type(id)~="string" or #id~=32 or not id:match("^[a-f0-9]+$") then
       publish("error.json",{time=os.time(),status="rejected",detail="JSON, Größe oder requestId ungültig"})
     elseif not R.file_exists(root.."results/"..id..".json") then
-      if q.command=="read_midi" then
+      if q.command=="read_midi" or q.command=="list_instruments" then
         local valid,data=pcall(function()
           assert(q.protocol==1 and q.mode=="read" and q.session==session and q.projectId==project,"Ungültige Leseanfrage")
           assert(status=="idle" or status=="pending","Studio belegt")
           assert(type(q.expires)=="number" and q.expires>=os.time() and q.expires<=os.time()+60,"Auftrag abgelaufen")
+          if q.command=="list_instruments" then return instruments.inventory(q) end
           return midi.read(q)
         end)
         result(id,project,valid and "read" or "rejected",valid and data or tostring(data))
@@ -144,7 +152,7 @@ return function(R, workflow, decode, translate, plan, programForName, engine)
       local rows=revolt.snapshot()
       local regions=arrangement.inventory(rows)
       publish("state.json",{protocol=1,session=session,projectId=project,time=os.time(),
-        phase=10,midiCommands={"read_midi","edit_midi","edit_cc"},mixCommands=mix and {"analyze_mix","optimize_mix","propose_eq","optimize_eq","optimize_eq_selective"},arrangementCommand="submit_arrangement",regions=regions,trackList=rows,status=status,tracks=R.CountTracks(0),bpm=R.Master_GetTempo(),command="submit_composition"})
+        phase=11,instrumentCommands={"list_instruments","propose_instrument_setup"},midiCommands={"read_midi","edit_midi","edit_cc"},mixCommands=mix and {"analyze_mix","optimize_mix","propose_eq","optimize_eq","optimize_eq_selective"},arrangementCommand="submit_arrangement",regions=regions,trackList=rows,status=status,tracks=R.CountTracks(0),bpm=R.Master_GetTempo(),command="submit_composition"})
       nextState,lastProject,lastStatus=now+2,project,status
     end
     receive(project,status)

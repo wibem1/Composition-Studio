@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "ezdrummer3-main-room",
+  "version": 1,
+  "kind": "mapping",
+  "name": "EZdrummer 3 Main Room",
+  "kit": "Main Room · Standard-MIDI-Mapping",
+  "instrumentId": "ezdrummer3",
+  "instrumentVersion": 1,
+  "roles": {
+    "kick": {
+      "center": {
+        "pitch": 36,
+        "channel": 1
+      }
+    },
+    "snare": {
+      "center": {
+        "pitch": 38,
+        "channel": 1
+      }
+    },
+    "hihat": {
+      "closed": {
+        "pitch": 42,
+        "channel": 1
+      },
+      "open": {
+        "pitch": 46,
+        "channel": 1
+      }
+    },
+    "tom": {
+      "low": {
+        "pitch": 43,
+        "channel": 1
+      },
+      "high": {
+        "pitch": 48,
+        "channel": 1
+      }
+    },
+    "crash": {
+      "hit": {
+        "pitch": 49,
+        "channel": 1
+      }
+    }
+  }
+}

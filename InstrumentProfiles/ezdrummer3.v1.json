@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "ezdrummer3",
+  "version": 1,
+  "kind": "instrument",
+  "name": "EZdrummer 3",
+  "fxName": "VST3i: EZdrummer 3 (Toontrack) (32 out)",
+  "catalogIdent": "EZdrummer 3.vst3",
+  "fxIdent": "EZdrummer 3.vst3<724425751{ABCDEF019182FAEB546F6F6E455A6433",
+  "setup": "default"
+}

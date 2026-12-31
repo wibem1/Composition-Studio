@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "battery4",
+  "version": 1,
+  "kind": "instrument",
+  "name": "Battery 4",
+  "fxName": "VST3i: Battery 4 (Native Instruments) (64 out)",
+  "catalogIdent": "Battery 4.vst3",
+  "fxIdent": "Battery 4.vst3<684727876{5653544E426134626174746572792034",
+  "setup": "existing"
+}

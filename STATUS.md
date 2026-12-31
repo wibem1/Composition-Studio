@@ -1,3 +1,7 @@
+## Phase 11 · Entwicklungsstatus
+
+Der Entwicklungsbranch enthält Instrumentenprofile für EZdrummer 3, Battery 4 und Microtonic. Für den Battery-Hörvergleich fehlt ein eingerichteter Kit-Zustand. [Implementiert, getestet und offen](docs/PHASE-11-INSTRUMENTE.md)
+
 # Projektstatus
 
 Die Git-Arbeitskopie enthält Composition Studio 1.9-test7 und den MCP-Server 10.0.0 einschließlich Bridge-Modulen und Tests. Die automatisierte Suite ist in der Arbeitskopie erfolgreich durchgelaufen.

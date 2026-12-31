@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "microtonic",
+  "version": 1,
+  "kind": "instrument",
+  "name": "Microtonic",
+  "fxName": "VST3i: Microtonic (Sonic Charge) (4 out)",
+  "catalogIdent": "Microtonic.vst3",
+  "fxIdent": "Microtonic.vst3<1348411116{5653544E754D54767374325F66696C65",
+  "setup": "existing"
+}

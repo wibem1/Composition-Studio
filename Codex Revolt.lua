@@ -12,7 +12,7 @@ return function(R,W,decode,programForName)
     local known={}
     local project=get("WorkflowProjectIdV1")
     for _,r in ipairs(W.records) do
-      if r.stage~="arrangement" and r.stage~="midi_edit" and r.codexId and r.state=="applied" and r.codexProject==project then
+      if r.stage~="arrangement" and r.stage~="midi_edit" and r.stage~="instrument_setup" and r.codexId and r.state=="applied" and r.codexProject==project then
         local tracks=sources[r]
         if not tracks then
           tracks={}
