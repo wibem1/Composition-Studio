@@ -122,3 +122,9 @@ Auch die dynamische Modellliste startet curl jetzt über eine vorbereitete Shell
 Die Modellliste bezieht sich auf den aktuell gewählten Anbieter. Modellmenü öffnen → „Verfügbare Modelle aktualisieren“. Andere Anbieter lassen sich über deren Einträge wählen und anschließend ebenfalls aktualisieren.
 
 Prüfung: tools/test_model_transport.py führt den tatsächlichen Lua-Abfragecode mit curl und einem lokalen HTTP-Testserver aus: alle drei Anbieter, fünf Antwortseiten, Authentifizierungsheader, neue Modellkennungen, Filter, Cache sowie Fehlerfälle. Die äußeren ExecProcess-Argumente bestehen nur aus /bin/sh und einem Dateipfad; kein verschachtelter Shell-Befehl. Echte Anbieterschlüssel werden nicht benötigt; kein praktischer REAPER-Test auf macOS.
+
+## Codex-Bridge und Entwicklungsdokumentation
+
+Der Entwicklungsbranch `codex/phase-10` enthält den Quellstand der Codex-Bridge für Composition Studio 1.9-test7. Registrierung und Voraussetzungen stehen in der [Bridge-Dokumentation](Codex%20Bridge.md). Die automatisierte Prüfung läuft mit `sh tests/check.sh`.
+
+[Status](STATUS.md) · [Änderungsverlauf](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Architektur](ARCHITECTURE.md) · [Entwicklungsprotokoll](DEVELOPMENT_LOG.md)
