@@ -2441,9 +2441,9 @@ function workflow_adapter.apply()
   local independent=r.stage=="engine_json" and #(r.bindings or {})==0 and #(r.track_bindings or {})==0
    and not r.score_scope and #(r.notation_selection or {})==0
    and not r.extension_start and not r.extension_bars and (r.transition_bars or 0)==0
-  if independent then
-   diag_set("apply_guard_status","INDEPENDENT_NEW")
-   diag_set("apply_guard_difference","Eigenständige Neukomposition: keine Bindung an vorhandene MIDI-Items.")
+  if independent or r.stage=="vst_edit" then
+   diag_set("apply_guard_status",r.stage=="vst_edit" and "VST_IDENTITY_GUARD" or "INDEPENDENT_NEW")
+   diag_set("apply_guard_difference",r.stage=="vst_edit" and "VST-Änderung: geschützt durch trackGuid, fxGuid, fxIdent, Undo und Rollback." or "Eigenständige Neukomposition: keine Bindung an vorhandene MIDI-Items.")
    -- Keep the common ready-state/one-time-apply invariant.
    workflow_core.check("apply",{state=r.state,source_guard="independent-new",current_guard="independent-new"})
   else
