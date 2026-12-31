@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- KI-gestützte EQ- und Mix-Intelligence-Entwicklung mit Phase 10 abgeschlossen und Teststand konsolidiert.
+
 - Versionsstand, Architektur und Arbeitsablauf für die Projektentwicklung dokumentiert.
 - Lokale Laufzeitdateien und typische Konfigurationsartefakte vom versehentlichen Staging ausgenommen.
 

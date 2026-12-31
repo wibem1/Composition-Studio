@@ -7,3 +7,7 @@ Vor jedem Entwicklungsauftrag [zentrale KI-Entwicklungsstandards](https://github
 - Nur freigegebene Projektquellen, Tests und Dokumentation stagen. Zugangsdaten, persönliche Daten, private Commit-Metadaten, lokale Konfigurationen, Projekte, Backups und Laufzeitprotokolle auslassen. Externe Beispiele auf sensible Inhalte prüfen.
 - Pro abgeschlossenem Schritt einen aussagekräftigen Commit erstellen. Den konfigurierten Upstream prüfen, remote Änderungen berücksichtigen und regulär synchronisieren. Keine Historie überschreiben und kein Ersatz-Repository ohne vorherige Rücksprache einrichten. Bei fehlendem Zugriff den lokalen Commit und die genaue GitHub-Meldung berichten.
 - Bei Abschluss Commit-ID, Tests, Sync-Status und offene Punkte nennen.
+
+## Abgeschlossener Arbeitsbereich
+
+Die KI-gestützte EQ-Bearbeitung und Mix-Intelligence-Optimierung gelten bis einschließlich Phase 10 als abgeschlossen. In neuen Entwicklungsaufträgen dieses Thema nur bei ausdrücklichem Auftrag wieder aufnehmen. Belegten Testumfang und ausstehende Live-Prüfung in STATUS.md beachten.

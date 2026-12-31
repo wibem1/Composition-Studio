@@ -1,4 +1,5 @@
 # Roadmap
 
-1. Phase 10 in REAPER von der manuellen Freigabe bis zur bestätigten Übernahme oder Rücknahme testen.
-2. Eine reproduzierbare Installation aus einem geprüften Commit dokumentieren.
+Die KI-gestützte EQ-Bearbeitung und Mix-Intelligence-Optimierung sind mit Phase 10 abgeschlossen. Der verbleibende Live-Nachweis ist in [STATUS.md](STATUS.md) erfasst. Eine Fortsetzung der Mischoptimierung ist kein geplanter Arbeitsschritt.
+
+Für die nächste Entwicklungsrunde dienen [PROJECT_STATE.md](PROJECT_STATE.md) und [STATUS.md](STATUS.md) als Ausgangspunkt. Der nächste Schwerpunkt wird im neuen Chat festgelegt.
