@@ -2,10 +2,9 @@
 
 - **Stand:** `11.0.0-test.3` lokal auf macOS 13.7.8 Ventura Intel (`x86_64`) installiert und **lesend live gegen REAPER 7.86 abgenommen**.
 - **Backup der Vorversion `v10.0.0`:** `~/Library/Application Support/REAPER/Scripts/Composition Studio.backup-v10.0.0-20261231/` (wiederherstellbar mit `tools/restore-v10.sh`).
-- **Live nachgewiesen (Projekt unverändert):** `9/9` geladene Plugins inkl. Masterspur (`ReaEQ`, `JS: Master Limiter`, `ValhallaRoom` AU, 3× `Revolt Patchable Synth` mit 2.732 Parametern & 580 Presets, 2× `JS: Mix Intelligence Cut`, `Battery 4` mit 4.148 unzugewiesenen Slots & 2.048 Presets), `cs_snapshot_plugin`/`cs_diff_snapshots` (`changedCount = 0`), `cs_resolve_rvps_bindings` (3/3 korrekt als `ambiguous` erkannt, kein Auto-Bind), Regression `cs_list_instruments`.
-- **Live-Fehlerkorrekturen (`test.2` → `test.3`):** `vst_edit`-Dispatch-Hooks in `Composition Studio.lua` ergänzt; `Codex Instruments.lua` + `InstrumentProfiles/` nachinstalliert; UTF-8-Sanitizer (`JS: Master Limiter`) und Kanal-Suffix-Stripper (`Battery 4 (64 out)`) ergänzt.
+- **Live nachgewiesen (Haupt- & separates Testprojekt, REAPER 7.86):** **Alle 12 Ziel-Plugin-Typen live geprüft** – `Pigments` (4.449 Params / 2.048 Presets), `HALion 7` (9.796 / 64), `Bazille` (2.394 / 128), `Spire` (738 / 128), `OpenRB-338` (2.202), `EZdrummer 3` (2.184), `Profit X Simulator V1` (2.084), `ValhallaRoom` (25 AU), `ReaEQ` (16), `JS: Master Limiter` (10, UTF-8-Fix verifiziert), `Revolt Patchable Synth` (2.732 / 580), `Battery 4` (4.148 unzugewiesene Slots / 2.048 Presets). `cs_snapshot_plugin`, `cs_diff_snapshots`, `cs_propose_param_changes` (`proposalId: 1798718113-3`, `status: ready`), `cs_resolve_rvps_bindings` (`ambiguous` bei Duplikaten) und `cs_list_instruments` **live bestätigt**.
 - **Bericht:** [docs/PHASE-11-LIVE-ACCEPTANCE.md](docs/PHASE-11-LIVE-ACCEPTANCE.md).
-- **Nächster Schritt:** Schreibende Tests (`propose_param_changes`, Snapshot-Restore, Preset-Wechsel, Undo/Rollback) sowie Live-Parameterzählung für Pigments, HALion 7, Bazille, Spire, Profit X Simulator, EZdrummer 3 und OpenRB-338 in einem separaten ungespeicherten REAPER-Testprojekt.
+- **Nächster Schritt:** Offenen Testvorschlag `1798718113-3` in Composition Studio manuell übernehmen/testen (Undo + Restore), `HALion 7`-Suffix `(2->70ch)` glätten, `cs_rebind_rvps` an eindeutiger Instanz prüfen.
 
 ## Phase 11 · Instrumente (Entwicklungsbranch)
 
