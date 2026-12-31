@@ -507,7 +507,7 @@ return function(R, W, decode, root)
       changes = q.changes,
       preview = plan,
     }
-    W.offer("vst_params", W.encode(payload), {
+    W.offer("vst_edit", W.encode(payload), {
       stage = "vst_edit",
       request = summary,
       workflow_provider = "codex",
@@ -531,7 +531,7 @@ return function(R, W, decode, root)
       fxIdent = meta.fxIdent,
       pluginName = meta.name,
     }
-    W.offer("vst_restore", W.encode(payload), {
+    W.offer("vst_edit", W.encode(payload), {
       stage = "vst_edit",
       request = summary,
       workflow_provider = "codex",
@@ -555,7 +555,7 @@ return function(R, W, decode, root)
       presetName = q.presetName,
       presetIndex = q.presetIndex,
     }
-    W.offer("vst_preset", W.encode(payload), {
+    W.offer("vst_edit", W.encode(payload), {
       stage = "vst_edit",
       request = summary,
       workflow_provider = "codex",
