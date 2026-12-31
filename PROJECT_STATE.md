@@ -1,10 +1,11 @@
-## Phase 11 · Universelle VST-Schnittstelle (`11.0.0-test.1`, Branch `feat/phase-11-universal-vst`)
+## Phase 11 · Universelle VST-Schnittstelle (`11.0.0-test.3`, Branch `feat/phase-11-universal-vst`)
 
-- **Stand:** `11.0.0-test.1` implementiert und automatisiert getestet (macOS 13.7.8 Ventura Intel `x86_64`, Lua 5.4.9, Python 3.9.6).
-- **Laufende REAPER-Bridge:** Weiterhin `v10.0.0` (Phase 10) – das aktive Projekt wurde nicht verändert.
-- **Nachgewiesen (Unit-/Protokolltests):** `luac -p`, `lua tests/vst.lua` (12/12 PASS), `python3 -B tests/vst_mcp.py` (28 Tools PASS).
-- **Neue Module/Änderungen:** `Codex VST.lua`, `Codex Revolt.lua` (`resolve_bindings` / `rebind_rvps`), `Codex Bridge.lua`, `Composition Studio MCP.py`, `tests/vst.lua`, `tests/vst_mcp.py`, `docs/PHASE-11-UNIVERSAL-VST.md`.
-- **Nächster Schritt:** Kontrollierte Installation in einer separaten REAPER-Testinstanz (`v10.0.0` vorher sichern) und Live-Abnahme der realen Parameter für RVPS, Battery 4, ValhallaRoom sowie die weiteren installierten Plugins.
+- **Stand:** `11.0.0-test.3` lokal auf macOS 13.7.8 Ventura Intel (`x86_64`) installiert und **lesend live gegen REAPER 7.86 abgenommen**.
+- **Backup der Vorversion `v10.0.0`:** `~/Library/Application Support/REAPER/Scripts/Composition Studio.backup-v10.0.0-20261231/` (wiederherstellbar mit `tools/restore-v10.sh`).
+- **Live nachgewiesen (Projekt unverändert):** `9/9` geladene Plugins inkl. Masterspur (`ReaEQ`, `JS: Master Limiter`, `ValhallaRoom` AU, 3× `Revolt Patchable Synth` mit 2.732 Parametern & 580 Presets, 2× `JS: Mix Intelligence Cut`, `Battery 4` mit 4.148 unzugewiesenen Slots & 2.048 Presets), `cs_snapshot_plugin`/`cs_diff_snapshots` (`changedCount = 0`), `cs_resolve_rvps_bindings` (3/3 korrekt als `ambiguous` erkannt, kein Auto-Bind), Regression `cs_list_instruments`.
+- **Live-Fehlerkorrekturen (`test.2` → `test.3`):** `vst_edit`-Dispatch-Hooks in `Composition Studio.lua` ergänzt; `Codex Instruments.lua` + `InstrumentProfiles/` nachinstalliert; UTF-8-Sanitizer (`JS: Master Limiter`) und Kanal-Suffix-Stripper (`Battery 4 (64 out)`) ergänzt.
+- **Bericht:** [docs/PHASE-11-LIVE-ACCEPTANCE.md](docs/PHASE-11-LIVE-ACCEPTANCE.md).
+- **Nächster Schritt:** Schreibende Tests (`propose_param_changes`, Snapshot-Restore, Preset-Wechsel, Undo/Rollback) sowie Live-Parameterzählung für Pigments, HALion 7, Bazille, Spire, Profit X Simulator, EZdrummer 3 und OpenRB-338 in einem separaten ungespeicherten REAPER-Testprojekt.
 
 ## Phase 11 · Instrumente (Entwicklungsbranch)
 
